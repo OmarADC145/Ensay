@@ -37,3 +37,9 @@ The repository is [OmarADC145/Ensay](https://github.com/OmarADC145/Ensay). Devel
 2. Introduce versioned assertion IDs alongside v1 labels. Extend the negative comparison cases and retain v1 proof verification.
 3. Add original and patched offline-submit controls to ProofBench. Separate injected network failures from order contract failures.
 4. Measure snapshot size at maximum retention before increasing run limits. Review the [threat model](docs/THREAT_MODEL.md) before supporting additional targets.
+
+### GitHub handoff at packaging time
+
+The personal repository accepted the main branch and the workflow. Visibility remained private. GitHub returned HTTP 403, “Resource not accessible by integration”, for the repository administration operation. The [Verify job on 9c5c50c](https://github.com/OmarADC145/Ensay/actions/runs/49265131784) was skipped by its public repository guard. No hosted pass is claimed. No pull request was required for main.
+
+The owner can open **Settings → General → Danger Zone → Change repository visibility → Change to public** in the dedicated repository and complete GitHub's confirmation. Then use **Actions → Verify → Run workflow → main** and inspect the lab job. Recheck the [prerelease](https://github.com/OmarADC145/Ensay/releases/tag/v0.1.0-alpha) and clone access while signed out. Keep the public-only guard and standard runner. Do not add a payment method.

@@ -79,3 +79,7 @@ Gate verdicts cover only the selected scenario and measured samples. No deployme
 ## Manual review
 
 Open the dashboard and create a project. Run checkout, inspect the failing order event and screenshot, and export the evidence. Reload the interface and confirm history persists. Reproduce, change the demo revision, run the same scenario and compare the recorded order responses. Try cancellation while the run is active. Test keyboard navigation, narrow layouts and reduced motion. Report browser version, scenario, revision and observed event index with any issue. Review [privacy considerations](EVIDENCE_FORMAT.md) before attaching files.
+
+## Source release inventory
+
+With npm 11, `npm sbom --sbom-format=cyclonedx --omit=dev --package-lock-only` emits a CycloneDX JSON inventory of production npm components and workspaces. It excludes browser downloads and operating-system libraries. For build dependencies, consult the [full lock inventory](licenses/npm.md). Generate the independent file grammar with `node packages/cli/index.ts schema`. The reader performs additional checks beyond JSON Schema.

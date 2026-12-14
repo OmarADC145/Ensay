@@ -26,7 +26,7 @@
 | CLI, release gates and ProofBench | VERIFIED | One checkout oracle with original, reproduction and patch. Explicit exit-code gates and optional p95 budget. |
 | MCP | EXPERIMENTAL | Bounded read-only resource over stdio. Protocol tests with a child process. No external agent integration test. |
 | Community | IMPLEMENTED | Public-format scenarios, CLI, issue and PR templates, internal engine interface and contribution instructions |
-| Additional features | PLANNED | Architecture Explorer, distributed traces, heatmaps, funnels, behavioral models, complex graphs, arbitrary owned apps, cross-browser matrix, dependency database, SBOM export, signed proofs, extension runtime, hardware quotas and desktop packaging |
+| Additional features | PLANNED | Architecture Explorer, distributed traces, heatmaps, funnels, behavioral models, complex graphs, arbitrary owned apps, cross-browser matrix, dependency database, in-app SBOM export, signed proofs, extension runtime, hardware quotas and desktop packaging |
 
 ## Interpreting data
 
