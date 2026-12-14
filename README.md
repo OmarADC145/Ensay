@@ -1,1 +1,116 @@
-# Ensay
+<div align="center">
+
+<img src="apps/dashboard/public/logo.svg" width="52" alt="" />
+
+# ensay.
+
+**Don’t hope it works. Prove it.**
+
+The open-source pre-production intelligence platform
+
+[Get started](#get-started) · [See the evidence](#see-the-evidence) · [Architecture](docs/ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md)
+
+</div>
+
+![ENSAY Mission Control with results from eight real, local runs of the Orbit Store demo](docs/screenshots/mission-control.png)
+
+A checkout request returns **422**. Your patch turns the test green. Did the new test still place an order?
+
+ENSAY pairs the failed and repaired journeys. It checks whether the same browser, steps, inputs and assertions reached the order endpoint. Then it checks the response, receipt and cart state. You can inspect the exact step where the outcome changed and give another developer the evidence to repeat it.
+
+**v0.1.0-alpha** runs against the included Orbit Store demo only. Each project has its own local history, scenarios and demo revision. Bring-your-own applications are [planned](ROADMAP.md). There are no accounts, telemetry, model downloads or hosted services required.
+
+## Get started
+
+Use Node.js **24.15 or newer** with npm, Git and a regular user account. The initial install needs an internet connection for packages and the Playwright browser. Linux requires the [Chromium system libraries](https://playwright.dev/docs/browsers#install-system-dependencies) and an operational browser sandbox.
+
+```sh
+git clone https://github.com/OmarADC145/Ensay.git
+cd Ensay
+npm ci
+npm run browser
+npm run dev
+```
+
+Open **[127.0.0.1:3000](http://127.0.0.1:3000)**. The command builds the dashboard and starts the API and the demo together. Use `npm start` to reuse the build. Press Ctrl+C to stop. The core loop works offline after installation.
+
+### Your first experiment
+
+1. Select **Orbit Store → Create project** or keep the default project. **Demo lab → Open storefront** opens the actual fixture in a separate tab.
+2. Choose **New run → Checkout flow → Start run**. Chromium adds a product, reloads the cart and places a synthetic order. The original demo deliberately sends `product` where the API requires `sku`.
+3. In **Time Machine**, inspect **Place order**. Check the HTTP 422, the UI message and the missing receipt. **Failure DNA** links events from that step.
+4. Choose **Export proof** and then **Re-run**. The replay keeps the original inputs and demo revision.
+5. Choose **Review fix → Apply fix & verify**. ENSAY selects the corrected payload and runs the same scenario again. Select **Compare**. Look for HTTP 201, a valid receipt and **Checkout fix verified**.
+6. Try **Offline on submit** on the patched variant. The offline outcome should have a distinct finding. Use **Demo lab → Restore original** to reset the experiment.
+
+## See the evidence
+
+![Time Machine showing the order failure and synchronized browser events](docs/screenshots/time-machine.png)
+
+**Time Machine** steps through recorded events and masked screenshots. The timeline is discrete. Use the arrow keys on the range control, inspect technical details or open a full frame. **ENSAY Intelligence** answers focused questions using local rules and links back to event numbers.
+
+![The paired checkout comparison, with a slider and changed findings](docs/screenshots/compare.png)
+
+**Compare runs** checks the conditions before showing a verified checkout fix. The image slider and pixel view help review changes. Browser rendering, CPU contention and deliberate fixture delays all affect measurements. A timing difference between two runs is descriptive.
+
+<details>
+<summary><strong>Build a journey in Scenario Studio</strong></summary>
+
+![Scenario Studio showing a seven-step checkout journey](docs/screenshots/studio.png)
+
+Reorder steps, try keyboard or touch input, introduce network delay, undo edits, save a custom scenario or export validated JSON. See the [scenario reference](docs/SCENARIOS.md).
+
+</details>
+
+## Work from a terminal
+
+With the server running, open a second terminal. Replace `RUN_ID` with the full UUID from the CLI.
+
+```sh
+npm run cli -- run
+npm run cli -- list
+npm run cli -- export RUN_ID checkout.proof
+npm run cli -- verify checkout.proof
+npm run cli -- reproduce checkout.proof
+npm run ask -- "What should I fix first?"
+```
+
+The verifier works offline. A capsule contains a scenario, metadata, measurements, findings, events, PNGs and SHA-256 checksums. Anyone can recompute a checksum. Review provenance and content before sharing. [File specification](docs/EVIDENCE_FORMAT.md) · [Read-only MCP resource](docs/EXTENSIONS.md) · [Optional local Ollama](docs/MODEL_ADAPTERS.md)
+
+To check the full experiment independently, run `npm run bench`. ProofBench creates a temporary server and database, exports and verifies a real capsule, reproduces the defect and checks the patch. It fails if the expected observations change.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[React dashboard] <-->|HTTP + SSE| API[Local Node server]
+  CLI[CLI] <--> API
+  API <--> DB[(SQLite)]
+  API --> Jobs[One cancellable job]
+  Jobs --> PW[Sandboxed Chromium]
+  PW --> Store[Orbit Store on loopback]
+  Jobs --> Stock[Bounded stock probes]
+  Stock --> Store
+  API --> Proof[.proof capsule]
+  Proof --> Verify[Offline verifier]
+  Proof --> MCP[Read-only MCP resource]
+```
+
+| Explore | Guide |
+| --- | --- |
+| What works today | [Feature status](docs/FEATURES.md) · [Progress](PROGRESS.md) · [Changelog](CHANGELOG.md) |
+| How it works | [Architecture](docs/ARCHITECTURE.md) · [Lab](docs/LAB.md) · [Decisions](docs/DECISIONS.md) · [Design](docs/DESIGN_SYSTEM.md) |
+| Check a claim | [Testing and CLI](docs/TESTING.md) · [Threat model](docs/THREAT_MODEL.md) · [Privacy and security](SECURITY.md) |
+| Help shape it | [Vision](docs/VISION.md) · [Research](docs/RESEARCH.md) · [Experiments](docs/INNOVATION.md) · [Roadmap](ROADMAP.md) |
+
+## Boundaries
+
+ENSAY trusts the local operating system account. Its default database lives in `.ensay/` and is unencrypted. Use synthetic data. Export before lowering retention. Automated checks cover a small set of conditions and require manual review. Keep load tests, browser faults and active checks on the bundled lab.
+
+## Contributing
+
+Start with a small reproducible case. Include the expected result, observed evidence and the check that would catch a regression. Read the [contribution guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and [open-source strategy](docs/OSS.md). Report sensitive issues [privately](SECURITY.md).
+
+ENSAY is licensed under [Apache 2.0](LICENSE). See [third-party terms](THIRD_PARTY.md) for dependencies and fonts.
+
+<div align="center"><strong>Rehearse reality.</strong></div>

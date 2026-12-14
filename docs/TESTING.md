@@ -1,0 +1,81 @@
+# Testing ENSAY
+
+Use Node.js 24.15 or newer with npm. Run from the repository root as a regular user. Chromium needs a working sandbox and its [system dependencies](https://playwright.dev/docs/browsers#install-system-dependencies). Never disable the sandbox to make a test pass.
+
+```sh
+npm ci
+npm run browser
+npm run lint
+npm run typecheck
+npm run build
+npm test
+npm run bench
+```
+
+The first two commands install dependencies. Subsequent checks run against the bundled fixture. Tests need no model, API key or external test target. Run one suite with `node --test tests/proof.test.ts`. Use disposable data directories for manual checks. An existing server can remain running while the suite uses ephemeral loopback ports.
+
+| Check | Coverage |
+| --- | --- |
+| [Dashboard](../tests/e2e.test.ts) | Project creation, cancellation, evidence downloads, replay, matched comparison, Studio and persistence after page reload |
+| [Server](../tests/server.test.ts) | Local origin and request controls, persistence, interruption recovery, SSE, active-job exclusion and cancellation |
+| [Runner](../tests/runner.test.ts) | Fixture boundaries, bounded load, real browser journeys, keyboard input, offline faults and cleanup |
+| [Proof](../tests/proof.test.ts) | Secret filtering, malformed files, reference and digest consistency, offline CLI, gate, MCP transport and destination limits |
+| [Studio](../tests/studio.test.ts) | Declarative imports, ordering, bounds and invalid journeys |
+| [Intelligence](../tests/intelligence.test.ts) | Evidence references, comparison limits and local model adapter behavior with a test double |
+| [Comparisons](../tests/comparison.test.ts) | Matched evidence, changed conditions and incomplete traces |
+| [ProofBench](../benchmarks/proofbench.ts) | End-to-end experiment using the CLI, SQLite, HTTP API, installed Chromium and a real exported capsule |
+
+## The ProofBench oracle
+
+`npm run bench` starts its own server and demo with temporary state, then creates a project through the CLI. The same desktop checkout, seed 42 and browser must produce these observations.
+
+| Trial | Demo revision | Order response | Confirmation | Expected finding | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| Baseline | Original | 422 | Error | `Integrity / checkout-contract` | Failed |
+| Reproduce verified capsule | Original | 422 | Error | Same finding | Failed |
+| New run after fix | Corrected | 201 | Success | Absent | Passed |
+
+The benchmark checks the release-gate exit codes, response events, submission and confirmation evidence, distinct run IDs and equivalent configuration. Its JSON report includes false positives and negatives **for this defect only**. The two original runs share a fixture. These observations cannot estimate accuracy across applications. The server process reports CPU time consumed during the experiment and lifetime peak RSS. Child CLI and Chromium resource use are excluded. The temporary database and exported file are removed on exit.
+
+The [fixture](LAB.md) deliberately changes order payload construction between revisions. It also delays stock responses according to a seeded schedule. Sample latencies measure actual local HTTP requests to this stock endpoint. They do not estimate checkout latency or production capacity.
+
+## Reproduce by hand
+
+Start the server in one terminal after building.
+
+```sh
+npm start
+```
+
+In a second terminal use the following sequence with a fresh workspace. Replace `RUN_ID` with the full UUID printed by the first run. If multiple projects exist, use `npm run cli -- projects` and pass `--project ID` to run, reproduce, fix and revert. The newest project is the default for new runs. Revision changes require an explicit project when several exist.
+
+```sh
+npm run cli -- run
+npm run cli -- list
+npm run cli -- export RUN_ID checkout.proof
+npm run cli -- verify checkout.proof
+npm run cli -- reproduce checkout.proof
+npm run cli -- fix
+npm run cli -- run --gate
+npm run cli -- replay RUN_ID
+```
+
+The last command intentionally uses the saved revision even after applying the fix. It should reproduce the original failure while leaving the project's corrected revision selected. In contrast, `reproduce` needs a matching current demo revision. Use `revert` to restore the original fixture. Exports refuse to overwrite a file.
+
+The CLI uses `http://127.0.0.1:3000` and rejects redirects. Set `ENSAY_PORT` for both the server and CLI to use the same alternate port. Use `npm run cli -- cancel` in another terminal to stop the active run. Interrupting the waiting CLI alone can leave the server job running until its own limit.
+
+## Scenarios and gates
+
+Export a draft from [Scenario Studio](SCENARIOS.md), save it as `cart.json` and run `npm run cli -- run --scenario cart.json`. Scenario JSON is capped at 16 KiB in the CLI. All fields are required. See the [protocol](../packages/protocol/index.ts) for enum choices and limits. The first step must be `visit`. Invalid action sequences are useful negative cases and can fail during execution. Use `--load` to exercise only the local stock endpoint. A load run ignores browser-specific actions and profile settings.
+
+The CLI emits JSON. For clean stdout in scripts, use `node packages/cli/index.ts` directly.
+
+- Exit 0 means the command completed. By default, even an observed checkout failure returns its evidence normally.
+- Exit 1 indicates an invalid command, file or service failure.
+- Exit 2 indicates an explicit `--gate` rejected the result. The gate requires a passed run, no high-severity findings and no failed samples. `--gate --p95-ms 150` adds a configurable nearest-rank latency ceiling. Missing samples fail that budget.
+
+Gate verdicts cover only the selected scenario and measured samples. No deployment is contacted or modified. Run the intended checkout before interpreting a passing result. Passing automated accessibility checks still requires manual follow-up.
+
+## Manual review
+
+Open the dashboard and create a project. Run checkout, inspect the failing order event and screenshot, and export the evidence. Reload the interface and confirm history persists. Reproduce, change the demo revision, run the same scenario and compare the recorded order responses. Try cancellation while the run is active. Test keyboard navigation, narrow layouts and reduced motion. Report browser version, scenario, revision and observed event index with any issue. Review [privacy considerations](EVIDENCE_FORMAT.md) before attaching files.

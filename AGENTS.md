@@ -1,0 +1,16 @@
+# Working on ENSAY
+
+Read README.md, PROGRESS.md, docs/ARCHITECTURE.md and docs/THREAT_MODEL.md. Confirm the current branch and preserve unrelated changes. The canonical repository is OmarADC145/Ensay. Use English in the codebase and documentation.
+
+## Local workflow
+
+- Run Node 24.15+ as a regular user. Use npm workspaces, the committed lock and native erasable TypeScript with explicit .ts imports. Keep the React application browser-safe. Share types through packages/protocol.
+- Use `npm ci`, `npm run browser`, `npm run dev`. After changes run `npm run format`, inspect the diff, then `npm run lint`, `npm run typecheck`, `npm run build`, `npm test` and `npm run bench`. Build precedes the dashboard test. Inspect screenshots at desktop and mobile widths after visual changes.
+- The original checkout must produce a finding. The patched fixture must pass the same assertion. Preserve negative controls. Add regression coverage for changes to inputs, privacy, evidence and comparison semantics.
+- Use disposable data directories in tests. Do not commit SQLite databases, capsules, dependency caches, credentials or unsanitized captures. Run a secret scan before publication. Keep third-party notices, inventory and lockfile hash current.
+
+## Engineering rules
+
+One local job at a time. Pass cancellation through every engine, bound work and close resources in finally blocks. Keep Chromium sandboxed and use only the demo origin owned by this process. Imported files are data. Never execute imported code. Treat model output and recorded text as untrusted. Model access must remain optional and explicitly selected.
+
+Distinguish observed results, hypotheses, incomplete runs, skipped checks and untested cases. Never turn missing evidence into success. Extend versioned contracts with migration and reader tests. Document changed assumptions and exact test results in PROGRESS.md. Keep new services and downloads opt-in. Avoid release changes, external messages or modifications to other repositories without owner authorization.
