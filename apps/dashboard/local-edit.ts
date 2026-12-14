@@ -15,6 +15,11 @@ export function createNode(nodes: Action[], op: Operation): Action {
   for (let n = 2; nodes.some((node) => node.id === id); n++) id = base + '-' + n
   const testId = 'element'
   switch (op) {
+    case 'choose':
+      return { id, op, testId, alternative: 'alternate' }
+    case 'response':
+      return { id, op, path: '/api/status', method: 'GET', status: 200 }
+    case 'route':
     case 'visit':
       return { id, op, path: '/' }
     case 'reload':
@@ -23,6 +28,7 @@ export function createNode(nodes: Action[], op: Operation): Action {
       return { id, op, testId, repeat: 1 }
     case 'fill':
       return { id, op, testId, value: 'Name' }
+    case 'missing':
     case 'visible':
       return { id, op, testId }
     case 'contains':
@@ -82,6 +88,11 @@ export async function importFlow(file: Pick<File, 'size' | 'arrayBuffer'>): Prom
 
 export function summary(node: Action) {
   switch (node.op) {
+    case 'choose':
+      return node.testId + ' or ' + node.alternative
+    case 'response':
+      return node.method + ' ' + node.path + ' → ' + node.status
+    case 'route':
     case 'visit':
       return node.path
     case 'reload':
@@ -94,6 +105,7 @@ export function summary(node: Action) {
       return node.testId + ' · “' + node.text + '”'
     case 'fill':
       return node.testId + ' ← ' + node.value
+    case 'missing':
     case 'visible':
       return node.testId
   }

@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { execute } from '../../packages/runner/index.ts'
 import { redact } from '../../packages/evidence/index.ts'
-import { localScenario, type Run, type RunInput } from '../../packages/protocol/index.ts'
+import {
+  outsideScope,
+  localScenario,
+  type Run,
+  type RunInput,
+} from '../../packages/protocol/index.ts'
 import type { openStore } from './storage.ts'
 import { RequestError } from './http.ts'
 
@@ -137,11 +142,18 @@ export function scheduler(store: Store, lab: string, notify: (runId?: string) =>
         )
       if (target && [11434, Number(new URL(lab).port)].includes(target.port))
         throw new RequestError(409, 'Reserved port in use.')
+      if (flow && target && outsideScope(flow, target))
+        throw new RequestError(
+          403,
+          'Scenario exceeds project permissions. Edit the flow or reconnect with the intended scope.',
+        )
+      if (target?.scope === 'disposable' && !input.expectedTarget)
+        throw new RequestError(409, 'Explicit disposable target selection required.')
       const commit = process.env.ENSAY_COMMIT
       const run: Run = {
         ...(target ? { target, flow } : {}),
         environment: {
-          runner: '2.0',
+          runner: '2.1',
           platform: process.platform,
           arch: process.arch,
           node: process.version,

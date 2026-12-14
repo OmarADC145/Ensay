@@ -16,3 +16,15 @@ Serve same-origin resources with correct MIME types. Use relative paths, ordinar
 Use stable `data-testid` values on visible elements. In v2 each node has a unique lowercase ID. Start with visit. Use reload, click (repeat 1–3), fill (Name, Email, Task or Search synthetic presets), visible, contains, or ifVisible (skip 1–4 following nodes when absent). End with a mandatory visible or contains. The editor and server validate at most 16 nodes and 20 configured actions. Desktop, Mobile and Keyboard are scripted interaction strategies. Patience sets a per-operation timeout, not a guarantee of total elapsed time. Seed controls pacing. Recordings describe synthetic sessions only.
 
 [CLI](CLI.md) · [Threat model](THREAT_MODEL.md) · [ProofBench](PROOFBENCH.md)
+
+## Permissions and the Daybook fixture
+
+Select **Static inspection** to disable JavaScript, form actions and API assertions. The initial program checks a successful document load and the current route. Use **Browser interaction** for scripting, form controls and accessibility. Only GET can reach the selected port. **Disposable API simulation** is for an owned test build designed for the synthetic contract below. Confirm the selected permission when reconnecting. Never point this at a production service.
+
+1. Build with npm run build. In an empty project request a marker and start `npm run daybook -- original 4175` in another terminal. Enter the marker. Select disposable mode for port 4175 and revision original.
+2. Import examples/flows/daybook.json, review and save. Run and inspect local.v2.changed. It fails after a synthetic PATCH succeeded. The UI kept the previous title. The GET configuration response comes from the React fixture. The reserved write API lives entirely inside the runner.
+3. Stop the fixture, obtain a fresh marker and use `npm run daybook -- patched 4175`. Reconnect with the same mode and port, label it patched and run the same program. Verify the edit and deletion. The repeatable automation is npm run bench:daybook.
+
+The disposable namespace supports POST /__ensay/session with synthetic alias Alex Example and DELETE to clear session, plus GET, POST, PATCH and DELETE /__ensay/notes. Only synthetic titles Book a train and Coffee are accepted. Maximum 24 simulated calls per context. This tests app behavior against a mock. It cannot validate real authentication or backend writes. Session and note state disappear after each run.
+
+Choose nodes use the first visible approved test ID, preferring the alternate for Returning users. A response assertion observes a matching method and path, requires a configured 2xx status and optionally a top-level JSON key. It never sends a request. Use distinct method and path pairs. Route checks match pathnames. Missing checks require removal from the DOM. Slow adds 240 ms per intercepted resource. The action limit counts nodes and click repetitions. Reaching it before completion produces an inconclusive run.

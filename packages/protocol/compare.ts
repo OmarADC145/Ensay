@@ -28,6 +28,8 @@ export function compareConditions(a: Run, b: Run): string[] {
   if (a.engine === 'local' && b.engine === 'local') {
     if (!a.target || !b.target || a.target.port !== b.target.port) mismatches.push('local target')
     if (a.target?.screenshots !== b.target?.screenshots) mismatches.push('capture consent')
+    if ((a.target?.scope ?? 'interact') !== (b.target?.scope ?? 'interact'))
+      mismatches.push('permissions')
     if (!sameFlow(a.flow, b.flow)) mismatches.push('flow')
     if (!a.environment || !b.environment) mismatches.push('missing environment')
   }
@@ -165,7 +167,35 @@ function localTrace(run: Run, failed: boolean) {
       check.event.assertion !== id
     )
       return
-    path.push(id)
+    if (run.environment.runner === '2.1' && check.event.outcome !== 'error') {
+      const d = check.event.decision
+      if (node.op === 'ifVisible') {
+        if (!d || !['skip', 'take'].includes(d)) return
+        const next = nodes[pc + (d === 'skip' ? node.skip : 0) + 1]
+        if (trace[row]?.event.node !== next?.id) return
+      }
+      if (node.op === 'choose' && d !== 'primary' && d !== 'alternative') return
+      if (node.op === 'response') {
+        const ref = check.event.sourceEvent
+        if (ref === undefined || ref >= check.i) return
+        const e = run.events[ref]
+        if (
+          e?.kind !== 'network' ||
+          e.endpoint !== node.id ||
+          e.method !== node.method ||
+          e.httpStatus !== node.status
+        )
+          return
+      }
+      if (
+        (node.op === 'visit' || node.op === 'reload') &&
+        !run.events
+          .slice(action.i + 1, check.i)
+          .some((e) => e.node === node.id && e.resource === 'document' && e.outcome === 'ok')
+      )
+        return
+    }
+    path.push(id + (check.event.decision ? '/' + check.event.decision : ''))
     if (check.event.outcome === 'error') {
       // The baseline must contain the finding pointing to this exact assertion.
       if (

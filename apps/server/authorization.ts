@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import { z } from 'zod'
-import { defaultFlow, targetSchema } from '../../packages/protocol/index.ts'
+import { inspectFlow, defaultFlow, targetSchema } from '../../packages/protocol/index.ts'
 import { checkOwner, digest } from '../../packages/runner/boundary.ts'
 import { parse, RequestError } from './http.ts'
 import type { openStore } from './storage.ts'
@@ -65,7 +65,12 @@ export function authorization(
       if (stop.signal.aborted || store.projects[index] !== project || occupied())
         throw new RequestError(409, 'State changed. Try again.')
       if (op === 'health') return { ok: true }
-      const next = { ...project, target, flow: project.flow ?? defaultFlow, fixed: false }
+      const next = {
+        ...project,
+        target,
+        flow: project.flow ?? (target.scope === 'inspect' ? inspectFlow : defaultFlow),
+        fixed: false,
+      }
       store.authorize(next, key)
       store.projects[index] = next
       pending.delete(id)

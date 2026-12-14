@@ -1,3 +1,5 @@
+import { syntheticService } from './disposable.ts'
+import { outsideScope, type RunEvent, verbs } from '../protocol/index.ts'
 import { chromium, type Page, type Browser } from 'playwright'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { browserOrigin, checkOwner, transport } from './boundary.ts'
@@ -55,7 +57,35 @@ async function audit(page: Page, ctx: EngineContext) {
     })
 }
 
-async function perform(page: Page, action: Action, flow: Flow) {
+type Observation = { index: number; status: number; field: boolean }
+type Interaction = {
+  skip?: number
+  point?: { x: number; y: number }
+  decision?: RunEvent['decision']
+  sourceEvent?: number
+}
+async function perform(
+  page: Page,
+  action: Action,
+  flow: Flow,
+  observed: Map<string, Observation>,
+  signal: AbortSignal,
+): Promise<Interaction> {
+  if (action.op === 'route') {
+    await page.waitForURL((url) => url.origin === browserOrigin && url.pathname === action.path, {
+      timeout: flow.patience,
+    })
+    return {}
+  }
+  if (action.op === 'response') {
+    const end = performance.now() + flow.patience
+    while (!observed.has(action.id) && performance.now() < end)
+      await sleep(30, undefined, { signal })
+    const event = observed.get(action.id)
+    observed.delete(action.id)
+    if (!event || event.status !== action.status || !event.field) throw Error('Response contract')
+    return { sourceEvent: event.index }
+  }
   if (action.op === 'visit' || action.op === 'reload') {
     const response =
       action.op === 'visit'
@@ -64,8 +94,26 @@ async function perform(page: Page, action: Action, flow: Flow) {
     if (!response?.ok()) throw Error()
     return {}
   }
-  const locator = page.getByTestId(action.testId)
-  if (action.op === 'ifVisible') return { skip: (await locator.isVisible()) ? 0 : action.skip }
+  let locator = page.getByTestId(action.testId)
+  let decision: Interaction['decision']
+  if (action.op === 'choose') {
+    const alt = page.getByTestId(action.alternative)
+    const preferAlt = flow.persona === 'Returning'
+    const first = preferAlt ? alt : locator,
+      second = preferAlt ? locator : alt
+    await first.or(second).first().waitFor({ state: 'attached' })
+    const useFirst = await first.isVisible()
+    decision = useFirst !== preferAlt ? 'primary' : 'alternative'
+    locator = useFirst ? first : second
+  }
+  if (action.op === 'missing') {
+    await locator.waitFor({ state: 'detached' })
+    return {}
+  }
+  if (action.op === 'ifVisible')
+    return (await locator.isVisible())
+      ? { skip: 0, decision: 'take' }
+      : { skip: action.skip, decision: 'skip' }
   await locator.waitFor({ state: 'visible' })
   if (action.op === 'contains') {
     await page.waitForFunction(
@@ -88,9 +136,9 @@ async function perform(page: Page, action: Action, flow: Flow) {
       throw Error()
     await locator.fill(sampleValues[action.value])
   }
-  if (action.op !== 'click') return {}
+  if (action.op !== 'click' && action.op !== 'choose') return {}
   const box = await locator.boundingBox()
-  for (let i = 0; i < action.repeat; i++) {
+  for (let i = 0; i < (action.op === 'click' ? action.repeat : 1); i++) {
     const destination = await locator.evaluate((el) => el.closest('a')?.href)
     if (flow.profile === 'Keyboard') {
       let found = false
@@ -116,9 +164,9 @@ async function perform(page: Page, action: Action, flow: Flow) {
       y = Math.round(box.y + box.height / 2)
     const viewport = page.viewportSize()
     if (viewport && x >= 0 && x < viewport.width && y >= 0 && y < viewport.height)
-      return { point: { x, y } }
+      return { point: { x, y }, decision }
   }
-  return {}
+  return { decision }
 }
 
 async function drive(ctx: EngineContext, browser: Browser, flow: Flow, signal: AbortSignal) {
@@ -130,6 +178,7 @@ async function drive(ctx: EngineContext, browser: Browser, flow: Flow, signal: A
     viewport,
     locale: 'en-US',
     timezoneId: 'UTC',
+    javaScriptEnabled: target.scope !== 'inspect',
     isMobile: mobile,
     hasTouch: mobile,
     acceptDownloads: false,
@@ -138,6 +187,8 @@ async function drive(ctx: EngineContext, browser: Browser, flow: Flow, signal: A
     serviceWorkers: 'block',
     reducedMotion: 'reduce',
   })
+  const simulated = syntheticService()
+  const observed = new Map<string, Observation>()
   const relay = transport(target, signal, !!run.environment?.lowResource)
   let node: string | undefined
   let blocked = false,
@@ -176,20 +227,58 @@ async function drive(ctx: EngineContext, browser: Browser, flow: Flow, signal: A
           )
         )
           throw Error()
-        const response = await relay(req.url(), req.method())
+        const method = verbs.find((v) => v === req.method())
+        if (!method) throw Error()
+        const synthetic = req.url().startsWith(browserOrigin + '/__ensay/')
+        if (
+          synthetic &&
+          (target.scope !== 'disposable' || !['xhr', 'fetch'].includes(req.resourceType()))
+        )
+          throw Error()
+        if (flow.network === 'Slow') await sleep(240, undefined, { signal })
+        const response = synthetic
+          ? simulated(req.url(), method, req.postData())
+          : await relay(req.url(), method)
         if (finished || signal.aborted) throw Error()
         const { status, body, mime } = response
         const duration = Math.round((performance.now() - start) * 10) / 10
         const ok = status >= 200 && status < 300
         if (!ok) total++
-        ctx.sample({ ms: 0, latency: duration, ok })
+        const check = flow.nodes.find(
+          (n) =>
+            n.op === 'response' &&
+            n.method === method &&
+            browserOrigin + n.path === req.url() &&
+            !observed.has(n.id),
+        )
+        if (check?.op === 'response') {
+          let field = !check.field
+          if (
+            check.field &&
+            body.length <= 65536 &&
+            mime.split(';')[0].trim() === 'application/json'
+          ) {
+            try {
+              const obj = JSON.parse(body.toString('utf8'))
+              field = obj !== null && typeof obj === 'object' && Object.hasOwn(obj, check.field)
+            } catch {
+              field = false
+            }
+          }
+          observed.set(check.id, { index: run.events.length, status, field })
+        }
+        if (!synthetic) ctx.sample({ ms: 0, latency: duration, ok })
         emit({
           ms: 0,
           kind: 'network',
           node: at,
+          resource: req.resourceType() as RunEvent['resource'],
+          method,
+          endpoint: check?.id,
           httpStatus: status,
           duration,
-          message: 'GET ' + req.resourceType() + ' → ' + status,
+          message:
+            (synthetic ? 'Synthetic ' : '') + method + ' ' + req.resourceType() + ' → ' + status,
           outcome: ok ? 'ok' : 'error',
         })
         await route.fulfill({
@@ -253,7 +342,9 @@ async function drive(ctx: EngineContext, browser: Browser, flow: Flow, signal: A
         outcome: 'error',
       })
   })
-  page.setDefaultTimeout(flow.patience)
+  page.setDefaultTimeout(
+    flow.persona === 'Impatient' ? Math.min(600, flow.patience) : flow.patience,
+  )
   page.setDefaultNavigationTimeout(Math.max(3500, flow.patience))
   emit({
     ms: 0,
@@ -264,17 +355,36 @@ async function drive(ctx: EngineContext, browser: Browser, flow: Flow, signal: A
       viewport.width +
       '×' +
       viewport.height +
-      ' · GET only · ' +
+      ' · ' +
+      (target.scope ?? 'interact') +
+      ' · ' +
+      (flow.persona ?? 'Standard') +
+      ' · ' +
+      (flow.network ?? 'Online') +
+      ' · ' +
       (target.screenshots ? 'masked snapshots' : 'no snapshots'),
     outcome: 'info',
   })
   try {
+    let remaining = flow.actionBudget ?? 20
     for (let i = 0; i < flow.nodes.length; i++) {
       signal.throwIfAborted()
       if (blocked) break
       const action = flow.nodes[i]
       node = action.id
-      await sleep(70 + Math.round(Math.abs(Math.sin(flow.seed * 71 + i * 13)) * 120), undefined, {
+      remaining -= action.op === 'click' ? action.repeat : 1
+      if (remaining < 0) {
+        emit({
+          ms: 0,
+          kind: 'system',
+          outcome: 'info',
+          node,
+          message: 'Session stopped at the action limit. Remaining checks were not tested.',
+        })
+        return 'inconclusive'
+      }
+      const pace = flow.persona === 'Beginner' ? 400 : flow.persona === 'Impatient' ? 10 : 70
+      await sleep(pace + Math.round(Math.abs(Math.sin(flow.seed * 71 + i * 13)) * 120), undefined, {
         signal,
       })
       const start = performance.now()
@@ -284,7 +394,7 @@ async function drive(ctx: EngineContext, browser: Browser, flow: Flow, signal: A
       let failed = false
       let result: Awaited<ReturnType<typeof perform>> = {}
       try {
-        result = await perform(page, action, flow)
+        result = await perform(page, action, flow, observed, signal)
       } catch {
         failed = true
       }
@@ -316,8 +426,17 @@ async function drive(ctx: EngineContext, browser: Browser, flow: Flow, signal: A
         duration,
         shot,
         point: result.point,
+        decision: result.decision,
+        sourceEvent: result.sourceEvent,
         message:
           label +
+          (action.op === 'choose' && result.decision
+            ? ' · ' +
+              result.decision +
+              ' visible option (' +
+              (flow.persona === 'Returning' ? 'alternative' : 'primary') +
+              ' preferred)'
+            : '') +
           (failed
             ? ' · expectation not met'
             : result.skip
@@ -389,6 +508,7 @@ export const localJourney: Engine = async (ctx) => {
     !target ||
     !flow ||
     !flowSchema.safeParse(flow).success ||
+    outsideScope(flow, target) ||
     !targetSchema.safeParse(target).success
   )
     return 'inconclusive'

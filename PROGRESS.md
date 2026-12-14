@@ -18,3 +18,9 @@ Private branch phase-ii/local-launch, based on 4f038a2. Existing v0.1.0-alpha at
 ## Continue
 
 Check git status and the PR head. Work from the reviewed private branch. Follow [the setup guide](docs/INSTALL.md), run npm test after building, then npm run bench and npm run bench:local. Check the negative controls before widening any execution boundary. Complete [the publication checklist](docs/LAUNCH.md) with the owner.
+
+## Phase III · baseline and bounded application support
+
+Rechecked the personal repo, draft PR 1 and private visibility. Detached 0333159 passed clean npm ci, browser, lint, types, production build, 55 tests, Orbit and 13/13 local cases with 26/26 controls. Daybook now exercises a real React production build, SPA route, GET config and an explicit synthetic session. It failed twice at local.v2.changed and passed on the patch. The budget control was inconclusive. No write reached the fixture. See docs/REQUIREMENTS.md. Next verify static inspection, negative authorization and integrate recovery and evidence views.
+
+Static checks passed with app JS disabled. axe depends on JS timers and previously timed out in this context. Inspection now explicitly excludes axe, API assertions and interaction. Use interactive mode for those operations.

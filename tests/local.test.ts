@@ -144,3 +144,43 @@ test('an emergency stop aborts a pending document request and releases the local
   assert.equal((await result).status, 'cancelled')
   assert((await client.health(id)).ok)
 })
+
+test('static inspection disables app scripts and refuses interactive nodes', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'ensay-static-'))
+  const app = await start(0, dir)
+  const client = new LabClient(new URL(app.url).port)
+  const { id } = await client.create('Static')
+  const { token } = await client.challenge(id)
+  let scripts = 0
+  const site = await serve((req, res) => {
+    if (req.url === '/.well-known/ensay') return res.end(token)
+    if (req.url === '/main.js') {
+      scripts++
+      return res.end('document.title="Changed"')
+    }
+    res
+      .writeHead(200, { 'Content-Type': 'text/html' })
+      .end(
+        '<!doctype html><html lang="en"><title>Static</title><main><h1 data-testid="ready">Static</h1></main><script src="/main.js"></script></html>',
+      )
+  })
+  t.after(async () => {
+    await app.close()
+    await site.close()
+    await rm(dir, { recursive: true, force: true })
+  })
+  const target = { scope: 'inspect' as const, revision: 'a', port: site.port, screenshots: false }
+  const project = await client.connect(id, target)
+  const flow = project.flow!
+  const input = {
+    projectId: id,
+    scenario: localScenario(flow),
+    flow,
+    expectedTarget: target,
+    engine: 'local' as const,
+  }
+  await assert.rejects(client.run({ ...input, flow: defaultFlow }), /permissions/)
+  const run = await client.run(input)
+  assert.equal(run.status, 'passed', JSON.stringify(run.events.map((e) => e.message)))
+  assert.equal(scripts, 0)
+})

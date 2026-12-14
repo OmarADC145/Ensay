@@ -67,6 +67,24 @@ function validTrace(run: Run) {
   const known = new Set(run.flow?.nodes.map((n) => n.id))
   return run.events.every((e, i) => {
     if (e.ms > run.duration || (i > 0 && e.ms < run.events[i - 1].ms)) return false
+    if ((e.resource || e.endpoint || e.method) && (!local || e.kind !== 'network')) return false
+    if (
+      e.endpoint &&
+      !run.flow?.nodes.some(
+        (n) => n.op === 'response' && n.id === e.endpoint && e.method === n.method,
+      )
+    )
+      return false
+    if (e.decision && (!local || e.kind !== 'check' || !e.node)) return false
+    if (
+      e.sourceEvent !== undefined &&
+      (e.kind !== 'check' ||
+        !local ||
+        e.sourceEvent >= i ||
+        run.events[e.sourceEvent].kind !== 'network' ||
+        run.events[e.sourceEvent].endpoint !== e.node)
+    )
+      return false
     if (e.httpStatus !== undefined && e.kind !== 'network') return false
     if (e.assertion && e.kind !== 'check') return false
     if (e.node && !known.has(e.node)) return false
@@ -130,6 +148,13 @@ const metadata = z.strictObject({
               .regex(/^[a-z][a-z0-9._-]+$/)
               .optional(),
             httpStatus: z.int().min(100).max(599).optional(),
+            resource: z
+              .enum(['document', 'script', 'stylesheet', 'image', 'font', 'xhr', 'fetch'])
+              .optional(),
+            method: z.enum(['GET', 'POST', 'PATCH', 'DELETE']).optional(),
+            endpoint: idSchema.optional(),
+            decision: z.enum(['primary', 'alternative', 'take', 'skip']).optional(),
+            sourceEvent: z.int().min(0).max(511).optional(),
             point: z
               .strictObject({ x: z.number().min(0).max(4096), y: z.number().min(0).max(4096) })
               .optional(),

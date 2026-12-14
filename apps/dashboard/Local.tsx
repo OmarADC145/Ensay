@@ -27,6 +27,10 @@ import {
 } from 'lucide-react'
 import {
   defaultFlow,
+  assertions,
+  verbs,
+  scopes,
+  outsideScope,
   inputs,
   sampleValues,
   type Flow,
@@ -47,6 +51,10 @@ import './local.css'
 
 const operations = {
   visit: ['Visit', Globe],
+  choose: ['Choose link or button', GitBranch],
+  route: ['Assert path', Globe],
+  response: ['Assert response', FileCheck2],
+  missing: ['Assert removed', Eye],
   fill: ['Fill input', Keyboard],
   click: ['Click', MousePointer2],
   reload: ['Reload', RefreshCw],
@@ -67,6 +75,7 @@ export function Connect({
   const base = 'projects/' + project.id + '/'
   const [url, address] = useState('http://localhost:' + (project.target?.port ?? 4173))
   const [revision, version] = useState(project.target?.revision ?? 'original')
+  const [scope, selectScope] = useState<keyof typeof scopes>(project.target?.scope ?? 'interact')
   const [token, receive] = useState('')
   const [consent, approve] = useState(false)
   const [screenshots, capture] = useState(false)
@@ -96,7 +105,7 @@ export function Connect({
     lock(true)
     report('')
     try {
-      onConnected(await api<Project>(base + 'connect', 'POST', target))
+      onConnected(await api<Project>(base + 'connect', 'POST', { ...target, scope }))
     } catch (e) {
       report(err(e))
     } finally {
@@ -197,6 +206,26 @@ export function Connect({
           </p>
           <code>node apps/fixtures/index.ts tasks original 4173</code>
         </details>
+        <label>
+          Permissions
+          <select
+            value={scope}
+            onChange={(e) => {
+              selectScope(e.target.value as keyof typeof scopes)
+              approve(false)
+            }}
+          >
+            <option value="inspect">Static inspection</option>
+            <option value="interact">Browser interaction</option>
+            <option value="disposable">Disposable API simulation</option>
+          </select>
+        </label>
+        <p>
+          {scopes[scope]}.{' '}
+          {scope === 'disposable'
+            ? 'Only the reserved /__ensay/ API is simulated. Confirm this is a disposable test build.'
+            : ''}
+        </p>
         <label className="lc-check">
           <input
             type="checkbox"
@@ -265,7 +294,7 @@ function NodeFields({
           onChange={(e) => changeType(e.target.value as Operation)}
         >
           {choices
-            .filter((op) => !terminal || op === 'visible' || op === 'contains')
+            .filter((op) => !terminal || assertions.includes(op))
             .map((op) => (
               <option key={op} value={op}>
                 {operations[op][0]}
@@ -283,7 +312,7 @@ function NodeFields({
         />
       </label>
       <small>Keep IDs stable between builds for comparison.</small>
-      {node.op === 'visit' && (
+      {'path' in node && (
         <label>
           Path
           <input
@@ -293,6 +322,48 @@ function NodeFields({
             onChange={(e) => update({ ...node, path: e.target.value })}
           />
         </label>
+      )}
+      {node.op === 'choose' && (
+        <label>
+          Alternate test ID
+          <input
+            value={node.alternative}
+            onChange={(e) => update({ ...node, alternative: e.target.value })}
+          />
+        </label>
+      )}
+      {node.op === 'response' && (
+        <>
+          <label>
+            Request method
+            <select
+              value={node.method}
+              onChange={(e) => update({ ...node, method: e.target.value as typeof node.method })}
+            >
+              {verbs.map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Expected HTTP status
+            <input
+              type="number"
+              min={200}
+              max={299}
+              value={node.status}
+              onChange={(e) => update({ ...node, status: Number(e.target.value) })}
+            />
+          </label>
+          <label>
+            Required JSON key (optional)
+            <input
+              value={node.field ?? ''}
+              onChange={(e) => update({ ...node, field: e.target.value || undefined })}
+            />
+          </label>
+          <small>Checks an observed response. The assertion sends no requests.</small>
+        </>
       )}
       {'testId' in node && (
         <>
@@ -409,7 +480,12 @@ export default function Local({ project, onSave, onRun, connect, busy }: Props) 
   const { nodes } = draft
   const node = nodes[index]
   const target = project.target!
-  const { valid, error } = validate(draft)
+  const parsed = validate(draft)
+  const denied = parsed.valid && outsideScope(parsed.valid, target)
+  const valid = denied ? undefined : parsed.valid
+  const error = denied
+    ? 'The selected permissions exclude these actions. Edit the scenario or reconnect.'
+    : parsed.error
   const dirty = !valid || !sameFlow(valid, saved)
   const insertAt = Math.min(index + 1, nodes.length - 1)
   const actions = nodes.reduce((sum, item) => sum + (item.op === 'click' ? item.repeat : 1), 0)
@@ -552,6 +628,7 @@ export default function Local({ project, onSave, onRun, connect, busy }: Props) 
         <Link2 size={16} />
         <code>127.0.0.1:{target.port}</code>
         <span className="lc-revision">{target.revision}</span>
+        <small>{target.scope ?? 'interact'}</small>
         <small>{target.screenshots ? 'Screenshots on' : 'Screenshots off'}</small>
         <div className="row end">
           <button className="textbtn" disabled={waiting || busy} onClick={health}>
@@ -749,6 +826,48 @@ export default function Local({ project, onSave, onRun, connect, busy }: Props) 
                   <option>Keyboard</option>
                 </select>
               </label>
+              <label>
+                Behavior
+                <select
+                  value={draft.persona ?? 'Standard'}
+                  onChange={(e) => change({ persona: e.target.value as Flow['persona'] })}
+                >
+                  {['Standard', 'Beginner', 'Impatient', 'Returning'].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </label>
+              <small>
+                {draft.persona === 'Returning'
+                  ? 'Prefers the alternate visible control in Choose steps. Memory resets between sessions.'
+                  : draft.persona === 'Impatient'
+                    ? 'Short pauses and a 600 ms limit for ordinary element waits.'
+                    : draft.persona === 'Beginner'
+                      ? 'Pauses at least 400 ms between actions.'
+                      : 'Seeded pauses. Choose steps prefer the first visible option.'}
+              </small>
+              <div className="lc-pair">
+                <label>
+                  Connection
+                  <select
+                    value={draft.network ?? 'Online'}
+                    onChange={(e) => change({ network: e.target.value as Flow['network'] })}
+                  >
+                    <option>Online</option>
+                    <option value="Slow">+240 ms</option>
+                  </select>
+                </label>
+                <label>
+                  Action limit
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={draft.actionBudget ?? 20}
+                    onChange={(e) => change({ actionBudget: Number(e.target.value) })}
+                  />
+                </label>
+              </div>
               <div className="lc-pair">
                 <label>
                   Seed

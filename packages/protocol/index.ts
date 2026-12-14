@@ -77,6 +77,11 @@ export interface RunEvent {
   assertion?: string
   httpStatus?: number
   point?: { x: number; y: number }
+  resource?: 'document' | 'script' | 'stylesheet' | 'image' | 'font' | 'xhr' | 'fetch'
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  endpoint?: string
+  decision?: 'primary' | 'alternative' | 'take' | 'skip'
+  sourceEvent?: number
 }
 export interface Sample {
   ms: number
@@ -140,6 +145,7 @@ export function localScenario(flow: Flow): Scenario {
     ...checkout,
     steps: ['visit'],
     name: flow.name,
+    network: flow.network ?? 'Online',
     profile: flow.profile,
     seed: flow.seed,
     accessibility: flow.accessibility,

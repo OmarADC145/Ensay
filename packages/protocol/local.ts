@@ -3,6 +3,7 @@ export const targetSchema = z.strictObject({
   port: z.int().min(1024).max(65535),
   revision: z.string().regex(/^[A-Za-z0-9_.-]{1,40}$/),
   screenshots: z.boolean(),
+  scope: z.enum(['inspect', 'interact', 'disposable']).optional(),
 })
 export type Target = z.infer<typeof targetSchema>
 export const idSchema = z.string().regex(/^[a-z][a-z0-9_-]{0,31}$/)
@@ -13,9 +14,30 @@ export const pathSchema = z
 const nodeId = { id: idSchema.refine((v) => v !== 'accessibility', 'Reserved node ID') }
 const control = { ...nodeId, testId: z.string().regex(/^[\w-]{1,50}$/) }
 export const inputs = ['Name', 'Email', 'Task', 'Search'] as const
+export const scopes = {
+  inspect: 'Read static content without JavaScript, API assertions or axe',
+  interact: 'Run browser actions and same-port GET requests',
+  disposable: 'Allow in-memory synthetic API writes. No writes reach your server',
+} as const
+export const verbs = ['GET', 'POST', 'PATCH', 'DELETE'] as const
+export const assertions = ['visible', 'contains', 'route', 'response', 'missing']
 export const actionSchema = z.discriminatedUnion('op', [
   z.strictObject({ ...nodeId, op: z.literal('visit'), path: pathSchema }),
   z.strictObject({ ...nodeId, op: z.literal('reload') }),
+  z.strictObject({ ...nodeId, op: z.literal('route'), path: pathSchema }),
+  z.strictObject({
+    ...nodeId,
+    op: z.literal('response'),
+    path: pathSchema,
+    method: z.enum(verbs),
+    status: z.int().min(200).max(299),
+    field: z
+      .string()
+      .regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,39}$/)
+      .optional(),
+  }),
+  z.strictObject({ ...control, op: z.literal('missing') }),
+  z.strictObject({ ...control, op: z.literal('choose'), alternative: control.testId }),
   z.strictObject({ ...control, op: z.literal('click'), repeat: z.int().min(1).max(3) }),
   z.strictObject({ ...control, op: z.literal('fill'), value: z.enum(inputs) }),
   z.strictObject({ ...control, op: z.literal('visible') }),
@@ -32,10 +54,13 @@ export const flowSchema = z
     seed: z.int().min(0).max(99999),
     accessibility: z.boolean(),
     nodes: z.array(actionSchema).min(2).max(16),
+    persona: z.enum(['Standard', 'Beginner', 'Impatient', 'Returning']).optional(),
+    network: z.enum(['Online', 'Slow']).optional(),
+    actionBudget: z.int().min(1).max(20).optional(),
   })
   .superRefine(({ nodes }, ctx) => {
     if (nodes[0]?.op !== 'visit') ctx.addIssue({ code: 'custom', message: 'Start with a visit.' })
-    if (!['visible', 'contains'].includes(nodes.at(-1)?.op || ''))
+    if (!assertions.includes(nodes.at(-1)?.op || ''))
       ctx.addIssue({ code: 'custom', message: 'End with a required assertion.' })
     if (new Set(nodes.map((n) => n.id)).size !== nodes.length)
       ctx.addIssue({ code: 'custom', message: 'Node IDs must be unique.' })
@@ -45,6 +70,28 @@ export const flowSchema = z
       ctx.addIssue({ code: 'custom', message: 'Branches must preserve the last assertion.' })
   })
 export type Flow = z.infer<typeof flowSchema>
+export function outsideScope(flow: Flow, target: Pick<Target, 'scope'>) {
+  return flow.nodes.some(
+    (n) =>
+      (target.scope === 'inspect' &&
+        (flow.accessibility || ['fill', 'click', 'choose', 'response'].includes(n.op))) ||
+      (n.op === 'response' &&
+        n.method !== 'GET' &&
+        (target.scope !== 'disposable' || !n.path.startsWith('/__ensay/'))),
+  )
+}
+export const inspectFlow: Flow = {
+  version: 2,
+  name: 'Inspect home',
+  profile: 'Desktop',
+  patience: 2000,
+  seed: 42,
+  accessibility: false,
+  nodes: [
+    { id: 'home', op: 'visit', path: '/' },
+    { id: 'location', op: 'route', path: '/' },
+  ],
+}
 export const defaultFlow: Flow = {
   version: 2,
   name: 'Task persistence',
@@ -70,7 +117,7 @@ export const environmentSchema = z.strictObject({
   platform: z.string().max(30),
   arch: z.string().max(20),
   node: z.string().max(30),
-  runner: z.literal('2.0'),
+  runner: z.enum(['2.0', '2.1']),
   lowResource: z.boolean(),
   commit: z
     .string()
