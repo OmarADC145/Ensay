@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import axe from 'axe-core'
 import { chromium, type Locator, type Page } from 'playwright'
 import { start } from '../apps/server/index.ts'
 import { verifyProof } from '../packages/evidence/index.ts'
@@ -182,6 +183,14 @@ test(
           await page.reload()
           await heading('Mission Control').waitFor()
           await page.locator('header').getByText('Release rehearsal').waitFor()
+          await page.evaluate(axe.source)
+          const violations = await page.evaluate(async () =>
+            (await axe.run(document)).violations.map((v) => v.id),
+          )
+          assert.deepEqual(violations, [])
+          await page.setViewportSize({ width: 390, height: 844 })
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390)
+          await page.setViewportSize({ width: 1440, height: 1000 })
           await nav('Run history').click()
           const history = page.locator('tbody tr')
           await history.first().waitFor()

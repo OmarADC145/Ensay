@@ -382,8 +382,7 @@ function App() {
             <Box />
           </span>
           <span>
-            {project.name}
-            <small>Local project</small>
+            {project.name} <small>Local project</small>
           </span>
           <ChevronsUpDown />
         </button>
@@ -427,7 +426,7 @@ function App() {
           <span>{page}</span>
           <button
             className="command end"
-            aria-label="Search · Command palette"
+            aria-label="Search K · Command palette"
             onClick={() => modal('command')}
           >
             <Search />
