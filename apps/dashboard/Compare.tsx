@@ -207,7 +207,7 @@ function Result({ a, b, inspect }: Pair) {
     [a.target ? 'Samples' : 'Probes', (r) => String(r.samples.length)],
     ['Findings', (r) => String(r.findings.length)],
   ]
-  if (a.engine === 'journey' || b.engine === 'journey') {
+  if (a.engine !== 'load' || b.engine !== 'load') {
     series.push(
       ['Profile', (r) => (r.engine === 'load' ? '—' : r.scenario.profile)],
       ['Network', (r) => (r.engine === 'load' ? '—' : r.scenario.network)],
@@ -250,10 +250,43 @@ function Result({ a, b, inspect }: Pair) {
               ))}
             </div>
             <p>
-              Each p95 summarizes one run of local stock probes. Timing differences may reflect host
-              load.
+              {a.target || b.target
+                ? 'Local app samples measure GET response time. The demo measures stock probes. Compare matching engines only.'
+                : 'Each p95 summarizes one run of local stock probes.'}{' '}
+              Timing differences may reflect host load.
             </p>
           </section>
+          {a.target && b.target && (
+            <section className="box cp-findings">
+              <strong>Assertion timeline</strong>
+              <p>Choose a recorded check to inspect it. Times are relative to each run.</p>
+              {Array.from(
+                new Set(
+                  [...a.events, ...b.events].flatMap((e) => (e.assertion ? [e.assertion] : [])),
+                ),
+              ).map((id) => (
+                <div key={id} className="pair-check">
+                  <code>{id}</code>
+                  {[a, b].map((r, i) => {
+                    const at = r.events.findIndex((e) => e.assertion === id)
+                    const e = r.events[at]
+                    const side = i ? 'B' : 'A'
+                    return e ? (
+                      <button
+                        key={side}
+                        onClick={() => inspect(r, at)}
+                        aria-label={side + ' · ' + e.outcome + ' · ' + seconds(e.ms) + ' ' + id}
+                      >
+                        {side} · {e.outcome} · {seconds(e.ms)}
+                      </button>
+                    ) : (
+                      <small key={side}>{side} · Not tested</small>
+                    )
+                  })}
+                </div>
+              ))}
+            </section>
+          )}
           <section className="box cp-findings">
             <strong>Finding changes</strong>
             {!findings.length && <p>No findings recorded in either run.</p>}

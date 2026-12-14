@@ -102,3 +102,45 @@ test('local authority survives restart, rejects drift and stops without navigati
   assert.equal((await client.run(input)).status, 'inconclusive')
   assert.equal(visits, 0)
 })
+
+test('an emergency stop aborts a pending document request and releases the local scheduler', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'ensay-stop-'))
+  const app = await start(0, dir)
+  const client = new LabClient(new URL(app.url).port)
+  const { id } = await client.create('Cancellation')
+  const { token } = await client.challenge(id)
+  let reached!: () => void
+  const pending = new Promise<void>((resolve) => {
+    reached = resolve
+  })
+  const site = await serve((req, res) => {
+    if (req.url === '/.well-known/ensay') return res.end(token)
+    reached()
+  })
+  t.after(async () => {
+    await app.close()
+    await site.close()
+    await rm(dir, { recursive: true, force: true })
+  })
+  await client.connect(id, { port: site.port, revision: 'one', screenshots: false })
+  const result = client.run({
+    projectId: id,
+    scenario: localScenario(defaultFlow),
+    engine: 'local',
+    flow: defaultFlow,
+  })
+  await Promise.race([
+    pending,
+    result.then(() => {
+      throw Error('Browser never reached the pending request')
+    }),
+  ])
+  const response = await fetch(app.url + '/api/cancel', {
+    method: 'POST',
+    headers: { 'X-Ensay': '1', 'Content-Type': 'application/json' },
+    body: '{}',
+  })
+  assert.equal(response.status, 202)
+  assert.equal((await result).status, 'cancelled')
+  assert((await client.health(id)).ok)
+})

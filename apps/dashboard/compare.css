@@ -286,3 +286,21 @@
     padding: 10px;
   }
 }
+.pair-check {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.pair-check code {
+  grid-column: span 2;
+  overflow-wrap: anywhere;
+}
+.cp-findings .pair-check button {
+  display: block;
+  text-align: left;
+  font-size: 11px;
+  min-height: 32px;
+  padding: 3px;
+}
