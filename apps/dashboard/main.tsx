@@ -1,0 +1,1092 @@
+import { createRoot } from 'react-dom/client'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import {
+  Activity,
+  ArrowRight,
+  ArrowUpRight,
+  Boxes,
+  Box,
+  Check,
+  ChevronDown,
+  ChevronsUpDown,
+  CircleHelp,
+  Clock,
+  Command,
+  Download,
+  FlaskConical,
+  GitCompareArrows,
+  History,
+  House,
+  ListFilter,
+  Monitor,
+  PanelLeft,
+  Play,
+  Plus,
+  RotateCcw,
+  Search,
+  Settings2,
+  Square,
+  Trash2,
+  TriangleAlert,
+  Workflow,
+  X,
+  Dna,
+  Aperture,
+  ScanLine,
+  BookOpen,
+  ExternalLink,
+  Timer,
+  Wrench,
+  FolderPlus,
+  ChevronRight,
+} from 'lucide-react'
+import {
+  catalog,
+  checkout,
+  statuses,
+  type Project,
+  type Run,
+  type Scenario,
+  type State,
+} from '../../packages/protocol/index.ts'
+import '@fontsource-variable/inter'
+import '@fontsource/ibm-plex-mono/latin-400.css'
+import './style.css'
+import {
+  Modal,
+  api,
+  Empty,
+  StatusPill,
+  short,
+  nameOf,
+  ago,
+  timestamp,
+  seconds,
+  device,
+  proof,
+} from './common.tsx'
+import Terrain from './Terrain.tsx'
+import { Stats, Latency, Stream } from './Charts.tsx'
+import Inspect from './Inspect.tsx'
+const Studio = lazy(() => import('./Studio.tsx'))
+const Compare = lazy(() => import('./Compare.tsx'))
+const views = {
+  'Mission Control': House,
+  'Run history': History,
+  'Scenario Studio': Workflow,
+  Findings: TriangleAlert,
+  'Time Machine': Aperture,
+  'Failure DNA': Dna,
+  'Compare runs': GitCompareArrows,
+  'Proof Capsules': Boxes,
+}
+type Page = keyof typeof views
+const pages = Object.keys(views) as Page[]
+const home = pages[0]
+type Dialog =
+  | 'settings'
+  | 'project'
+  | 'new'
+  | 'projects'
+  | 'lab'
+  | 'help'
+  | 'command'
+  | 'delete'
+  | 'remove'
+  | 'fix'
+function usePref(key: string, fallback = '') {
+  const [v, set] = useState(() => localStorage.getItem('ensay:' + key) ?? fallback)
+  return [
+    v,
+    (value: string) => {
+      localStorage.setItem('ensay:' + key, value)
+      set(value)
+    },
+  ] as const
+}
+function App() {
+  const [state, update] = useState<State>()
+  const [online, setOnline] = useState(false)
+  const [error, setError] = useState('')
+  const [page, setPage] = useState<Page>(home)
+  const [dialog, show] = useState<Dialog>()
+  const [proj, setProject] = usePref('project')
+  const [theme, setTheme] = usePref('theme', 'Dark')
+  const [motion, setMotion] = usePref('motion', 'Full')
+  const [density, setDensity] = usePref('density', 'Comfortable')
+  const [sidebar, collapse] = usePref('collapsed')
+  const [menu, setMenu] = useState(false)
+  const [runId, choose] = useState('')
+  const [event, seek] = useState<number>()
+  const [query, search] = useState('')
+  const [filter, select] = useState('')
+  const [scenario, configure] = useState(checkout)
+  const [engine, mode] = useState<Run['engine']>('journey')
+  const [busy, setBusy] = useState(false)
+  const [name, rename] = useState('')
+  const [now, tick] = useState(Date.now())
+  const seq = useRef(0)
+  const load = useCallback(async () => {
+    const n = ++seq.current
+    try {
+      const data = await api<State>('state')
+      if (n === seq.current) {
+        update(data)
+        setOnline(true)
+      }
+    } catch {
+      if (n === seq.current) setOnline(false)
+    }
+  }, [])
+  useEffect(() => {
+    void load()
+    const source = new EventSource('/api/events')
+    source.onmessage = () => void load()
+    source.onerror = () => setOnline(false)
+    const timer = setInterval(() => {
+      tick(Date.now())
+      if (source.readyState !== 1) void load()
+    }, 12000)
+    return () => {
+      clearInterval(timer)
+      source.close()
+    }
+  }, [load])
+  useEffect(() => {
+    const handle = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        show((s) => (s === 'command' ? undefined : 'command'))
+        search('')
+      } else if (e.key === 'Escape') setMenu(false)
+    }
+    window.addEventListener('keydown', handle)
+    return () => window.removeEventListener('keydown', handle)
+  }, [])
+  useEffect(() => {
+    document.title = page + ' — ensay.'
+    window.scrollTo(0, 0)
+  }, [page, proj])
+  async function act(work: () => Promise<void>) {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await work()
+      await load()
+      show(undefined)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to complete action')
+    } finally {
+      setBusy(false)
+    }
+  }
+  function modal(d?: Dialog) {
+    setMenu(false)
+    search('')
+    setError('')
+    rename('')
+    show(d)
+  }
+  function go(p: Page, r?: Run, i?: number) {
+    setPage(p)
+    choose(r?.id ?? '')
+    seek(i)
+    modal()
+    select('')
+  }
+  function switchTo(p: Project) {
+    setProject(p.id)
+    go(home)
+  }
+  function inspect(r: Run, i?: number) {
+    go('Time Machine', r, i)
+  }
+  function startDialog() {
+    mode('journey')
+    configure(checkout)
+    modal('new')
+  }
+  function openLab() {
+    modal('lab')
+  }
+  if (!state)
+    return (
+      <div className="loading">
+        <img src="/logo.svg" alt="ensay" width="40" />
+        <p>Connecting to the local lab…</p>
+        <button className="btn" onClick={load}>
+          Retry connection
+        </button>
+      </div>
+    )
+  const project = state.projects.find((p) => p.id === proj) ?? state.projects[0]
+  const runs = state.runs.filter((r) => r.projectId === project.id)
+  const active = state.runs.find((r) => r.status === 'running')
+  const latest = runs[0]
+  const run = runs.find((r) => r.id === runId) ?? latest
+  const findings = runs.flatMap((r) => r.findings.map((f) => ({ r, f })))
+  async function patch(body: Partial<Project>) {
+    await api('projects/' + project.id, 'PATCH', body)
+    await load()
+  }
+  function start(s: Scenario, kind: Run['engine'] = 'journey', original?: Run, fix = false) {
+    void act(async () => {
+      if (fix) await patch({ fixed: true })
+      const r = await api<Run>('runs', 'POST', {
+        projectId: project.id,
+        scenario: s,
+        engine: kind,
+        replay: original?.id,
+      })
+      await load()
+      inspect(r)
+    })
+  }
+  const cancel = () =>
+    void api('cancel', 'POST', {})
+      .then(load)
+      .catch((err: Error) => setError(err.message))
+  const isHome = page === home
+  const menuActions = [
+    ...pages.map((p) => ({ title: p, action: () => go(p) })),
+    { title: 'New run', action: startDialog },
+    { title: 'Create project', action: () => modal('project') },
+    { title: 'Settings', action: () => modal('settings') },
+    { title: 'Demo lab', action: openLab },
+  ]
+  const navigation = (p: Page) => {
+    const Icon = views[p]
+    return (
+      <button
+        key={p}
+        title={p}
+        aria-current={page === p ? 'page' : undefined}
+        onClick={() => go(p)}
+      >
+        <Icon />
+        <span>{p}</span>
+        {p === 'Findings' && findings.length > 0 && <b>{findings.length}</b>}
+      </button>
+    )
+  }
+  const match = (r: Run) =>
+    (r.status === filter || !filter) &&
+    [r.id, nameOf(r), r.scenario.profile].join(' ').toLowerCase().includes(query.toLowerCase())
+  function table(items: Run[], exportMode = false) {
+    return items.length ? (
+      <div className="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Scenario</th>
+              <th>Run ID</th>
+              <th>Status</th>
+              <th>Duration</th>
+              <th>{exportMode ? 'Frames' : 'Findings'}</th>
+              <th>Started</th>
+              <th>
+                <span className="sr">Action</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((r) => {
+              const Icon = device(r)
+              return (
+                <tr key={r.id} onClick={() => inspect(r)}>
+                  <td>
+                    <button className="plain row">
+                      <Icon size={16} />
+                      {nameOf(r)}
+                    </button>
+                  </td>
+                  <td>
+                    <code>{short(r.id)}</code>
+                  </td>
+                  <td>
+                    <StatusPill status={r.status} />
+                  </td>
+                  <td>{seconds(r.duration)}</td>
+                  <td>{exportMode ? r.events.filter((e) => e.shot).length : r.findings.length}</td>
+                  <td title={new Date(r.started).toLocaleString()}>{timestamp(r.started)}</td>
+                  <td>
+                    {exportMode && r.status !== 'running' ? (
+                      <a
+                        className="btn"
+                        onClick={(e) => e.stopPropagation()}
+                        href={proof(r)}
+                        download
+                      >
+                        <Download />
+                        Export
+                      </a>
+                    ) : (
+                      <ChevronRight size={15} />
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    ) : (
+      <Empty>No matching runs.</Empty>
+    )
+  }
+  const hasLabLink = ['127.0.0.1', 'localhost'].includes(location.hostname)
+  const settings = [
+    ['Theme', theme, setTheme, ['Dark', 'Light', 'OLED']],
+    ['Density', density, setDensity, ['Comfortable', 'Compact']],
+    ['Motion', motion, setMotion, ['Full', 'Reduced']],
+  ] as const
+  const noRuns = (
+    <Empty>
+      <h2 className="minor">No recorded runs yet</h2>
+      <p>Run a scenario to collect browser evidence in this project.</p>
+      <button className="btn primary" onClick={startDialog}>
+        <Play />
+        New run
+      </button>
+    </Empty>
+  )
+  return (
+    <div
+      className={
+        'app ' +
+        theme +
+        ' ' +
+        motion +
+        ' ' +
+        density +
+        (sidebar ? ' collapsed' : '') +
+        (menu ? ' expanded' : '')
+      }
+    >
+      {menu && <button aria-label="Close menu" className="scrim" onClick={() => setMenu(false)} />}
+      <aside>
+        <button className="brand plain" aria-label="ensay home" onClick={() => go(home)}>
+          <img src="/logo.svg" alt="" />
+          <span>
+            ensay<i>.</i>
+          </span>
+        </button>
+        <button
+          className="project"
+          title="Switch or create project"
+          aria-label={project.name + ' Local project · Switch or create project'}
+          onClick={() => modal('projects')}
+        >
+          <span className="cube">
+            <Box />
+          </span>
+          <span>
+            {project.name}
+            <small>Local project</small>
+          </span>
+          <ChevronsUpDown />
+        </button>
+        <nav>
+          <div className="navcap">Workspace</div>
+          {pages.slice(0, 4).map(navigation)}
+          <div className="navcap">Analysis</div>
+          {pages.slice(4).map(navigation)}
+        </nav>
+        <div className="foot">
+          <button title="Help" onClick={() => modal('help')}>
+            <CircleHelp />
+            <span>Quick guide</span>
+          </button>
+          <button title="Settings" onClick={() => modal('settings')}>
+            <Settings2 />
+            <span>Settings</span>
+          </button>
+        </div>
+        <div className="version">
+          <span className="dot" />
+          <span>{online ? 'Local engine' : 'Reconnecting'}</span>
+          <small>v0.1.0</small>
+        </div>
+      </aside>
+      <div className="body">
+        <header>
+          <button
+            className="icon"
+            aria-label="Toggle sidebar"
+            onClick={() => {
+              if (innerWidth < 851) setMenu(!menu)
+              else collapse(sidebar ? '' : 'yes')
+            }}
+          >
+            <PanelLeft />
+          </button>
+          <i />
+          <span className="crumb">{project.name}</span>
+          <span className="slash">/</span>
+          <span>{page}</span>
+          <button
+            className="command end"
+            aria-label="Search · Command palette"
+            onClick={() => modal('command')}
+          >
+            <Search />
+            <span>Search</span>
+            <kbd aria-hidden="true">
+              <Command /> K
+            </kbd>
+          </button>
+          <i />
+          <button className="lablink" onClick={openLab}>
+            <span className={'dot ' + (online ? '' : 'off')} />
+            {online ? 'Local demo' : 'Offline'}
+            <ChevronDown />
+          </button>
+        </header>
+        <main>
+          {!online && (
+            <div className="notice danger">
+              Connection lost. Showing the last local snapshot.{' '}
+              <button className="btn" onClick={load}>
+                Reconnect
+              </button>
+            </div>
+          )}
+          {error && !dialog && (
+            <div className="notice danger" role="alert">
+              {error}
+              <button className="icon end" onClick={() => setError('')}>
+                <X />
+              </button>
+            </div>
+          )}
+          {active && !(page === 'Time Machine' && run?.id === active.id) && (
+            <div className="notice">
+              <Activity />
+              Running {nameOf(active)}{' '}
+              <button
+                className="textbtn"
+                onClick={() => {
+                  setProject(active.projectId)
+                  inspect(active)
+                }}
+              >
+                Watch live
+              </button>
+              <button className="btn end" onClick={cancel}>
+                <Square />
+                Stop
+              </button>
+            </div>
+          )}
+          {page !== 'Scenario Studio' && (
+            <div className="pagehead">
+              <h1>{page}</h1>
+              <div className="row">
+                {isHome && (
+                  <button className="btn" onClick={openLab}>
+                    <FlaskConical />
+                    Demo lab
+                  </button>
+                )}
+                {['Time Machine', 'Failure DNA'].includes(page) && run && (
+                  <select
+                    aria-label="Selected run"
+                    value={run.id}
+                    onChange={(e) => {
+                      choose(e.target.value)
+                      seek(undefined)
+                    }}
+                  >
+                    {runs.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {short(r.id)} · {nameOf(r)}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                {page !== 'Time Machine' && (
+                  <button
+                    className="btn primary"
+                    onClick={startDialog}
+                    disabled={!!active || !online}
+                  >
+                    <Play fill="currentColor" />
+                    New run
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          <Suspense fallback={<Empty>Loading tools…</Empty>}>
+            {isHome ? (
+              <div className="stack">
+                <section className="hero box">
+                  <Terrain />
+                  <div className="herotext">
+                    {latest ? (
+                      <>
+                        <div className="row kicker">
+                          Latest run <b>/</b> <code>{short(latest.id)}</code>
+                        </div>
+                        <div className="row heroName">
+                          <h2>{nameOf(latest)}</h2>
+                          <StatusPill status={latest.status} />
+                        </div>
+                        <div className="row meta">
+                          {latest.engine === 'journey' ? (
+                            <>
+                              <Monitor />
+                              {latest.scenario.profile}
+                              <i />
+                            </>
+                          ) : (
+                            <>
+                              <Activity />
+                              Load
+                              <i />
+                            </>
+                          )}
+                          <Timer />
+                          {seconds(latest.duration)}
+                          <i />
+                          <Clock />
+                          {ago(latest.started)}
+                          <i />
+                          <TriangleAlert />
+                          {latest.findings.length} finding{latest.findings.length !== 1 ? 's' : ''}
+                        </div>
+                        <div className="row heroBtns">
+                          <button className="btn" onClick={() => inspect(latest)}>
+                            {latest.status === 'running' ? 'Watch live' : 'View results'}
+                            <ArrowUpRight />
+                          </button>
+                          <button
+                            className="btn quiet"
+                            disabled={!!active}
+                            onClick={() => start(latest.scenario, latest.engine, latest)}
+                          >
+                            <RotateCcw />
+                            Re-run
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="row kicker">Orbit Store · Local demo</div>
+                        <h2>Rehearse reality.</h2>
+                        <p>
+                          Catch a broken checkout in a real browser.
+                          <br />
+                          Inspect the failure, then test the fix.
+                        </p>
+                        <button
+                          className="btn primary"
+                          disabled={!!active}
+                          onClick={() => start(checkout)}
+                        >
+                          <Play />
+                          Run checkout flow
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </section>
+                {latest ? (
+                  <>
+                    <Stats runs={runs} />
+                    <div className="overview">
+                      <Latency key={latest.id} run={latest} seek={(i) => inspect(latest, i)} />
+                      <Stream run={latest} seek={(i) => inspect(latest, i)} />
+                    </div>
+                    <section className="box">
+                      <div className="boxhead row between">
+                        <h3 className="row">
+                          <History />
+                          Recent runs
+                        </h3>
+                        <button className="textbtn" onClick={() => go('Run history')}>
+                          View all <ArrowRight size={14} />
+                        </button>
+                      </div>
+                      {table(runs.slice(0, 5))}
+                    </section>
+                  </>
+                ) : (
+                  <section className="intro box">
+                    <h3>First experiment</h3>
+                    {[
+                      [
+                        '01',
+                        'Run the journey',
+                        'A fresh browser adds a product, reloads and places a test order.',
+                      ],
+                      [
+                        '02',
+                        'Inspect the evidence',
+                        'Use Time Machine to find the rejected order. Export the .proof file.',
+                      ],
+                      [
+                        '03',
+                        'Verify the repair',
+                        'Apply the demo fix, run again and compare the same checks.',
+                      ],
+                    ].map(([n, title, description]) => (
+                      <div className="row" key={n}>
+                        <code>{n}</code>
+                        <div>
+                          <strong>{title}</strong>
+                          <p>{description}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </section>
+                )}
+              </div>
+            ) : page === 'Scenario Studio' ? (
+              <Studio
+                key={project.id}
+                project={project}
+                scenario={checkout}
+                onRun={(s) => start(s)}
+                onSave={(s) =>
+                  patch({
+                    scenarios: [s, ...project.scenarios.filter((item) => item.name !== s.name)],
+                  })
+                }
+              />
+            ) : !run ? (
+              noRuns
+            ) : page === 'Run history' || page === 'Proof Capsules' ? (
+              <section className="box">
+                {page === 'Proof Capsules' && (
+                  <div className="pad">
+                    <h2 className="minor">Portable evidence · .proof</h2>
+                    <p>
+                      Includes masked screenshots, a scenario and recorded events. Check names
+                      before sharing. Verify locally with{' '}
+                      <code>npm run cli -- verify run.proof</code>.
+                    </p>
+                  </div>
+                )}
+                <div className="row boxhead wrap">
+                  <input
+                    type="search"
+                    aria-label="Search runs"
+                    value={query}
+                    onChange={(e) => search(e.target.value)}
+                    placeholder="Search scenario or ID"
+                  />
+                  <ListFilter size={16} />
+                  <select
+                    aria-label="Status"
+                    value={filter}
+                    onChange={(e) => select(e.target.value)}
+                  >
+                    <option value="">All statuses</option>
+                    {statuses.map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </select>
+                </div>
+                {table(runs.filter(match), page === 'Proof Capsules')}
+              </section>
+            ) : page === 'Findings' ? (
+              <div className="stack">
+                {findings.length === 0 ? (
+                  <Empty>No findings in retained runs.</Empty>
+                ) : (
+                  findings.map(({ f, r }, i) => (
+                    <section className="box pad" key={i}>
+                      <div className="row wrap">
+                        <span className="pill failed">{f.severity}</span>
+                        <h2 className="minor">{f.title}</h2>
+                        <code className="end">
+                          {short(r.id)} · {timestamp(r.started)}
+                        </code>
+                      </div>
+                      <p>
+                        {nameOf(r)} · {f.engine} · {f.detail}
+                      </p>
+                      <div className="row">
+                        <button className="btn" onClick={() => inspect(r, f.event)}>
+                          <ScanLine />
+                          Inspect evidence
+                        </button>
+                        <button className="btn" onClick={() => go('Failure DNA', r)}>
+                          <Dna />
+                          Failure DNA
+                        </button>
+                      </div>
+                    </section>
+                  ))
+                )}
+              </div>
+            ) : page === 'Compare runs' ? (
+              <Compare key={run.id} run={run} runs={runs} inspect={inspect} />
+            ) : (
+              <Inspect
+                key={page + run.id}
+                run={run}
+                previous={runs[runs.indexOf(run) + 1]}
+                now={now}
+                initial={event}
+                dna={page === 'Failure DNA'}
+                inspect={(i) => inspect(run, i)}
+                busy={busy || !!active}
+                cancel={cancel}
+                replay={() => start(run.scenario, run.engine, run)}
+                compare={() => go('Compare runs', run)}
+                review={() => modal('fix')}
+                remove={() => modal('delete')}
+                graph={() => go('Failure DNA', run)}
+              />
+            )}
+          </Suspense>
+        </main>
+      </div>
+      {dialog && (
+        <Modal
+          title={
+            {
+              settings: 'Settings',
+              new: 'New run',
+              lab: 'Demo lab',
+              project: 'Create project',
+              projects: 'Projects',
+              help: 'Quick guide',
+              delete: 'Delete run?',
+              command: 'Command palette',
+              fix: 'Review demo fix',
+              remove: 'Delete project?',
+            }[dialog]
+          }
+          onClose={() => modal()}
+        >
+          {error && (
+            <div role="alert" className="danger">
+              {error}
+            </div>
+          )}
+          {dialog === 'command' && (
+            <>
+              <input
+                autoFocus
+                type="search"
+                placeholder="Search commands and runs"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+              <div className="choices">
+                {menuActions
+                  .filter((m) => m.title.toLowerCase().includes(query.toLowerCase()))
+                  .map((m) => (
+                    <button key={m.title} onClick={m.action}>
+                      {m.title}
+                      <ArrowRight />
+                    </button>
+                  ))}
+                {runs.filter(match).map((r) => (
+                  <button key={r.id} onClick={() => inspect(r)}>
+                    {nameOf(r)} <code>{short(r.id)}</code>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          {dialog === 'projects' && (
+            <>
+              <div className="choices">
+                {state.projects.map((p) => (
+                  <button key={p.id} onClick={() => switchTo(p)}>
+                    <Box />
+                    {p.name}
+                    {p === project && <Check className="end" />}
+                  </button>
+                ))}
+              </div>
+              <button className="btn primary" onClick={() => modal('project')}>
+                <FolderPlus />
+                Create project
+              </button>
+            </>
+          )}
+          {dialog === 'project' && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                void act(async () => switchTo(await api<Project>('projects', 'POST', { name })))
+              }}
+            >
+              <label>
+                Project name
+                <input
+                  autoFocus
+                  required
+                  maxLength={48}
+                  placeholder="My first experiment"
+                  value={name}
+                  onChange={(e) => rename(e.target.value)}
+                />
+              </label>
+              <p>
+                Each project gets a separate run history and settings for the local Orbit Store
+                demo.
+              </p>
+              <button className="btn primary" disabled={!name.trim() || busy}>
+                <Plus />
+                Create project
+              </button>
+            </form>
+          )}
+          {dialog === 'new' && (
+            <>
+              <div className="notice">
+                <Box />
+                {project.name} ·{' '}
+                {engine === 'load'
+                  ? 'Local stock API'
+                  : project.fixed
+                    ? 'Patched demo'
+                    : 'Original demo'}
+              </div>
+              <label>
+                Engine
+                <select value={engine} onChange={(e) => mode(e.target.value as Run['engine'])}>
+                  <option value="journey">Browser journey</option>
+                  <option value="load">Local load test</option>
+                </select>
+              </label>
+              {engine === 'journey' ? (
+                <>
+                  <label>
+                    Scenario
+                    <select
+                      value={scenario.name}
+                      onChange={(e) =>
+                        configure(
+                          [...catalog, ...project.scenarios].find(
+                            (s) => s.name === e.target.value,
+                          )!,
+                        )
+                      }
+                    >
+                      {[...catalog, ...project.scenarios].map((s) => (
+                        <option key={s.name}>{s.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="row">
+                    <label>
+                      Ghost user
+                      <select
+                        value={scenario.profile}
+                        onChange={(e) =>
+                          configure({ ...scenario, profile: e.target.value as Scenario['profile'] })
+                        }
+                      >
+                        <option>Desktop</option>
+                        <option>Mobile</option>
+                        <option>Keyboard</option>
+                      </select>
+                    </label>
+                    <label>
+                      Network
+                      <select
+                        value={scenario.network}
+                        onChange={(e) =>
+                          configure({ ...scenario, network: e.target.value as Scenario['network'] })
+                        }
+                      >
+                        <option>Online</option>
+                        <option>Slow</option>
+                        <option>Offline on submit</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div className="muted">
+                    {scenario.steps.length} steps · Seed {scenario.seed} · Accessibility{' '}
+                    {scenario.accessibility ? 'enabled' : 'skipped'}
+                  </div>
+                </>
+              ) : (
+                <p>
+                  Send bounded requests only to the built-in stock endpoint. Up to four virtual
+                  users, no browser or checkout variant.
+                </p>
+              )}
+              <button
+                className="btn primary"
+                disabled={!!active || busy}
+                onClick={() => start(scenario, engine)}
+              >
+                <Play />
+                Start run
+              </button>
+            </>
+          )}
+          {dialog === 'lab' && (
+            <>
+              <h3>Orbit Store · {project.fixed ? 'Patched' : 'Original'}</h3>
+              <p>
+                The original storefront submits an order without the required SKU. The patched
+                version includes it. Only new runs use the selected version. Re-runs keep their
+                original configuration.
+              </p>
+              {hasLabLink && (
+                <a
+                  className="btn"
+                  href={state.lab + '/?fixed=' + Number(project.fixed)}
+                  rel="noreferrer"
+                  target="_blank"
+                >
+                  Open storefront <ExternalLink />
+                </a>
+              )}
+              <button
+                className="btn"
+                disabled={busy || !!active}
+                onClick={() => act(() => patch({ fixed: !project.fixed }))}
+              >
+                <Wrench />
+                {project.fixed ? 'Restore original' : 'Apply demo fix'}
+              </button>
+              <button className="btn primary" disabled={!!active} onClick={() => start(checkout)}>
+                <Play />
+                Run checkout flow
+              </button>
+            </>
+          )}
+          {dialog === 'fix' && (
+            <>
+              <p>
+                Switch this project's demo to the patched order payload and repeat the recorded
+                scenario. The original run stays available.
+              </p>
+              <pre>
+                POST /api/orders{'\n'}
+                <span className="danger">- {"{ product: 'orbit-01', quantity: count }"}</span>
+                {'\n'}
+                <span className="green">+ {"{ sku: 'orbit-01', quantity: count }"}</span>
+              </pre>
+              <button
+                className="btn primary"
+                disabled={!!active || busy}
+                onClick={() => start(run.scenario, run.engine, undefined, true)}
+              >
+                <Wrench />
+                Apply fix &amp; verify
+              </button>
+            </>
+          )}
+          {dialog === 'settings' && (
+            <>
+              {settings.map(([label, value, set, options]) => (
+                <label key={label}>
+                  {label}
+                  <select value={value} onChange={(e) => set(e.target.value)}>
+                    {options.map((o) => (
+                      <option key={o}>{o}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  const retention = Number(new FormData(e.currentTarget).get('limit'))
+                  if (
+                    retention < state.retention &&
+                    !confirm('Delete older runs above this limit in every project?')
+                  )
+                    return
+                  void act(async () => {
+                    await api('settings', 'PATCH', { retention })
+                  })
+                }}
+              >
+                <label>
+                  Keep runs per project (5–100)
+                  <input
+                    name="limit"
+                    type="number"
+                    min="5"
+                    max="100"
+                    required
+                    defaultValue={state.retention}
+                  />
+                </label>
+                <button className="btn">Save retention</button>
+              </form>
+              <p>
+                {state.resources.cores} CPU threads · {state.resources.freeMB} MB available at last
+                update · Local storage
+              </p>
+              <a className="textbtn" href="/licenses.txt" target="_blank" rel="noreferrer">
+                Third-party notices <ExternalLink size={14} />
+              </a>
+              {state.projects.length > 1 && (
+                <button className="btn danger" onClick={() => modal('remove')}>
+                  Delete current project
+                </button>
+              )}
+            </>
+          )}
+          {(dialog === 'delete' || dialog === 'remove') && (
+            <>
+              <p>
+                Permanently remove{' '}
+                {dialog === 'delete' ? 'run ' + short(run.id) : project.name + ' and all its runs'}{' '}
+                and associated local evidence?
+              </p>
+              <button
+                className="btn danger"
+                disabled={busy}
+                onClick={() =>
+                  act(async () => {
+                    await api(
+                      dialog === 'delete' ? 'runs/' + run.id : 'projects/' + project.id,
+                      'DELETE',
+                    )
+                    setProject(dialog === 'delete' ? project.id : '')
+                    go(home)
+                  })
+                }
+              >
+                <Trash2 />
+                Confirm deletion
+              </button>
+            </>
+          )}
+          {dialog === 'help' && (
+            <>
+              <h3>Don’t hope it works. Prove it.</h3>
+              <p>
+                Choose Demo lab and restore the original if needed. Start Checkout flow. In Time
+                Machine, select the failed event, export the proof and re-run. Review the fix to
+                repeat the journey with the corrected order payload. Compare the two runs.
+              </p>
+              <p>
+                Ctrl / ⌘ K opens commands. Use arrow keys on the timeline to step through evidence.
+              </p>
+              <button className="btn primary" onClick={openLab}>
+                <FlaskConical />
+                Demo lab
+              </button>
+              <a
+                className="btn"
+                target="_blank"
+                rel="noreferrer"
+                href="https://github.com/OmarADC145/Ensay#readme"
+              >
+                <BookOpen />
+                Documentation <ArrowUpRight />
+              </a>
+            </>
+          )}
+        </Modal>
+      )}
+    </div>
+  )
+}
+createRoot(document.getElementById('root')!).render(<App />)

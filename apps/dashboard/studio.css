@@ -1,0 +1,422 @@
+.studio {
+  --st-surface: color-mix(in srgb, var(--panel), var(--text) 3%);
+  --st-tint: color-mix(in srgb, var(--panel), var(--accent) 6%);
+  --st-rule: color-mix(in srgb, var(--line), var(--text) 10%);
+  --st-warn: color-mix(in srgb, #ffb33a, var(--text) 35%);
+  container-type: inline-size;
+  color: var(--text);
+  font-size: 13px;
+}
+.studio
+  :is(
+    .st-head,
+    .st-tools,
+    .st-bar,
+    .st-card,
+    .st-row-actions,
+    .st-name,
+    .st-pair,
+    .st-check,
+    .st-gap,
+    .st-status,
+    .st-error
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.studio input[hidden] {
+  display: none;
+}
+.studio .st-head {
+  justify-content: space-between;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+  row-gap: 14px;
+}
+.studio .st-head h1 {
+  margin: 0;
+}
+.studio .st-tools {
+  flex-wrap: wrap;
+}
+.studio .st-body {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 294px;
+  gap: 16px;
+}
+.studio .st-panel,
+.studio dialog {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-width: 0;
+  color: var(--text);
+}
+.studio strong {
+  font-weight: 550;
+}
+.studio .st-bar {
+  height: 50px;
+  padding: 0 14px 0 18px;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.studio .st-spacer {
+  flex: 1;
+}
+.studio .st-bar > svg,
+.studio .st-mono,
+.studio .st-status {
+  color: var(--muted);
+}
+.studio .st-mono {
+  font: 400 11px/1.4 var(--mono);
+  letter-spacing: 0.03em;
+}
+.studio .st-icon,
+.studio .st-between,
+.studio .st-grab,
+.studio .st-badge {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  color: var(--muted);
+  background: none;
+}
+.studio button[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.studio .st-icon:enabled:hover {
+  color: var(--text);
+  background: var(--st-surface);
+}
+.studio .st-remove:enabled:hover {
+  color: #f56767;
+}
+.studio .st-bar .st-icon + .st-icon {
+  margin-left: -6px;
+}
+.studio .st-canvas {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.studio .st-canvas ol {
+  background-color: color-mix(in srgb, var(--panel), var(--bg) 60%);
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--muted) 18%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 18px 18px;
+  background-position: center top;
+  margin: 0;
+  padding: 28px 18px;
+  flex: 1;
+  min-height: 612px;
+  max-height: max(612px, calc(100dvh - 240px));
+  overflow: auto;
+  list-style: none;
+  scrollbar-color: var(--st-rule) transparent;
+}
+.studio .st-canvas li {
+  position: relative;
+  width: min(100%, 380px);
+  margin: auto;
+  padding: 0 0 22px;
+  scroll-margin: 12px;
+}
+.studio .st-card {
+  height: 52px;
+  gap: 0;
+  padding: 0 10px 0 3px;
+  border: 1px solid var(--st-rule);
+  background: var(--panel);
+  box-shadow: 0 2px 4px #0001;
+  border-radius: 8px;
+}
+.studio .st-card[draggable='true'],
+.studio .st-card[draggable='true'] .st-grab {
+  cursor: grab;
+}
+.studio .st-name {
+  flex: 1;
+  color: var(--text);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  gap: 11px;
+  padding: 0;
+  border: none;
+  height: 100%;
+}
+.studio .st-badge {
+  background: var(--st-surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+.studio .st-index {
+  margin: 0 6px;
+}
+.studio .st-row-actions {
+  display: none;
+  gap: 0;
+}
+.studio li:is(.is-selected, :focus-within, :hover) .st-row-actions {
+  display: flex;
+}
+.studio li:is(.is-selected, :focus-within, :hover) .st-index:has(+ .st-row-actions) {
+  display: none;
+}
+.studio .st-card:hover {
+  border-color: var(--muted);
+}
+.studio .is-selected .st-card {
+  background: var(--st-tint);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 9%, transparent);
+}
+.studio .is-selected .st-badge {
+  color: var(--accent);
+  background: var(--st-tint);
+  border-color: transparent;
+}
+.studio li:not(.st-last)::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: 22px;
+  width: 1px;
+  background: var(--st-rule);
+}
+.studio li:is(.drop-top, .drop-bottom)::before {
+  content: '';
+  position: absolute;
+  bottom: 10px;
+  width: 100%;
+  height: 2px;
+  background: var(--accent);
+}
+.studio li.drop-top::before {
+  top: -12px;
+}
+.studio .st-between {
+  position: absolute;
+  z-index: 1;
+  bottom: 1px;
+  left: calc(50% - 10px);
+  width: 20px;
+  height: 20px;
+  background: var(--panel);
+  border: 1px solid var(--st-rule);
+  border-radius: 50%;
+  opacity: 0;
+}
+.studio li:hover .st-between,
+.studio .st-between:focus {
+  opacity: 1;
+}
+.studio .st-between:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.studio .st-last button {
+  display: flex;
+  gap: 7px;
+  justify-content: center;
+  align-items: center;
+  border: 1px dashed var(--st-rule);
+  color: var(--muted);
+  background: var(--panel);
+  height: 38px;
+  width: 100%;
+  border-radius: 7px;
+}
+.studio .st-last button:enabled:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.studio .st-canvas li.st-last {
+  padding: 0;
+}
+.studio .st-right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.studio .st-fields,
+.studio .st-context {
+  display: grid;
+  padding: 18px;
+  gap: 16px;
+}
+.studio .st-fields label {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 12px;
+  min-width: 0;
+}
+.studio .st-fields :is(input:not([type='checkbox']), select) {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin-top: 7px;
+  font-size: 13px;
+  color: var(--text);
+}
+.studio .st-fields input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.studio .st-fields .st-check {
+  cursor: pointer;
+  color: var(--text);
+  margin: 2px 0;
+}
+.studio .st-pair {
+  gap: 12px;
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+}
+.studio .st-status {
+  font-size: 11px;
+  gap: 5px;
+}
+.studio .st-context {
+  gap: 10px;
+}
+.studio .st-context strong {
+  font-size: 15px;
+}
+.studio .st-context p,
+.studio .st-choices small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 0;
+}
+.studio .st-context .btn {
+  margin-top: 5px;
+  justify-self: start;
+  height: 32px;
+}
+.studio .st-gap,
+.studio .st-error {
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 12px 14px;
+  font-size: 12px;
+  color: var(--text);
+  text-align: left;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.studio :is(.st-warning, .st-gap > svg, .st-error > svg) {
+  color: var(--st-warn);
+  flex-shrink: 0;
+}
+.studio .st-gap:hover {
+  border-color: var(--st-warn);
+}
+.studio .st-error {
+  margin-bottom: 14px;
+}
+.studio .st-error button {
+  margin-left: auto;
+}
+.studio dialog {
+  padding: 0;
+  width: min(396px, calc(100vw - 24px));
+  max-height: 90dvh;
+  box-shadow: 0 18px 60px #0005;
+}
+.studio dialog::backdrop {
+  background: #0009;
+}
+.studio .st-choices {
+  padding: 6px;
+}
+.studio .st-choices button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 14px;
+  padding: 10px 12px;
+  background: transparent;
+  border: 0;
+  color: var(--text);
+  border-radius: 5px;
+}
+.studio .st-choices small {
+  display: block;
+  margin-top: 3px;
+}
+.studio .st-choices button:hover {
+  background: var(--st-surface);
+}
+.studio .st-choices svg {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.studio .st-choices button:hover svg {
+  color: var(--accent);
+}
+@container (max-width: 765px) {
+  .studio .st-body {
+    grid-template-columns: 1fr;
+  }
+  .studio .st-canvas ol {
+    min-height: auto;
+    max-height: 638px;
+    flex: auto;
+  }
+  .studio .st-right {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    align-items: start;
+  }
+}
+@container (max-width: 540px) {
+  .studio .st-right {
+    display: flex;
+    align-items: stretch;
+  }
+  .studio .st-head .btn {
+    flex: 1;
+    white-space: nowrap;
+  }
+  .studio .st-canvas ol {
+    padding: 20px 10px;
+  }
+  .studio .st-name {
+    font-size: 12px;
+    gap: 7px;
+  }
+  .studio .st-grab {
+    width: 20px;
+  }
+  .studio .st-card {
+    padding-right: 4px;
+    height: 55px;
+  }
+  .studio .st-bar {
+    padding-inline: 10px;
+  }
+}
