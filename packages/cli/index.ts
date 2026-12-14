@@ -28,7 +28,7 @@ Options
 
 Use ENSAY_PORT for a different loopback port. Run npm start first except for verify and schema.`
 
-async function boundedFile(path: string, max: number) {
+export async function boundedFile(path: string, max: number) {
   const file = await open(path, constants.O_RDONLY | constants.O_NONBLOCK)
   try {
     const stat = await file.stat()

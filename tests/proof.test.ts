@@ -252,3 +252,57 @@ test('release gate fails on incomplete runs, high findings, errors and uncertain
   const samples = Array.from({ length: 20 }, (_, i) => ({ ms: i, latency: i + 1, ok: true }))
   assert.equal(gate({ ...clean, samples }).p95ms, 19)
 })
+
+test('MCP exposes one pinned proof without arbitrary text, tools or file reads', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ensay-mcp-'))
+  try {
+    const file = join(dir, 'check.proof')
+    const command = (input: string) =>
+      spawnSync(process.execPath, ['packages/cli/proof-mcp.ts', file], {
+        input,
+        encoding: 'utf-8',
+        timeout: 8000,
+      })
+    writeFileSync(file, data)
+    const frames = [
+      { id: 1, method: 'resources/list' },
+      {
+        id: 2,
+        method: 'initialize',
+        params: {
+          protocolVersion: '2025-11-25',
+          clientInfo: { name: 'test', version: '1' },
+          capabilities: {},
+        },
+      },
+      { method: 'notifications/initialized' },
+      { id: 3, method: 'resources/list' },
+      { id: 4, method: 'resources/read', params: { uri: 'ensay://proof/summary' } },
+      { id: 5, method: 'resources/read', params: { uri: 'file:///not-allowed' } },
+      { id: 6, method: 'tools/call' },
+    ]
+    const result = command(
+      frames.map((message) => JSON.stringify({ jsonrpc: '2.0', ...message }) + '\n').join(''),
+    )
+    assert.equal(result.status, 0)
+    const replies = result.stdout
+      .trim()
+      .split('\n')
+      .map((s) => JSON.parse(s))
+    assert.equal(replies.length, 6)
+    assert.equal(replies[0].error.code, -32600)
+    assert.equal(replies[1].result.protocolVersion, '2025-11-25')
+    assert.equal(replies[2].result.resources.length, 1)
+    const summary = JSON.parse(replies[3].result.contents[0].text)
+    assert.equal(summary.sha256, verifyProof(data).sha256)
+    assert.equal(summary.findings[0].event, 1)
+    assert.doesNotMatch(result.stdout, /Test report|checkout flow|redacted|Inspect|base64/i)
+    assert.equal(replies[4].error.code, -32002)
+    assert.equal(replies[5].error.code, -32601)
+    assert.equal(command('a'.repeat(65537)).status, 1)
+    writeFileSync(file, '{}')
+    assert.equal(command('').status, 1)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
