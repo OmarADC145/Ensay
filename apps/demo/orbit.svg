@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+<defs>
+ <linearGradient id="arc"><stop stop-color="#191919"/><stop offset=".18" stop-color="#73736e"/><stop offset=".42" stop-color="#363532"/><stop offset=".76" stop-color="#201f1d"/><stop offset="1" stop-color="#454441"/></linearGradient>
+ <linearGradient id="metal" x2="1" y2=".4"><stop stop-color="#101010"/><stop offset=".35" stop-color="#525251"/><stop offset=".5" stop-color="#838381"/><stop offset=".62" stop-color="#30302f"/><stop offset="1" stop-color="#141413"/></linearGradient>
+ <linearGradient id="leather" x1="0" x2=".5" y2="1"><stop stop-color="#747370"/><stop offset=".42" stop-color="#393835"/><stop offset=".76" stop-color="#292825"/><stop offset="1" stop-color="#10100f"/></linearGradient>
+ <radialGradient id="ring"><stop offset=".51" stop-color="#060606"/><stop offset=".69" stop-color="#242321"/><stop offset=".84" stop-color="#4d4c49"/><stop offset="1" stop-color="#1a1916"/></radialGradient>
+ <radialGradient id="shadow"><stop stop-color="#1e1c19" stop-opacity=".34"/><stop offset="1" stop-color="#3d3c3b" stop-opacity="0"/></radialGradient>
+ <path id="band" d="M101 297C51 197 105 74 218 66C318 59 391 132 381 258"/>
+</defs>
+<ellipse fill="url(#shadow)" cx="252" cy="441" rx="188" ry="19"/>
+<g transform="rotate(-13 250 250)">
+<use href="#band" fill="none" stroke="#191816" stroke-width="42"/>
+<use href="#band" fill="none" stroke="url(#arc)" stroke-width="35" transform="translate(8,-9)"/>
+<use href="#band" fill="none" stroke="#aaa8a5" stroke-width="1.4" transform="translate(12,-15)" opacity=".55"/>
+<g transform="translate(142,311) rotate(-18)">
+ <rect fill="url(#metal)" x="-52" y="-123" width="26" height="105" rx="9"/>
+ <ellipse fill="url(#metal)" cx="-22" rx="61" ry="95"/>
+ <ellipse fill="url(#leather)" cx="-6" rx="65" ry="99"/>
+ <ellipse fill="url(#ring)" cx="13" rx="56" ry="96"/>
+ <ellipse fill="#0b0b0b" cx="15" rx="26" ry="57"/>
+</g>
+<g transform="translate(332,336) rotate(25)">
+ <ellipse fill="url(#leather)" cx="-35" rx="63" ry="100"/>
+ <ellipse fill="url(#ring)" cx="-26" rx="57" ry="96"/>
+ <rect fill="url(#metal)" x="-12" y="-131" width="27" height="91" rx="11"/>
+ <ellipse fill="url(#metal)" cx="4" rx="69" ry="99"/>
+ <ellipse fill="url(#leather)" cx="15" rx="64" ry="97" stroke="#191816" stroke-width="2"/>
+ <ellipse fill="none" cx="15" rx="58" ry="91" stroke="#797873" stroke-width="1" opacity=".6"/>
+ <g transform="translate(16) rotate(-27)"><ellipse fill="none" rx="10" ry="13" stroke="#b5b4ae" stroke-width="6"/><ellipse fill="none" rx="21" ry="4" stroke="#b5b4ae" stroke-width="2"/></g>
+ <rect x="-15" y="90" width="13" height="4" rx="2" fill="#eb673a"/>
+</g></g></svg>

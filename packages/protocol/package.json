@@ -1,1 +1,7 @@
-{"name":"@ensay/protocol","version":"0.1.0-alpha","private":true,"type":"module","license":"Apache-2.0"}
+{
+  "name": "@ensay/protocol",
+  "version": "0.1.0-alpha",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0"
+}

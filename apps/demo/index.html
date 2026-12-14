@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Orbit Store · ENSAY demo</title>
+    <link rel="stylesheet" href="/store.css" />
+    <script src="/store.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <button class="wordmark" id="home" aria-label="Orbit home">
+        <span aria-hidden="true"></span>orbit
+      </button>
+      <span class="sandbox">ENSAY DEMO</span>
+      <button class="cart" id="cart">Cart <span id="qty">0</span></button>
+    </header>
+    <main>
+      <div class="hero">
+        <span class="edition">01 — 03</span>
+        <img src="/orbit.svg" alt="Graphite over-ear headphones with a padded headband" />
+        <span class="color">Graphite</span>
+      </div>
+      <div id="details" aria-live="polite"></div>
+    </main>
+    <footer><span>Orbit Store</span><span>Local simulation · No charges</span></footer>
+  </body>
+</html>

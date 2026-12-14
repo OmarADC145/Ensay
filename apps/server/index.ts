@@ -1,0 +1,220 @@
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { availableParallelism } from 'node:os'
+import { z } from 'zod'
+import { startLab } from '../demo/index.ts'
+import {
+  catalog,
+  runInput,
+  scenarioSchema,
+  type Project,
+  type State,
+} from '../../packages/protocol/index.ts'
+import { makeProof } from '../../packages/evidence/index.ts'
+import { openStore } from './storage.ts'
+import { scheduler } from './execution.ts'
+import { RequestError, respond, parse, protect, serveUI, previewHost } from './http.ts'
+
+const createProject = z.strictObject({ name: z.string().trim().min(1).max(48) })
+const updateProject = z
+  .strictObject({
+    fixed: z.boolean().optional(),
+    scenarios: z.array(scenarioSchema).max(32).optional(),
+  })
+  .refine((input) => input.fixed !== undefined || input.scenarios !== undefined)
+const settings = z.strictObject({ retention: z.int().min(5).max(100) })
+
+export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay') {
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port.')
+  const preview = previewHost(port)
+  const store = openStore(dir)
+  const lab = await startLab().catch((err) => {
+    store.close()
+    throw err
+  })
+  const clients = new Set<ServerResponse>()
+  const notify = () => {
+    for (const stream of clients) {
+      if (!stream.write('data: update\n\n')) stream.destroy()
+    }
+  }
+  const runner = scheduler(store, lab.url, notify)
+  let closing = false
+  async function handle(req: IncomingMessage, res: ServerResponse) {
+    const path = protect(req, res, port, preview)
+    const method = req.method
+    if (closing) throw new RequestError(503, 'Server shutting down.')
+    if (!path.startsWith('/api/') && method === 'GET') return serveUI(res, path)
+    if (method === 'GET' && path === '/api/events') {
+      if (clients.size >= 16) throw new RequestError(429, 'Too many open streams.')
+      clients.add(res)
+      res.on('close', () => clients.delete(res))
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'X-Accel-Buffering': 'no' })
+      res.write('data: update\n\n')
+      return
+    }
+    if (method === 'GET' && path === '/api/state') {
+      return respond(res, {
+        projects: store.projects,
+        runs: store.runs,
+        retention: store.retention,
+        lab: lab.url,
+        resources: {
+          cores: availableParallelism(),
+          freeMB: Math.round(process.availableMemory() / 1048576),
+        },
+      } satisfies State)
+    }
+    const shotMatch = path.match(/^\/api\/shots\/([a-f0-9]{64})$/)
+    if (method === 'GET' && shotMatch) {
+      const png = store.getShot(shotMatch[1])
+      if (!png) throw new RequestError(404, 'Screenshot not found.')
+      res.writeHead(200, { 'Content-Type': 'image/png' })
+      res.end(png)
+      return
+    }
+    const proofMatch = path.match(/^\/api\/runs\/([a-f0-9-]{36})\/proof$/)
+    if (method === 'GET' && proofMatch) {
+      const run = store.runs.find((r) => r.id === proofMatch[1])
+      if (!run) throw new RequestError(404, 'Run not found.')
+      if (run.status === 'running') throw new RequestError(409, 'Wait for this run to finish.')
+      const body = makeProof(run, (id) => {
+        const bytes = store.getShot(id)
+        if (!bytes) throw new RequestError(409, 'Missing screenshot. Cannot build proof.')
+        return bytes
+      })
+      res.writeHead(200, {
+        'Content-Type': 'application/octet-stream',
+        'Content-Disposition': 'attachment; filename="ensay-' + run.id + '.proof"',
+      })
+      res.end(body)
+      return
+    }
+    if (method === 'POST' && path === '/api/projects') {
+      const { name } = await parse(req, createProject)
+      if (store.projects.length >= 16) throw new RequestError(409, 'Limit of 16 projects reached.')
+      if (store.projects.some((p) => p.name.toLowerCase() === name.toLowerCase()))
+        throw new RequestError(409, 'Project name already exists.')
+      const project: Project = {
+        id: randomUUID(),
+        created: Date.now(),
+        fixed: false,
+        name,
+        scenarios: [],
+      }
+      store.putProject(project)
+      store.projects.unshift(project)
+      notify()
+      return respond(res, project, 201)
+    }
+    const projectMatch = path.match(/^\/api\/projects\/([a-f0-9-]{36})$/)
+    if (method === 'PATCH' && projectMatch) {
+      const update = await parse(req, updateProject)
+      if (update.scenarios) {
+        const names = [...catalog, ...update.scenarios].map((s) => s.name.toLowerCase())
+        if (new Set(names).size !== names.length)
+          throw new RequestError(409, 'Scenario names must be unique, including presets.')
+      }
+      const index = store.projects.findIndex((p) => p.id === projectMatch[1])
+      if (index < 0) throw new RequestError(404, 'Project not found.')
+      const project = { ...store.projects[index], ...update }
+      store.putProject(project)
+      store.projects[index] = project
+      notify()
+      return respond(res, project)
+    }
+    if (method === 'DELETE' && projectMatch) {
+      const id = projectMatch[1]
+      if (!store.projects.some((p) => p.id === id))
+        throw new RequestError(404, 'Project not found.')
+      if (runner.busy)
+        throw new RequestError(409, 'Cancel the active run before deleting a project.')
+      if (store.projects.length === 1) throw new RequestError(409, 'Keep at least one project.')
+      store.removeProject(id)
+      store.runs = store.runs.filter((r) => r.projectId !== id)
+      store.projects = store.projects.filter((p) => p.id !== id)
+      notify()
+      return respond(res, {})
+    }
+    if (method === 'POST' && path === '/api/runs') {
+      return respond(res, runner.start(await parse(req, runInput)), 202)
+    }
+    if (method === 'POST' && path === '/api/cancel') {
+      await parse(req, z.strictObject({}))
+      runner.cancel()
+      return respond(res, {}, 202)
+    }
+    const runMatch = path.match(/^\/api\/runs\/([a-f0-9-]{36})$/)
+    if ((method === 'GET' || method === 'DELETE') && runMatch) {
+      const run = store.runs.find((r) => r.id === runMatch[1])
+      if (!run) throw new RequestError(404, 'Run not found.')
+      if (method === 'GET') return respond(res, run)
+      if (run.status === 'running')
+        throw new RequestError(409, 'Cancel this run before deleting it.')
+      store.removeRun(run.id)
+      store.runs = store.runs.filter((r) => r !== run)
+      notify()
+      return respond(res, {})
+    }
+    if (method === 'PATCH' && path === '/api/settings') {
+      const { retention } = await parse(req, settings)
+      if (runner.busy) throw new RequestError(409, 'Wait for this run to finish.')
+      store.runs = store.setRetention(retention)
+      store.retention = retention
+      notify()
+      return respond(res, {})
+    }
+    throw new RequestError(404, 'Route not found.')
+  }
+
+  const server = createServer(
+    { headersTimeout: 5000, requestTimeout: 10000, maxHeaderSize: 8192 },
+    (req, res) => {
+      void handle(req, res).catch((err) => {
+        if (!req.complete && !res.headersSent) res.setHeader('Connection', 'close')
+        if (err instanceof RequestError) return respond(res, { error: err.message }, err.status)
+        console.error(
+          JSON.stringify({ level: 'error', event: 'request-failed', code: err?.code ?? 'unknown' }),
+        )
+        if (!res.headersSent)
+          respond(res, { error: 'Request failed. Check the server log and local storage.' }, 500)
+        else res.destroy()
+      })
+    },
+  )
+  server.maxConnections = 64
+  try {
+    server.listen(port, preview ? '0.0.0.0' : '127.0.0.1')
+    await once(server, 'listening')
+    const address = server.address()
+    if (!address || typeof address === 'string') throw new Error('Missing listener address.')
+    port = address.port
+  } catch (err) {
+    store.close()
+    await lab.close()
+    throw err
+  }
+  const ping = setInterval(() => {
+    for (const client of clients) if (!client.write(': ping\n\n')) client.destroy()
+  }, 15_000)
+  async function close() {
+    if (closing) return
+    closing = true
+    clearInterval(ping)
+    const stopped = new Promise<void>((resolve) => server.close(() => resolve()))
+    server.closeAllConnections()
+    await runner.close()
+    await stopped
+    store.close()
+    await lab.close()
+  }
+  return { url: 'http://127.0.0.1:' + port, close }
+}
+
+if (import.meta.main) {
+  const app = await start(Number(process.env.ENSAY_PORT ?? process.env.PORT ?? 3000))
+  console.log('ENSAY  ' + app.url)
+  process.once('SIGINT', () => void app.close())
+  process.once('SIGTERM', () => void app.close())
+}
