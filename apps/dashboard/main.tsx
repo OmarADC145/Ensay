@@ -2,6 +2,9 @@ import { createRoot } from 'react-dom/client'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import {
   Activity,
+  Cpu,
+  Cable,
+  ShieldCheck,
   ArrowRight,
   ArrowUpRight,
   Boxes,
@@ -42,6 +45,8 @@ import {
 } from 'lucide-react'
 import {
   catalog,
+  localScenario,
+  type Flow,
   checkout,
   statuses,
   type Project,
@@ -68,6 +73,10 @@ import {
 import Terrain from './Terrain.tsx'
 import { Stats, Latency, Stream } from './Charts.tsx'
 import Inspect from './Inspect.tsx'
+const ModelHub = lazy(() => import('./ModelHub.tsx'))
+const Local = lazy(() => import('./Local.tsx'))
+const Connect = lazy(() => import('./Local.tsx').then((m) => ({ default: m.Connect })))
+const Capsule = lazy(() => import('./Capsule.tsx').then((m) => ({ default: m.Capsule })))
 const Studio = lazy(() => import('./Studio.tsx'))
 const Compare = lazy(() => import('./Compare.tsx'))
 const views = {
@@ -79,11 +88,13 @@ const views = {
   'Failure DNA': Dna,
   'Compare runs': GitCompareArrows,
   'Proof Capsules': Boxes,
+  'Model Hub': Cpu,
 }
 type Page = keyof typeof views
 const pages = Object.keys(views) as Page[]
 const home = pages[0]
 type Dialog =
+  | 'connect'
   | 'settings'
   | 'project'
   | 'new'
@@ -114,6 +125,7 @@ function App() {
   const [theme, setTheme] = usePref('theme', 'Dark')
   const [motion, setMotion] = usePref('motion', 'Full')
   const [density, setDensity] = usePref('density', 'Comfortable')
+  const [reader, setReader] = usePref('reader', 'Guided')
   const [sidebar, collapse] = usePref('collapsed')
   const [menu, setMenu] = useState(false)
   const [runId, choose] = useState('')
@@ -141,7 +153,26 @@ function App() {
   useEffect(() => {
     void load()
     const source = new EventSource('/api/events')
-    source.onmessage = () => void load()
+    let lastCheckpoint = 0
+    source.onmessage = (e) => {
+      if (!/^run:[a-f0-9-]{36}$/.test(e.data)) return void load()
+      const generation = seq.current
+      const step = ++lastCheckpoint
+      void api<Run>('runs/' + e.data.slice(4))
+        .then((fresh) => {
+          if (generation !== seq.current || step !== lastCheckpoint) return
+          update(
+            (prev) =>
+              prev && {
+                ...prev,
+                runs: prev.runs.map((r) =>
+                  r.id === fresh.id && r.status === 'running' ? fresh : r,
+                ),
+              },
+          )
+        })
+        .catch(() => void load())
+    }
     source.onerror = () => setOnline(false)
     const timer = setInterval(() => {
       tick(Date.now())
@@ -208,7 +239,7 @@ function App() {
     modal('new')
   }
   function openLab() {
-    modal('lab')
+    modal(project.target ? 'connect' : 'lab')
   }
   if (!state)
     return (
@@ -221,6 +252,9 @@ function App() {
       </div>
     )
   const project = state.projects.find((p) => p.id === proj) ?? state.projects[0]
+  function connect() {
+    modal(!project.target && (runs.length || project.scenarios.length) ? 'project' : 'connect')
+  }
   const runs = state.runs.filter((r) => r.projectId === project.id)
   const active = state.runs.find((r) => r.status === 'running')
   const latest = runs[0]
@@ -230,7 +264,28 @@ function App() {
     await api('projects/' + project.id, 'PATCH', body)
     await load()
   }
+  function startLocal(flow: Flow, source?: Run) {
+    void act(async () => {
+      const result = await api<Run>('runs', 'POST', {
+        projectId: project.id,
+        scenario: localScenario(flow),
+        engine: 'local',
+        flow,
+        expectedTarget: project.target,
+        replay: source?.id,
+      })
+      await load()
+      inspect(result)
+    })
+  }
   function start(s: Scenario, kind: Run['engine'] = 'journey', original?: Run, fix = false) {
+    if (original?.flow) {
+      if (JSON.stringify(project.target) !== JSON.stringify(original.target)) {
+        setError('The revision or capture policy changed. Start a new run with the saved scenario.')
+        return
+      }
+      return startLocal(original.flow, original)
+    }
     void act(async () => {
       if (fix) await patch({ fixed: true })
       const r = await api<Run>('runs', 'POST', {
@@ -253,7 +308,8 @@ function App() {
     { title: 'New run', action: startDialog },
     { title: 'Create project', action: () => modal('project') },
     { title: 'Settings', action: () => modal('settings') },
-    { title: 'Demo lab', action: openLab },
+    { title: project.target ? 'Edit connection' : 'Demo lab', action: openLab },
+    { title: 'Connect local app', action: connect },
   ]
   const navigation = (p: Page) => {
     const Icon = views[p]
@@ -337,6 +393,7 @@ function App() {
   }
   const hasLabLink = ['127.0.0.1', 'localhost'].includes(location.hostname)
   const settings = [
+    ['Evidence view', reader, setReader, ['Guided', 'Expert']],
     ['Theme', theme, setTheme, ['Dark', 'Light', 'OLED']],
     ['Density', density, setDensity, ['Comfortable', 'Compact']],
     ['Motion', motion, setMotion, ['Full', 'Reduced']],
@@ -405,7 +462,7 @@ function App() {
         <div className="version">
           <span className="dot" />
           <span>{online ? 'Local engine' : 'Reconnecting'}</span>
-          <small>v0.1.0</small>
+          <small>v0.2 α</small>
         </div>
       </aside>
       <div className="body">
@@ -438,7 +495,7 @@ function App() {
           <i />
           <button className="lablink" onClick={openLab}>
             <span className={'dot ' + (online ? '' : 'off')} />
-            {online ? 'Local demo' : 'Offline'}
+            {online ? (project.target ? 'Local :' + project.target.port : 'Local demo') : 'Offline'}
             <ChevronDown />
           </button>
         </header>
@@ -481,11 +538,17 @@ function App() {
           {page !== 'Scenario Studio' && (
             <div className="pagehead">
               <h1>{page}</h1>
-              <div className="row">
+              <div className="row wrap">
+                {isHome && !project.target && (
+                  <button className="btn" onClick={connect}>
+                    <Cable />
+                    Connect local app
+                  </button>
+                )}
                 {isHome && (
                   <button className="btn" onClick={openLab}>
                     <FlaskConical />
-                    Demo lab
+                    {project.target ? 'Edit connection' : 'Demo lab'}
                   </button>
                 )}
                 {['Time Machine', 'Failure DNA'].includes(page) && run && (
@@ -504,7 +567,7 @@ function App() {
                     ))}
                   </select>
                 )}
-                {page !== 'Time Machine' && (
+                {page !== 'Time Machine' && page !== 'Model Hub' && (
                   <button
                     className="btn primary"
                     onClick={startDialog}
@@ -518,7 +581,10 @@ function App() {
             </div>
           )}
           <Suspense fallback={<Empty>Loading tools…</Empty>}>
-            {isHome ? (
+            {page === 'Proof Capsules' && <Capsule />}
+            {page === 'Model Hub' ? (
+              <ModelHub />
+            ) : isHome ? (
               <div className="stack">
                 <section className="hero box">
                   <Terrain />
@@ -526,14 +592,15 @@ function App() {
                     {latest ? (
                       <>
                         <div className="row kicker">
-                          Latest run <b>/</b> <code>{short(latest.id)}</code>
+                          {latest.target ? 'Revision ' + latest.target.revision : 'Latest run'}{' '}
+                          <b>/</b> <code>{short(latest.id)}</code>
                         </div>
                         <div className="row heroName">
                           <h2>{nameOf(latest)}</h2>
                           <StatusPill status={latest.status} />
                         </div>
                         <div className="row meta">
-                          {latest.engine === 'journey' ? (
+                          {latest.engine !== 'load' ? (
                             <>
                               <Monitor />
                               {latest.scenario.profile}
@@ -572,27 +639,84 @@ function App() {
                       </>
                     ) : (
                       <>
-                        <div className="row kicker">Orbit Store · Local demo</div>
-                        <h2>Rehearse reality.</h2>
-                        <p>
-                          Catch a broken checkout in a real browser.
-                          <br />
-                          Inspect the failure, then test the fix.
-                        </p>
-                        <button
-                          className="btn primary"
-                          disabled={!!active}
-                          onClick={() => start(checkout)}
-                        >
-                          <Play />
-                          Run checkout flow
-                        </button>
+                        {project.flow && project.target ? (
+                          <>
+                            <div className="row kicker">
+                              Local app · :{project.target.port} / {project.target.revision}
+                            </div>
+                            <h2>{project.flow.name}</h2>
+                            <p>
+                              {project.flow.nodes.length} nodes · {project.flow.profile} ·{' '}
+                              {project.target.screenshots
+                                ? 'Masked screenshots'
+                                : 'Snapshots disabled'}
+                            </p>
+                            <button className="btn primary" onClick={() => go('Scenario Studio')}>
+                              <Workflow />
+                              Edit scenario
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <div className="row kicker">Orbit Store · Local demo</div>
+                            <h2>Rehearse reality.</h2>
+                            <p>
+                              Catch a broken checkout in a real browser.
+                              <br />
+                              Inspect the failure, then test the fix.
+                            </p>
+                            <button
+                              className="btn primary"
+                              disabled={!!active}
+                              onClick={() => start(checkout)}
+                            >
+                              <Play />
+                              Run checkout flow
+                            </button>
+                          </>
+                        )}
                       </>
                     )}
                   </div>
                 </section>
                 {latest ? (
                   <>
+                    {latest.target && (
+                      <div className="box localStatus">
+                        <div className="row">
+                          <ShieldCheck />
+                          <div>
+                            <strong>
+                              {latest.status === 'passed'
+                                ? 'Selected flow passed'
+                                : latest.status === 'failed'
+                                  ? 'Review required'
+                                  : 'No final verdict'}
+                            </strong>
+                            <p>
+                              {
+                                latest.events.filter(
+                                  (e) => e.node && e.kind === 'check' && e.outcome === 'ok',
+                                ).length
+                              }{' '}
+                              successful checks ·{' '}
+                              {latest.events.filter((e) => e.kind === 'action').length} actions ·{' '}
+                              {latest.samples.length} responses
+                            </p>
+                          </div>
+                        </div>
+                        <button className="btn" onClick={() => go('Scenario Studio')}>
+                          <Workflow />
+                          Edit scenario
+                        </button>
+                        {runs.length > 1 && (
+                          <button className="btn" onClick={() => go('Compare runs', latest)}>
+                            <GitCompareArrows />
+                            Compare
+                          </button>
+                        )}
+                      </div>
+                    )}
                     <Stats runs={runs} />
                     <div className="overview">
                       <Latency key={latest.id} run={latest} seek={(i) => inspect(latest, i)} />
@@ -611,6 +735,15 @@ function App() {
                       {table(runs.slice(0, 5))}
                     </section>
                   </>
+                ) : project.target ? (
+                  <div className="box pad">
+                    <h3>Start with a test ID</h3>
+                    <p>
+                      Choose a path in Scenario Studio, then add a condition that checks what should
+                      appear. The saved template fits the task fixture. Screenshots require explicit
+                      consent.
+                    </p>
+                  </div>
                 ) : (
                   <section className="intro box">
                     <h3>First experiment</h3>
@@ -642,6 +775,15 @@ function App() {
                   </section>
                 )}
               </div>
+            ) : page === 'Scenario Studio' && project.target ? (
+              <Local
+                key={project.id}
+                project={project}
+                onSave={(flow) => patch({ flow })}
+                connect={connect}
+                onRun={(flow) => startLocal(flow)}
+                busy={busy || !!active}
+              />
             ) : page === 'Scenario Studio' ? (
               <Studio
                 key={project.id}
@@ -662,8 +804,8 @@ function App() {
                   <div className="pad">
                     <h2 className="minor">Portable evidence · .proof</h2>
                     <p>
-                      Includes masked screenshots, a scenario and recorded events. Check names
-                      before sharing. Verify locally with{' '}
+                      Includes the scenario, recorded events and any enabled screenshots. Check
+                      names before sharing. Verify locally with{' '}
                       <code>npm run cli -- verify run.proof</code>.
                     </p>
                   </div>
@@ -728,6 +870,7 @@ function App() {
                 key={page + run.id}
                 run={run}
                 previous={runs[runs.indexOf(run) + 1]}
+                expertDefault={reader === 'Expert'}
                 now={now}
                 initial={event}
                 dna={page === 'Failure DNA'}
@@ -748,6 +891,7 @@ function App() {
         <Modal
           title={
             {
+              connect: 'Connect local app',
               settings: 'Settings',
               new: 'New run',
               lab: 'Demo lab',
@@ -766,6 +910,24 @@ function App() {
             <div role="alert" className="danger">
               {error}
             </div>
+          )}
+          {dialog === 'connect' && (
+            <Suspense fallback={<Empty>Loading connection…</Empty>}>
+              <Connect
+                project={project}
+                onConnected={(p) => {
+                  update(
+                    (prev) =>
+                      prev && {
+                        ...prev,
+                        projects: prev.projects.map((v) => (v.id === p.id ? p : v)),
+                      },
+                  )
+                  go('Scenario Studio')
+                  void load()
+                }}
+              />
+            </Suspense>
           )}
           {dialog === 'command' && (
             <>
@@ -829,8 +991,8 @@ function App() {
                 />
               </label>
               <p>
-                Each project gets a separate run history and settings for the local Orbit Store
-                demo.
+                Each project has separate runs. In an empty project, choose Connect local app or run
+                the Orbit Store demo.
               </p>
               <button className="btn primary" disabled={!name.trim() || busy}>
                 <Plus />
@@ -838,7 +1000,30 @@ function App() {
               </button>
             </form>
           )}
-          {dialog === 'new' && (
+          {dialog === 'new' && project.flow && project.target && (
+            <>
+              <h3>{project.flow.name}</h3>
+              <div className="notice">
+                127.0.0.1:{project.target.port} · {project.target.revision}
+              </div>
+              <p>
+                {project.flow.profile} · {project.flow.nodes.length} nodes · GET only ·{' '}
+                {project.target.screenshots ? 'Screenshots enabled' : 'Screenshots disabled'}
+              </p>
+              <button className="btn" onClick={() => go('Scenario Studio')}>
+                Review scenario
+              </button>
+              <button
+                className="btn primary"
+                disabled={busy || !!active}
+                onClick={() => startLocal(project.flow!)}
+              >
+                <Play />
+                Start run
+              </button>
+            </>
+          )}
+          {dialog === 'new' && !project.target && (
             <>
               <div className="notice">
                 <Box />
@@ -1019,7 +1204,9 @@ function App() {
               </form>
               <p>
                 {state.resources.cores} CPU threads · {state.resources.freeMB} MB available at last
-                update · Local storage
+                update · {state.resources.rssMB} MB server RSS ·{' '}
+                {((state.resources.storedBytes ?? 0) / 1048576).toFixed(1)} MB unique images ·{' '}
+                {state.resources.lowResource ? 'Low resource' : 'Standard'}
               </p>
               <a className="textbtn" href="/licenses.txt" target="_blank" rel="noreferrer">
                 Third-party notices <ExternalLink size={14} />
@@ -1061,16 +1248,22 @@ function App() {
             <>
               <h3>Don’t hope it works. Prove it.</h3>
               <p>
-                Choose Demo lab and restore the original if needed. Start Checkout flow. In Time
-                Machine, select the failed event, export the proof and re-run. Review the fix to
-                repeat the journey with the corrected order payload. Compare the two runs.
+                {project.target ? (
+                  'Edit the scenario to use your app’s test IDs. Run and export the result. After your change, choose Edit connection and repeat with a new revision and marker.'
+                ) : (
+                  <>
+                    Choose Demo lab and restore the original if needed. Start Checkout flow. In Time
+                    Machine, select the failed event, export the proof and re-run. Review the fix to
+                    repeat the journey with the corrected order payload. Compare the two runs.
+                  </>
+                )}
               </p>
               <p>
                 Ctrl / ⌘ K opens commands. Use arrow keys on the timeline to step through evidence.
               </p>
               <button className="btn primary" onClick={openLab}>
                 <FlaskConical />
-                Demo lab
+                {project.target ? 'Edit connection' : 'Demo lab'}
               </button>
               <a
                 className="btn"

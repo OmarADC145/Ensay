@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { targetSchema, flowSchema, type Flow, type Target, type Environment } from './local.ts'
+export * from './local.ts'
 export const steps = ['visit', 'add', 'cart', 'reload', 'checkout', 'submit', 'confirm'] as const
 export const labels = {
   visit: 'Open storefront',
@@ -48,6 +50,8 @@ export interface Project {
   name: string
   fixed: boolean
   created: number
+  target?: Target
+  flow?: Flow
   scenarios: Scenario[]
 }
 export const statuses = ['running', 'passed', 'failed', 'inconclusive', 'cancelled'] as const
@@ -69,6 +73,10 @@ export interface RunEvent {
   step?: Step
   duration?: number
   shot?: string
+  node?: string
+  assertion?: string
+  httpStatus?: number
+  point?: { x: number; y: number }
 }
 export interface Sample {
   ms: number
@@ -78,6 +86,9 @@ export interface Sample {
 export interface Run {
   version: 1
   id: string
+  target?: Target
+  flow?: Flow
+  environment?: Environment
   projectId: string
   scenario: Scenario
   fixed: boolean
@@ -88,25 +99,34 @@ export interface Run {
   findings: Finding[]
   samples: Sample[]
   browser: string
-  engine: 'journey' | 'load'
+  engine: 'journey' | 'load' | 'local'
 }
 export interface State {
   projects: Project[]
   runs: Run[]
   retention: number
-  resources: { cores: number; freeMB: number }
+  resources: {
+    cores: number
+    freeMB: number
+    storedBytes?: number
+    lowResource?: boolean
+    rssMB?: number
+  }
   lab: string
 }
 export const runInput = z.strictObject({
   projectId: z.string(),
   scenario: scenarioSchema,
-  engine: z.enum(['journey', 'load']),
+  engine: z.enum(['journey', 'load', 'local']),
+  flow: flowSchema.optional(),
+  expectedTarget: targetSchema.optional(),
   replay: z.string().optional(),
 })
 export type RunInput = z.infer<typeof runInput>
 export interface EngineContext {
   run: Run
   lab: string
+  authority?: string
   signal: AbortSignal
   emit: (e: RunEvent) => void
   sample: (s: Sample) => void
@@ -114,3 +134,14 @@ export interface EngineContext {
   saveShot: (png: Buffer) => string
 }
 export type Engine = (ctx: EngineContext) => Promise<Exclude<Status, 'running'>>
+
+export function localScenario(flow: Flow): Scenario {
+  return {
+    ...checkout,
+    steps: ['visit'],
+    name: flow.name,
+    profile: flow.profile,
+    seed: flow.seed,
+    accessibility: flow.accessibility,
+  }
+}

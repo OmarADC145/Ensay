@@ -1390,3 +1390,50 @@ h2.minor {
 .event.selected time {
   color: var(--text);
 }
+.localStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 17px 22px;
+}
+.localStatus > .row {
+  margin-right: auto;
+}
+.localStatus svg {
+  color: var(--accent);
+}
+.localStatus p {
+  margin: 3px 0 0;
+  font-size: 12px;
+}
+.steplist {
+  padding: 10px;
+  width: min(450px, 100%);
+  color: #ddd;
+}
+.steplist h2 {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+.steplist .event {
+  color: #ccc;
+}
+.steplist .event.selected {
+  background: #222520;
+}
+.steplist .event time {
+  color: #aaa;
+}
+@media (max-width: 550px) {
+  .pagehead .row {
+    gap: 6px;
+  }
+  .pagehead .btn {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .pagehead .btn svg {
+    width: 13px;
+  }
+}

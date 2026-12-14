@@ -104,7 +104,12 @@ export function Modal({
 export function Empty({ children }: { children: ReactNode }) {
   return <div className="empty">{children}</div>
 }
-export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+export async function api<T>(
+  path: string,
+  method = 'GET',
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
   const result = await fetch('/api/' + path, {
     method,
     headers: {
@@ -112,7 +117,9 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
       ...(method === 'GET' ? {} : { 'Content-Type': 'application/json' }),
     },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(12000),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(12000)])
+      : AbortSignal.timeout(12000),
   })
   const data = await result.json()
   if (!result.ok) throw new Error(data.error || 'Could not complete request')

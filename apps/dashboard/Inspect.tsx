@@ -44,8 +44,17 @@ interface Props {
   review: () => void
   remove: () => void
   graph: () => void
+  expertDefault: boolean
 }
-function Graph({ run, inspect }: { run: Run; inspect: (index: number) => void }) {
+function Graph({
+  run,
+  previous,
+  inspect,
+}: {
+  run: Run
+  previous?: Run
+  inspect: (index: number) => void
+}) {
   const [index, set] = useState(0)
   const [selected, focus] = useState<number>()
   const f = run.findings[index]
@@ -56,7 +65,9 @@ function Graph({ run, inspect }: { run: Run; inspect: (index: number) => void })
     .filter(
       (e) =>
         e.i === f.event ||
-        (e.i <= f.event && e.step && e.step === event.step && e.ms >= event.ms - 5000),
+        (e.i <= f.event &&
+          ((e.node && e.node === event.node) || (e.step && e.step === event.step)) &&
+          e.ms >= event.ms - 5000),
     )
     .slice(-7)
   const chosen = run.events[selected ?? f.event]
@@ -105,8 +116,23 @@ function Graph({ run, inspect }: { run: Run; inspect: (index: number) => void })
       <div>
         <h2 className="minor">Evidence boundary</h2>
         <p>
-          Nodes share a recorded step within five seconds of the finding. Arrows show event order. A
-          shared step alone cannot identify a root cause.
+          <code>{event.assertion ?? f.id}</code> ·{' '}
+          {previous
+            ? previous.findings.some((v) => v.id === f.id)
+              ? 'Also recorded in ' + short(previous.id)
+              : 'Not recorded in ' + short(previous.id)
+            : 'No earlier run'}
+          . Arrows show recorded order within this step (last five seconds, up to seven events).
+          Recurrence alone cannot identify a cause.
+        </p>
+        <p>
+          {chain.some((v) => v.kind === 'network' && v.outcome === 'error')
+            ? 'An unsuccessful request coincided with this step. Compare the response and UI checks on a repeat run.'
+            : chain.some((v) => v.kind === 'console')
+              ? 'A browser error coincided with this step. Inspect the same action with a clean session.'
+              : run.target
+                ? 'The trace cannot distinguish delayed rendering, a changed selector and incorrect application state. Check each separately.'
+                : 'Cause unknown. Compare one change at a time.'}
         </p>
         <h2 className="minor">How to test it</h2>
         <p>{f.advice}</p>
@@ -197,6 +223,7 @@ export default function Inspect({
   review,
   remove,
   graph,
+  expertDefault,
 }: Props) {
   const live = run.status === 'running'
   const events = run.events
@@ -204,7 +231,8 @@ export default function Inspect({
   const [index, set] = useState(initial)
   const [playing, play] = useState(false)
   const [filter, choose] = useState('')
-  const [expert, toggle] = useState(false)
+  const [expert, toggle] = useState(expertDefault)
+  const [speed, changeSpeed] = useState(1)
   const list = useRef<HTMLDivElement>(null)
   const timeline = useRef<HTMLElement>(null)
   const current = Math.min(last, index ?? (!live ? run.findings[0]?.event : undefined) ?? last)
@@ -226,16 +254,16 @@ export default function Inspect({
     }
     const timer = setTimeout(
       () => set(current + 1),
-      Math.max(160, Math.min(2000, events[current + 1].ms - events[current].ms)),
+      Math.max(160, Math.min(2000, events[current + 1].ms - events[current].ms)) / speed,
     )
     return () => clearTimeout(timer)
-  }, [playing, current, last, events])
+  }, [playing, current, last, events, speed])
   useEffect(() => {
     const el = list.current?.querySelector<HTMLElement>('.selected')
     if (el && list.current) list.current.scrollTop = el.offsetTop - list.current.clientHeight / 2
   }, [current, filter])
   const order = run.findings.find((f) => f.id === 'checkout-contract')
-  if (dna) return <Graph run={run} inspect={inspect} />
+  if (dna) return <Graph run={run} previous={previous} inspect={inspect} />
   return (
     <div className="stack">
       <div className="row between wrap">
@@ -246,9 +274,11 @@ export default function Inspect({
           </div>
           <p className="subtle">
             {short(run.id)} · {timestamp(run.started)} ·{' '}
-            {run.engine === 'journey'
-              ? (run.fixed ? 'Patched' : 'Original') + ' · ' + run.scenario.profile
-              : 'Local stock'}{' '}
+            {run.target
+              ? run.target.revision + ' · ' + run.scenario.profile
+              : run.engine === 'journey'
+                ? (run.fixed ? 'Patched' : 'Original') + ' · ' + run.scenario.profile
+                : 'Local stock'}{' '}
             · {seconds(run.duration)}
           </p>
         </div>
@@ -326,15 +356,63 @@ export default function Inspect({
                 </>
               ) : (
                 <Empty>
-                  {run.engine === 'load'
-                    ? 'HTTP probes · No browser frames'
-                    : live
-                      ? 'Waiting for the first screenshot…'
-                      : 'No frame at this event'}
+                  {run.target && !run.target.screenshots ? (
+                    <div className="steplist">
+                      <div className="kicker">Private session · No snapshots</div>
+                      <h2>{e.message}</h2>
+                      <p>
+                        {seconds(e.ms)} · Event {current + 1}
+                      </p>
+                      {run.flow?.nodes.map((n) => {
+                        const i = events.findIndex((v) => v.node === n.id && v.kind === 'check')
+                        return (
+                          <button
+                            key={n.id}
+                            disabled={i < 0}
+                            onClick={() => jump(i)}
+                            className={
+                              'event row ' +
+                              (n.id === e.node ? 'selected ' : '') +
+                              (events[i]?.outcome || '')
+                            }
+                          >
+                            <span>{n.id}</span>
+                            <time>
+                              {n.op} · {events[i]?.outcome ?? 'unobserved'}
+                            </time>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ) : run.engine === 'load' ? (
+                    'HTTP probes · No browser frames'
+                  ) : live ? (
+                    'Waiting for the first screenshot…'
+                  ) : (
+                    'No frame at this event'
+                  )}
                 </Empty>
               )}
             </div>
             <div className="transport">
+              <div className="row between" style={{ marginBottom: 10 }}>
+                <span className="muted">
+                  {frame ? 'Discrete snapshots' : 'Recorded events'} ·{' '}
+                  {events.filter((evt) => evt.outcome === 'error').length} errors
+                </span>
+                <select
+                  className="smallselect"
+                  aria-label="Playback speed"
+                  value={speed}
+                  onChange={(e) => changeSpeed(+e.target.value)}
+                >
+                  {[0.5, 1, 2, 4].map((n) => (
+                    <option key={n} value={n}>
+                      {n}×
+                    </option>
+                  ))}
+                </select>
+              </div>
               <div className="ticks">
                 {events.map((evt, i) => (
                   <button
@@ -432,7 +510,9 @@ export default function Inspect({
                   {
                     event: e,
                     browser: run.browser,
-                    scenario: run.scenario,
+                    scenario: run.flow ?? run.scenario,
+                    target: run.target,
+                    environment: run.environment,
                     engine: run.engine,
                     runId: run.id,
                   },
@@ -451,9 +531,13 @@ export default function Inspect({
         <section className="box pad">
           <h3 className="row">
             <Activity />
-            Stock endpoint
+            {run.target ? 'Local app responses' : 'Stock endpoint'}
           </h3>
-          <p>Measured round trips from the local runner, including the simulated service delay.</p>
+          <p>
+            {run.target
+              ? 'Round trips for same-origin resources, including page assets. Browser caching is disabled.'
+              : 'Measured round trips from the local runner, including the simulated service delay.'}
+          </p>
           <div className="row between">
             {[50, 95, 99].map((n) => (
               <div key={n}>

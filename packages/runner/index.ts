@@ -47,6 +47,11 @@ export const execute: Engine = async (ctx) => {
     })
     return 'inconclusive'
   }
+  if (run.engine === 'local') {
+    const { localJourney } = await import('./local.ts')
+    return localJourney(ctx)
+  }
+  if (run.target || run.flow) return 'inconclusive'
   const stop = new AbortController()
   const scoped = { ...ctx, signal: AbortSignal.any([signal, stop.signal]) }
   const probes = measure(scoped).catch(() => {

@@ -9,7 +9,7 @@ import {
   Scan,
   SplitSquareHorizontal,
 } from 'lucide-react'
-import { labels, type Run } from '../../packages/protocol/index.ts'
+import { type Run } from '../../packages/protocol/index.ts'
 import {
   Empty,
   nameOf,
@@ -20,7 +20,7 @@ import {
   StatusPill,
   timestamp,
 } from './common.tsx'
-import { checkoutVerified, compareConditions, findBaseline, pairedFrames } from './comparison.ts'
+import { verifyRepair, compareConditions, findBaseline, pairedFrames } from './comparison.ts'
 import './compare.css'
 
 type Inspect = (run: Run, index: number) => void
@@ -112,7 +112,7 @@ function Captures({ a, b, inspect }: Pair) {
         >
           {pairs.map(({ before }, i) => (
             <option key={before.key} value={before.key}>
-              {String(i + 1).padStart(2, '0')} · {labels[before.step]}
+              {String(i + 1).padStart(2, '0')} · {before.label}
             </option>
           ))}
         </select>
@@ -183,24 +183,28 @@ function Captures({ a, b, inspect }: Pair) {
 }
 
 function Result({ a, b, inspect }: Pair) {
-  const verified = checkoutVerified(a, b)
+  const verified = verifyRepair(a, b)
   const mismatch = compareConditions(a, b)
   const explanation = verified
-    ? 'The same checkout failed with HTTP 422 on A. B returned HTTP 201 and passed the receipt check.'
+    ? a.target
+      ? 'The failed assertion passed on the later revision with matching actions and checks. This is evidence for this flow only.'
+      : 'The same checkout failed with HTTP 422 on A. B returned HTTP 201 and passed the receipt check.'
     : mismatch.length
       ? 'Different ' +
         mismatch.join(', ') +
         '. Review these runs separately before drawing conclusions.'
       : a.engine === 'load'
         ? 'One observed load test per side. Repeat under the same host conditions to assess a trend.'
-        : 'For verification, compare a failing original checkout with a later passing patch, including the receipt check.'
+        : a.target
+          ? 'Compare a failed run with a later passing revision on the same port, with the same flow and complete checks.'
+          : 'For verification, compare a failing original checkout with a later passing patch, including the receipt check.'
   const findings = [...new Set([...a.findings, ...b.findings].map((f) => f.id))]
   const p95 = (run: Run) =>
     run.samples.length ? Math.round(sampleQuantile(run, 0.95)) + ' ms' : '—'
   const series: [string, (run: Run) => string][] = [
     ['Duration', (r) => seconds(r.duration)],
-    ['Stock p95', p95],
-    ['Probes', (r) => String(r.samples.length)],
+    [a.target ? 'Resource p95' : 'Stock p95', p95],
+    [a.target ? 'Samples' : 'Probes', (r) => String(r.samples.length)],
     ['Findings', (r) => String(r.findings.length)],
   ]
   if (a.engine === 'journey' || b.engine === 'journey') {
@@ -217,7 +221,9 @@ function Result({ a, b, inspect }: Pair) {
         <div>
           <strong>
             {verified
-              ? 'Checkout fix verified'
+              ? a.target
+                ? 'Local repair verified'
+                : 'Checkout fix verified'
               : mismatch.length
                 ? 'Conditions differ'
                 : 'Observed differences'}
@@ -300,7 +306,8 @@ export default function Compare({
         <select aria-label={label} value={active.id} onChange={(e) => change(e.target.value)}>
           {options.map((r) => (
             <option disabled={r.id === other.id} key={r.id} value={r.id}>
-              {short(r.id)} · {nameOf(r)} · {r.fixed ? 'Patched' : 'Original'}
+              {short(r.id)} · {nameOf(r)} ·{' '}
+              {r.target?.revision ?? (r.fixed ? 'Patched' : 'Original')}
             </option>
           ))}
         </select>

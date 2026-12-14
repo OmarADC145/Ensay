@@ -25,7 +25,11 @@ export async function measure(ctx: EngineContext) {
   const { run, signal, emit } = ctx
   const load = run.engine === 'load'
   const users = load
-    ? Math.min(4, availableParallelism(), process.availableMemory() < 512 * 1024 ** 2 ? 1 : 4)
+    ? Math.min(
+        run.environment?.lowResource ? 1 : 4,
+        availableParallelism(),
+        process.availableMemory() < 512 * 1024 ** 2 ? 1 : 4,
+      )
     : 1
   const count = load ? 24 * users : 48
   emit({

@@ -107,9 +107,14 @@ export function openStore(dir: string) {
           created: Date.now(),
           scenarios: [],
         })
-      } else if (version !== 1) {
+      } else if (version !== 1 && version !== 2) {
         throw new Error('Unsupported ENSAY data version. Update ENSAY or use a new directory.')
       }
+      if (version === 0 || version === 1)
+        db.exec(`
+        CREATE TABLE authorities(project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE, digest TEXT NOT NULL) STRICT;
+        PRAGMA user_version=2;
+      `)
       let recovering = false
       for (const run of listRuns()) {
         if (run.status !== 'running') continue
@@ -142,6 +147,26 @@ export function openStore(dir: string) {
       runs: listRuns(),
       retention: Number(db.prepare('SELECT retention FROM settings').get()?.retention),
       putProject,
+      authorize(project: Project, digest: string) {
+        transaction(() => {
+          putProject(project)
+          db.prepare('INSERT OR REPLACE INTO authorities(project_id,digest) VALUES(?,?)').run(
+            project.id,
+            digest,
+          )
+        })
+      },
+      authority(projectId: string) {
+        const digest = db
+          .prepare('SELECT digest FROM authorities WHERE project_id=?')
+          .get(projectId)?.digest
+        return typeof digest === 'string' ? digest : undefined
+      },
+      storedBytes() {
+        return Number(
+          db.prepare('SELECT COALESCE(SUM(length(png)),0) AS bytes FROM shots').get()?.bytes,
+        )
+      },
       saveRun,
       putShot,
       getShot,

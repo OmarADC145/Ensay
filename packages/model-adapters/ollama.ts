@@ -51,9 +51,9 @@ export async function readLocal(
 }
 
 const local = z.object({ cloud: z.object({ disabled: z.literal(true) }) })
-const modelTag = z
+export const modelTag = z
   .string()
-  .regex(/^[\w.-]+(?:\/[\w.-]+)?:[\w.-]+$/)
+  .regex(/^(?:[a-zA-Z0-9][\w-]*\/)?[a-zA-Z0-9][\w.-]*:[a-zA-Z0-9][\w.-]*$/)
   .max(128)
 const installed = z.object({
   models: z.array(
@@ -74,12 +74,17 @@ const generation = z.object({
   remote_host: z.never().optional(),
 })
 
+export type LocalTag = { name: string; size: number }
 export function ollama(
   modelName?: string,
   port = 11434,
-): IntentAdapter & { models(signal: AbortSignal): Promise<string[]> } {
+  maxWeightsBytes = Number.MAX_SAFE_INTEGER,
+): IntentAdapter & {
+  models(signal: AbortSignal): Promise<string[]>
+  list(signal: AbortSignal): Promise<LocalTag[]>
+} {
   z.int().min(1).max(65535).parse(port)
-  async function models(signal: AbortSignal) {
+  async function list(signal: AbortSignal) {
     const timeout = AbortSignal.any([signal, AbortSignal.timeout(3000)])
     local.parse(await readLocal(port, '/api/status', timeout))
     const { models } = installed.parse(await readLocal(port, '/api/tags', timeout))
@@ -92,11 +97,15 @@ export function ollama(
           modelTag.safeParse(m.name).success &&
           !/cloud/i.test(m.name),
       )
-      .map((m) => m.name)
+      .map(({ name, size }) => ({ name, size }))
   }
 
+  async function models(signal: AbortSignal) {
+    return (await list(signal)).filter((m) => m.size <= maxWeightsBytes).map((m) => m.name)
+  }
   return {
     version: 1,
+    list,
     models,
     async classify(question, signal) {
       const started = performance.now()
@@ -110,7 +119,7 @@ export function ollama(
         stream: false,
         keep_alive: 0,
         think: false,
-        options: { temperature: 0, num_predict: 32, num_ctx: 1024 },
+        options: { temperature: 0, num_predict: 32, num_ctx: 1024, num_thread: 1 },
         system:
           'Classify only the intent of a software testing question. Choose why for failure evidence, replay for reproduction, fix for recommended changes, compare for differences between runs, timing for latency, summary for overall status, or help for unrelated questions. Return only JSON with the key intent.',
         prompt: JSON.stringify({ question: redact(selected) }),

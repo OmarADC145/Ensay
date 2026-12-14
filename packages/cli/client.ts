@@ -1,7 +1,18 @@
 import { setTimeout as pause } from 'node:timers/promises'
 import { z } from 'zod'
-import { type State, type Run, type RunInput, type Project } from '../protocol/index.ts'
+import {
+  type State,
+  type Run,
+  type RunInput,
+  type Project,
+  targetSchema,
+  flowSchema,
+  type Target,
+  type Flow,
+} from '../protocol/index.ts'
 import { completedRunSchema, maxProofBytes, verifyProof } from '../evidence/index.ts'
+
+import { localChecksComplete } from '../protocol/compare.ts'
 
 const uuid = z.uuidv4()
 
@@ -47,6 +58,34 @@ export class LabClient {
   async patch(id: string, fixed: boolean): Promise<Project> {
     return (await this.request('projects/' + uuid.parse(id), 'PATCH', { fixed })).json()
   }
+  async challenge(id: string): Promise<{ token: string }> {
+    const r = await this.request('projects/' + uuid.parse(id) + '/challenge', 'POST', {})
+    return z.object({ token: z.string().regex(/^[0-9a-f]{64}$/) }).parse(await r.json())
+  }
+  async connect(id: string, target: Target): Promise<Project> {
+    return (
+      await this.request(
+        'projects/' + uuid.parse(id) + '/connect',
+        'POST',
+        targetSchema.parse(target),
+      )
+    ).json()
+  }
+  async health(id: string): Promise<{ ok: true }> {
+    return (await this.request('projects/' + uuid.parse(id) + '/health', 'POST', {})).json()
+  }
+  async save(id: string, flow: Flow): Promise<Project> {
+    return (
+      await this.request('projects/' + uuid.parse(id), 'PATCH', { flow: flowSchema.parse(flow) })
+    ).json()
+  }
+  async inspect(id: string): Promise<Run> {
+    const run = await (await this.request('runs/' + uuid.parse(id))).json()
+    if (run.id !== id) throw new Error('Received a different run')
+    if (run.status === 'running')
+      throw new Error('Wait for this run to finish before inspecting it')
+    return completedRunSchema.parse(run)
+  }
   async cancel() {
     await this.request('cancel', 'POST', {})
   }
@@ -83,14 +122,26 @@ export class LabClient {
   }
 }
 
-export function gate(run: Run, budget?: number) {
+export function gate(run: Run, budget?: number, required: readonly string[] = []) {
   const samples = run.samples.map((s) => s.latency).sort((a, b) => a - b)
   const p95 = samples[Math.ceil(samples.length * 0.95) - 1] ?? null
   const violations = []
   if (run.status !== 'passed') violations.push('Run did not pass')
+  if (run.engine === 'local' && !localChecksComplete(run))
+    violations.push('Incomplete local assertion path')
+  if (run.events.some((e) => e.kind === 'check' && e.outcome === 'error'))
+    violations.push('Failed check')
+  for (const id of required) {
+    const matched = run.events.filter((e) => e.kind === 'check' && e.assertion === id)
+    if (!matched.length || matched.some((e) => e.outcome !== 'ok'))
+      violations.push('Missing or unpassed assertion: ' + id)
+  }
   if (run.findings.some((f) => f.severity === 'high')) violations.push('High severity finding')
   if (run.samples.some((s) => !s.ok)) violations.push('Unsuccessful sample')
-  if (budget !== undefined && (p95 === null || p95 > budget))
+  if (
+    budget !== undefined &&
+    (!Number.isFinite(budget) || budget <= 0 || p95 === null || p95 > budget)
+  )
     violations.push('p95 budget unverified or exceeded')
   return { passed: violations.length === 0, violations, p95ms: p95 }
 }

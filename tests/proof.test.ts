@@ -1,14 +1,18 @@
 import { test } from 'node:test'
+import { createServer } from 'node:http'
+import { once } from 'node:events'
 import assert from 'node:assert/strict'
 import { randomUUID, createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { checkout, type Run } from '../packages/protocol/index.ts'
+import { checkout, defaultFlow, localScenario, type Run } from '../packages/protocol/index.ts'
 import { gate, LabClient } from '../packages/cli/client.ts'
 import {
   makeProof,
+  agentSummary,
+  inspectProof,
   proofSchema,
   verifyProof,
   redact,
@@ -305,4 +309,199 @@ test('MCP exposes one pinned proof without arbitrary text, tools or file reads',
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+const local: Run = {
+  ...fixture,
+  engine: 'local',
+  environment: {
+    platform: 'linux',
+    arch: 'x64',
+    node: 'v24.22.3',
+    runner: '2.0',
+    lowResource: false,
+    commit: null,
+  },
+  scenario: localScenario(defaultFlow),
+  flow: defaultFlow,
+  target: { port: 4014, revision: 'dev-a', screenshots: false },
+  events: [
+    { ms: 1, kind: 'action', message: 'Open', outcome: 'info', node: 'open' },
+    { ms: 2, kind: 'network', message: 'Document', outcome: 'ok', httpStatus: 200 },
+    {
+      ms: 3,
+      kind: 'check',
+      message: 'sample private text',
+      outcome: 'error',
+      node: 'open',
+      assertion: 'local.v2.open',
+    },
+  ],
+  findings: [{ ...fixture.findings[0], id: 'local.v2.open', event: 2 }],
+}
+const noImages = (): never => assert.fail('Expected no image read')
+
+test('v1 reader retains the published canonical envelope and checksum', () => {
+  const legacy = {
+    format: 'ensay.proof',
+    version: 1,
+    exporter: { node: 'v24.22.3', platform: 'linux', arch: 'x64', commit: null },
+    run: {
+      version: 1,
+      id: fixture.id,
+      projectId: fixture.projectId,
+      engine: 'journey',
+      scenario: checkout,
+      fixed: false,
+      started: 1,
+      duration: 444,
+      status: 'cancelled',
+      browser: '',
+      events: [],
+      findings: [],
+      samples: [],
+    },
+    images: [],
+  }
+  const encoded = Buffer.from(
+    JSON.stringify({ manifest: legacy, sha256: hash(JSON.stringify(legacy)) }),
+  )
+  const proof = verifyProof(encoded)
+  assert.deepEqual(proof.manifest, legacy)
+  assert.equal(proof.manifest.context, undefined)
+})
+
+test('v2 records the target revision, environment and stable check identity independently of wording', () => {
+  const bytes = makeProof(local, noImages)
+  const proof = verifyProof(bytes)
+  const m = proof.manifest
+  assert.equal(m.version, 2)
+  assert.equal(m.context?.replay, 'approved-local')
+  assert.equal(m.run.target?.revision, local.target?.revision)
+  assert.equal(
+    m.context?.environmentSha256,
+    hash(JSON.stringify([m.run.environment, m.run.browser])),
+  )
+  assert.equal(m.context?.scenarioSha256, hash(JSON.stringify(['local', m.run.flow])))
+  assert.match(m.context!.exporterTools.playwright, /^\d+\.\d+\.\d+/)
+  assert.equal(m.run.events[2].assertion, 'local.v2.open')
+  const changed = structuredClone(local)
+  changed.events[2].message = 'Different message'
+  const changedProof = verifyProof(makeProof(changed, noImages))
+  assert.notEqual(proof.sha256, changedProof.sha256)
+  assert.deepEqual(m.context, changedProof.manifest.context)
+  assert.deepEqual(makeProof(m.run, noImages), bytes)
+})
+
+test('v2 rejects inconsistent metadata, trace references and forged digest relationships', () => {
+  const bytes = makeProof(local, noImages)
+  const mutate = (change: (proof: Proof) => void) => {
+    const proof = verifyProof(bytes)
+    change(proof)
+    proof.sha256 = hash(JSON.stringify(proof.manifest))
+    assert.throws(() => verifyProof(Buffer.from(JSON.stringify(proof))), /schema/)
+  }
+  mutate(({ manifest }) => {
+    manifest.version = 1
+  })
+  mutate(({ manifest }) => {
+    delete manifest.context
+  })
+  mutate(({ manifest }) => {
+    manifest.context!.replay = 'orbit-patched'
+  })
+  mutate(({ manifest }) => {
+    manifest.run.environment!.lowResource = true
+  })
+  mutate(({ manifest }) => {
+    manifest.run.flow!.patience = 500
+  })
+  mutate(({ manifest }) => {
+    manifest.run.scenario.seed++
+  })
+  mutate(({ manifest }) => {
+    manifest.run.events[2].node = 'unknown'
+  })
+  mutate(({ manifest }) => {
+    manifest.run.events[2].assertion = 'local.v2.saved'
+  })
+  mutate(({ manifest }) => {
+    manifest.run.events[2].shot = id
+  })
+  mutate(({ manifest }) => {
+    manifest.run.events[0].ms = 9
+  })
+  mutate(({ manifest }) => {
+    manifest.run.events[0].httpStatus = 301
+  })
+  mutate(({ manifest }) => {
+    manifest.run.engine = 'load'
+  })
+  mutate(({ manifest }) => {
+    Object.assign(manifest.run.target!, { url: 'https://example.invalid' })
+  })
+  mutate(({ manifest }) => {
+    delete manifest.run.target
+  })
+  mutate(({ manifest }) => {
+    manifest.run.target!.port = 80
+  })
+})
+
+test('v2 filters challenge markers and rejects sensitive executable parameters before assembly', () => {
+  const secret = 'abcdefff'.repeat(8)
+  assert(!redact('marker ' + secret).includes(secret))
+  const candidate = structuredClone(local)
+  candidate.events[0].message = secret
+  assert(!makeProof(candidate, noImages).includes(secret))
+  candidate.flow!.nodes[4] = { op: 'contains', id: 'saved', testId: 'done', text: secret }
+  assert.throws(() => makeProof(candidate, noImages), /sensitive/)
+})
+
+test('MCP and inspector handoff use only typed observations and hashes', () => {
+  const projected = agentSummary(verifyProof(makeProof(local, noImages)))
+  assert.equal(projected.proofVersion, 2)
+  assert.equal(projected.provenance, 'unverified')
+  assert.equal(projected.events[2].assertionSha256, hash('local.v2.open'))
+  assert.equal(projected.events[2].node, 0)
+  assert.equal(projected.events[1].httpStatus, 200)
+  assert.equal(projected.findings[0].event, 2)
+  assert.doesNotMatch(
+    JSON.stringify(projected),
+    /private text|dev-a|task persistence|local.v2.open|redacted|inspect|test report/i,
+  )
+})
+
+test('inspection reads raw bounded capsules in memory and rejects archives, malformed checksums and encoded bodies', async (t) => {
+  const server = createServer(async (req, res) => {
+    try {
+      const result = await inspectProof(req)
+      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(result))
+    } catch {
+      res.writeHead(400).end()
+    }
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(() => {
+    server.closeAllConnections()
+    server.close()
+  })
+  const address = server.address()
+  assert(address && typeof address !== 'string')
+  const post = (body: Buffer, headers: Record<string, string> = {}) =>
+    fetch('http://127.0.0.1:' + address.port, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/octet-stream', ...headers },
+      body: new Uint8Array(body),
+    })
+  const result = await post(data)
+  assert.equal(result.status, 200)
+  assert.deepEqual(await result.json(), JSON.parse(JSON.stringify(agentSummary(verifyProof(data)))))
+  assert.equal((await post(makeProof(local, noImages))).status, 200)
+  assert.equal((await post(Buffer.from('PK\x03\x04'))).status, 400)
+  assert.equal((await post(Buffer.from(data.toString().replace('failed', 'passed')))).status, 400)
+  assert.equal((await post(data, { 'Content-Type': 'application/json' })).status, 400)
+  assert.equal((await post(data, { 'Content-Encoding': 'gzip' })).status, 400)
+  assert.equal((await post(data)).status, 200)
 })

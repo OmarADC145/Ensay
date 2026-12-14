@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { execute } from '../../packages/runner/index.ts'
 import { redact } from '../../packages/evidence/index.ts'
-import type { Run, RunInput } from '../../packages/protocol/index.ts'
+import { localScenario, type Run, type RunInput } from '../../packages/protocol/index.ts'
 import type { openStore } from './storage.ts'
 import { RequestError } from './http.ts'
 
 type Store = ReturnType<typeof openStore>
 
-function createJob(run: Run, lab: string, store: Store, notify: () => void) {
+function createJob(run: Run, lab: string, store: Store, notify: (runId?: string) => void) {
   const controller = new AbortController()
   let failure = ''
   function fail(reason: string) {
@@ -20,17 +20,20 @@ function createJob(run: Run, lab: string, store: Store, notify: () => void) {
   const timeout = setTimeout(() => fail('Execution exceeded the 60 second limit.'), 60_000)
   let images = 0
   let dirty = false
-  const checkpoint = setInterval(() => {
-    if (!dirty) return
-    dirty = false
-    run.duration = elapsed()
-    try {
-      store.saveRun(run)
-    } catch {
-      fail('Unable to save run. Check free disk space.')
-    }
-    notify()
-  }, 200)
+  const checkpoint = setInterval(
+    () => {
+      if (!dirty) return
+      dirty = false
+      run.duration = elapsed()
+      try {
+        store.saveRun(run)
+      } catch {
+        fail('Unable to save run. Check free disk space.')
+      }
+      notify(run.id)
+    },
+    run.environment?.lowResource ? 500 : 200,
+  )
   function system(message: string) {
     run.events.push({ kind: 'system', ms: run.duration, outcome: 'error', message })
   }
@@ -40,6 +43,7 @@ function createJob(run: Run, lab: string, store: Store, notify: () => void) {
       status = await execute({
         run,
         lab,
+        authority: store.authority(run.projectId),
         signal: controller.signal,
         emit(event) {
           if (run.events.length >= 510) return fail('Event budget exceeded.')
@@ -106,7 +110,7 @@ function createJob(run: Run, lab: string, store: Store, notify: () => void) {
   return { run, controller, finished: work() }
 }
 
-export function scheduler(store: Store, lab: string, notify: () => void) {
+export function scheduler(store: Store, lab: string, notify: (runId?: string) => void) {
   let active: ReturnType<typeof createJob> | undefined
   let closed = false
   return {
@@ -118,13 +122,38 @@ export function scheduler(store: Store, lab: string, notify: () => void) {
       const source = store.runs.find((r) => r.id === input.replay && r.projectId === project.id)
       if (input.replay !== undefined && !source)
         throw new RequestError(404, 'Replay source not found in this project.')
+      const engine = source?.engine ?? input.engine
+      const flow = source ? source.flow : input.flow
+      const target = project.target
+      if (
+        (engine === 'local') !== !!target ||
+        !!target !== !!flow ||
+        (source?.target && JSON.stringify(source.target) !== JSON.stringify(target)) ||
+        (input.expectedTarget && JSON.stringify(input.expectedTarget) !== JSON.stringify(target))
+      )
+        throw new RequestError(
+          409,
+          'Project, flow or revision changed. Review the configuration and start a new run.',
+        )
+      if (target && [11434, Number(new URL(lab).port)].includes(target.port))
+        throw new RequestError(409, 'Reserved port in use.')
+      const commit = process.env.ENSAY_COMMIT
       const run: Run = {
+        ...(target ? { target, flow } : {}),
+        environment: {
+          runner: '2.0',
+          platform: process.platform,
+          arch: process.arch,
+          node: process.version,
+          lowResource: process.env.ENSAY_LOW_RESOURCE === '1',
+          commit: commit && /^[0-9a-f]{40}$/.test(commit) ? commit : null,
+        },
         version: 1,
         id: randomUUID(),
         projectId: project.id,
-        scenario: source?.scenario ?? input.scenario,
+        scenario: flow ? localScenario(flow) : (source?.scenario ?? input.scenario),
         fixed: source?.fixed ?? project.fixed,
-        engine: source?.engine ?? input.engine,
+        engine,
         status: 'running',
         started: Date.now(),
         duration: 0,
