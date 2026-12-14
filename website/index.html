@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080a09">
+  <meta name="description" content="Use ENSAY to test a local app in Chromium, replay a failed step and verify a fix with the same browser checks. Free and open source.">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>ensay. — Don’t hope it works. Prove it.</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#content">Skip to main content</a>
+  <header class="shell masthead">
+    <a class="logo" href="./" aria-label="ensay. home"><img width="32" height="32" src="assets/mark.svg" alt="">ensay<span>.</span></a>
+    <nav aria-label="Primary">
+      <a href="#product">Product</a>
+      <a href="#evidence">Experiment</a>
+      <a href="guide.html">Docs</a>
+      <a href="https://github.com/OmarADC145/Ensay">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+    <a class="button subtle" href="#install">Install <span aria-hidden="true">↓</span></a>
+  </header>
+  <main id="content">
+    <div class="shell hero">
+      <div class="pitch">
+        <p class="eyebrow"><span class="signal" aria-hidden="true"></span>Open-source testing lab</p>
+        <h1>Don’t hope<br>it works.<br><em>Prove it.</em></h1>
+        <p class="intro">Follow a test user through your local app. See where they get stuck, replay the failure and check the same steps after a fix.</p>
+        <div class="actions">
+          <a class="button" href="#install">Get started <span aria-hidden="true">→</span></a>
+          <a class="inline" href="#evidence">See the experiment <span aria-hidden="true">↘</span></a>
+        </div>
+      </div>
+      <div class="object">
+        <svg aria-hidden="true" viewBox="0 0 600 560" class="orbit" fill="none" stroke="currentColor">
+          <circle cx="300" cy="280" r="258" stroke-dasharray="1 6"/>
+          <circle cx="300" cy="280" r="225" stroke-dasharray="3 24"/>
+          <path d="M21 42h14m-7-7v14M565 42h14m-7-7v14M21 518h14m-7-7v14M565 518h14m-7-7v14M20 280h560M300 10v540" stroke-dasharray="2 3"/>
+          <g stroke="#bdff53"><path d="M33 280h18m498 0h18M300 13v18m0 498v18"/></g>
+          <path class="fallback" d="M245,142 C99,436 476,532 503,342 C531,142 70,178 96,342 C127,540 504,446 349,142 C322,82 274,82 245,142Z" stroke-width="50" stroke="#bdff53" stroke-dasharray="1 3"/>
+        </svg>
+        <canvas id="knot" width="600" height="560" aria-hidden="true"></canvas>
+        <button type="button" class="rotate" hidden aria-label="Rotate artwork">
+          <svg aria-hidden="true" width="20" height="16" viewBox="0 0 24 16" stroke="currentColor" stroke-width="1.3" fill="none"><path d="M9 13C4 12 1 10 1 8c0-3 5-5 11-5s11 2 11 5c0 2-3 4-8 5m3-4-4 4 5 2"/></svg>
+          Rotate
+        </button>
+      </div>
+    </div>
+
+    <section id="product" class="shell gallery" aria-label="Product tour">
+      <a href="assets/local-compare.png"><img src="assets/local-compare.png" width="1440" height="1000" style="width:100%;height:auto" loading="lazy" alt="Local task list comparison. The original lost a task after reload. The second revision retained it."></a>
+      <p class="caption">Field notes · v0.2 alpha · Two observed revisions of a local task app. Same scenario, different persistence result.</p>
+      <div class="rail">
+        <div class="views">
+          <a href="#mission">Mission Control</a>
+          <a href="#studio">Scenario Studio</a>
+          <a href="#time">Time Machine</a>
+          <a href="#compare">Compare runs</a>
+        </div>
+        <span class="tag">Orbit Store demo · v0.1</span>
+      </div>
+      <div class="frame" id="mission">
+        <a href="assets/mission-control.png">
+          <img src="assets/mission-control.png" width="1440" height="1024" alt="Mission Control showing eight recorded runs and the latest checkout failure. Open full size.">
+        </a>
+        <div class="caption"><strong>Watch a journey unfold.</strong> Inspect actions, timings and findings as the browser works. This capture shows eight local demo runs.</div>
+      </div>
+      <div class="frame" id="studio">
+        <a href="assets/studio.png">
+          <img loading="lazy" src="assets/studio.png" width="1440" height="1024" alt="Scenario Studio with a seven-step journey from storefront to order confirmation. Open full size.">
+        </a>
+        <div class="caption"><strong>Give a test user a goal.</strong> Arrange actions and checks. Try the same task with a keyboard or mobile viewport, then save it as a scenario.</div>
+      </div>
+      <div class="frame" id="time">
+        <a href="assets/time-machine.png">
+          <img loading="lazy" src="assets/time-machine.png" width="1440" height="1024" alt="Time Machine with the store error, order request and missing receipt. Open full size.">
+        </a>
+        <div class="caption"><strong>Find the first sign of trouble.</strong> Move between recorded events and screenshots. The order request failed before the missing receipt appeared.</div>
+      </div>
+      <div class="frame" id="compare">
+        <a href="assets/compare.png">
+          <img loading="lazy" src="assets/compare.png" width="1440" height="1024" alt="Comparison of two checkout runs with a confirmed order on the repaired version. Open full size.">
+        </a>
+        <div class="caption"><strong>Check what changed.</strong> Compare the same step across two runs. Did the request succeed and did the customer actually see a receipt?</div>
+      </div>
+    </section>
+
+    <section class="band" id="evidence">
+      <div class="shell">
+        <div class="pair">
+          <div>
+            <p class="eyebrow"><span class="signal" aria-hidden="true"></span>ProofBench · Recorded experiment</p>
+            <h2>One bug.<br>Three runs.</h2>
+          </div>
+          <p class="intro">A shopper clicks “Place order” and gets no receipt. The demo store sends the wrong field. A shorter test that skips checkout could look successful. ENSAY checks that the repaired journey reaches the same step.</p>
+        </div>
+        <ol class="trials">
+          <li>
+            <div class="tag"><span>01</span> Original</div>
+            <h3>Order rejected</h3>
+            <p>The browser submits <code>product</code>. The server expects <code>sku</code> and refuses the order.</p>
+            <p class="result"><span>HTTP 422</span> 5,143 ms</p>
+          </li>
+          <li>
+            <div class="tag"><span>02</span> Reproduction</div>
+            <h3>Same failure</h3>
+            <p>The scenario from a verified <code>.proof</code> file runs in a fresh browser. The order fails again.</p>
+            <p class="result"><span>HTTP 422</span> 4,725 ms</p>
+          </li>
+          <li>
+            <div class="tag"><span>03</span> Repair</div>
+            <h3>Receipt confirmed</h3>
+            <p>The corrected request sends <code>sku</code>. The same browser checks confirm the receipt and the empty cart.</p>
+            <p class="result"><span>HTTP 201</span> 4,765 ms</p>
+          </li>
+        </ol>
+        <div class="source">
+          <p>Orbit Store, v0.1.0-alpha · Seed 42 · One local machine. Durations cover each whole run. These observations cannot predict performance in production.</p>
+          <a class="inline" href="https://github.com/OmarADC145/Ensay/blob/main/docs/releases/v0.1.0-alpha/proofbench.json">View recorded results <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell pair scope">
+      <div>
+        <p class="eyebrow"><span class="signal" aria-hidden="true"></span>Capabilities</p>
+        <h2>Rehearse<br>reality<span>.</span></h2>
+        <a class="inline" href="guide.html">Read the guide <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="questions">
+        <details open>
+          <summary>Can someone finish the task?</summary>
+          <p>Ghost Users follow a defined journey in Chromium. They can try keyboard navigation, reload a cart and check what persisted. Review the observed behavior alongside real user research.</p>
+        </details>
+        <details>
+          <summary>Can I reproduce the failure?</summary>
+          <p>A Proof Capsule collects a scenario, recorded checks and timing data. Inspect it offline, check its integrity and repeat the experiment on a compatible local setup. Review every file before sharing.</p>
+        </details>
+        <details>
+          <summary>What if a service slows down?</summary>
+          <p>Try delayed responses, interrupt a test order or measure stock requests with a few virtual users. These fault and load experiments stay inside the bundled lab.</p>
+        </details>
+        <details>
+          <summary>What might I have missed?</summary>
+          <p>The demo runner observes response headers and cookie policy, looks for layout overflow and runs optional accessibility checks. Treat these as leads for a human review. They cannot certify security or accessibility.</p>
+        </details>
+        <details>
+          <summary>Do I need an AI model?</summary>
+          <p>No. Local rules answer questions using recorded events. Optional model experiments are separate. A repair earns its verdict from browser checks.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="band install" id="install">
+      <div class="shell pair">
+        <div>
+          <p class="eyebrow"><span class="signal" aria-hidden="true"></span>Install ENSAY</p>
+          <h2>Start locally<span>.</span></h2>
+          <p>Use Node.js 24.15 or newer, npm and Git for cloning. Install as a regular user. The first setup downloads the dependencies and Chromium.</p>
+          <a class="inline" href="guide.html#first">Run your first test <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="terminal">
+          <div class="terminal-bar">
+            <span>Terminal</span>
+            <button type="button" data-copy="install-commands" hidden>Copy commands</button>
+          </div>
+          <pre tabindex="0" aria-label="Installation commands"><code id="install-commands">git clone https://github.com/OmarADC145/Ensay.git
+cd Ensay
+node setup.mjs</code></pre>
+          <p>Open <code>http://127.0.0.1:3000</code> in your browser.</p>
+        </div>
+      </div>
+    </section>
+    <section class="shell community">
+      <div>
+        <h2>Open by design<span>.</span></h2>
+        <p>Free to run. Apache 2.0. No ENSAY account or API key required. Help the next developer by contributing a small, repeatable test.</p>
+      </div>
+      <a class="button" href="https://github.com/OmarADC145/Ensay/blob/main/CONTRIBUTING.md">Contribute <span aria-hidden="true">↗</span></a>
+    </section>
+  </main>
+  <footer class="shell">
+    <a class="logo" href="#top" aria-label="ensay. back to top"><img width="25" height="25" src="assets/mark.svg" alt="">ensay<span>.</span></a>
+    <nav aria-label="Resources">
+      <a href="guide.html">Documentation</a>
+      <a href="https://github.com/OmarADC145/Ensay/blob/main/SECURITY.md">Security</a>
+      <a href="https://github.com/OmarADC145/Ensay">GitHub</a>
+      <a href="assets/apache-license.txt">License</a>
+      <a href="guide.html#credits">Credits</a>
+    </nav>
+  </footer>
+</body>
+</html>
