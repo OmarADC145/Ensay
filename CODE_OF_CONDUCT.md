@@ -1,5 +1,7 @@
 # Community code of conduct
 
+Respect contributors’ privacy. Ask before sharing recorded sessions and remove personal details from sample evidence. Use the [security channel](SECURITY.md) for sensitive technical reports.
+
 Be respectful, specific and open to correction. Explain the evidence behind a disagreement. Make room for contributors with different backgrounds, languages and levels of experience. Credit original work.
 
 Harassment, discrimination, sexual attention, threats, intimidation, repeated disruption and disclosure of private information are prohibited in project spaces and when representing the project.

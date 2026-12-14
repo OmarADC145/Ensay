@@ -1,0 +1,30 @@
+# Independent audit · 0.2 alpha
+
+The starting point was a clean detached checkout of main at 4f038a2. The authenticated personal account OmarADC145 had admin access to the private OmarADC145/Ensay repository. The existing prerelease v0.1.0-alpha resolves to 5975a4d. Publication remains an owner decision. No change to visibility was attempted.
+
+## Baseline
+
+On Linux x64 with Node 24.22.3, npm ci, browser installation, lint, typecheck, build and all 36 tests succeeded. The original benchmark repeated HTTP 422 and observed HTTP 201 after repair. Durations were 5,346 / 4,842 / 4,730 ms with 48 samples per run. A passing baseline did not cover another application. The dashboard entry was 368.39 kB (113.55 kB gzip).
+
+## Findings and decisions
+
+Severity reflects impact within the intended single-user environment. These are engineering findings, not an external certification.
+
+| Priority | Finding | Remediation and verification |
+| --- | --- | --- |
+| High | A URL parameter alone would allow unintended services and redirects. The old fixture-only route could not safely support arbitrary apps. | New local mode requires marker proof, a numeric loopback destination, scoped GET bridge, offline context and bounded resources. Tests in local.test.ts cover redirects to another local listener, invalid paths, oversized responses, cancellation, restart, revoked ownership and stale revisions. |
+| High | A shared preview could expose local evidence and controls outside a single-user boundary. | Shared preview startup disabled. Dashboard binds only to 127.0.0.1. Host, origin and mutation headers remain enforced. Never forward this port. |
+| High | Matching mutable messages or just seeing green can miss a removed check. | Versioned check IDs, flow comparison and trace validation shared across interfaces. ProofBench deliberately changes or omits required evidence. |
+| High | Screenshots, raw browser errors and ownership tokens could expose test data. | Local captures require consent. Mask controls and data-ensay-private. Withhold error details, response bodies and URLs. Persist only a digest. Check sample proof bytes for the marker. Images can still contain sensitive text. |
+| Medium | Environment information collected during export can drift from execution. | v2 records run-time metadata and distinguishes exporter details. Fingerprints and checksum validation have negative tests. Legacy envelopes still verify. |
+| Medium | Screenshot capture raced mobile document navigation. Four guide trials initially returned inconclusive. | Wait for same-origin link destination and load after activation. Repeat both original and corrected guide journeys. |
+| Medium | Mobile visual viewport expansion hid overflow. The first post-navigation benchmark missed a known regression. | Use document client width as reference. The wide guide now triggers overflow. Preserve healthy control. |
+| Medium | Unrestricted history refreshes were expensive during runs. | SSE identifies the changing run. Full state still loads on structural changes. No claim about large-scale performance. |
+| Medium | A new timeline label failed automated accessible-name checks. | Preserve visible side, outcome and time in the accessible label. Re-run the full comparison test with axe. |
+| Low | First setup required several commands and the second test app had no guide. | Node launcher and static local guide. See INSTALL.md and LOCAL_APPS.md. |
+
+## Scope and limitations
+
+Reviewed source, lockfile, API, import paths, stored results, model boundaries and workflow permissions. No active security checks ran against external applications. npm audit returned zero known advisories at review time. Gitleaks 8.30.1 reported the same tokenizer digest in the evaluation script and data file. Independent SHA-256 over the downloaded tokenizer matched exactly. This is a public file checksum. No credential was identified in the reviewed changes. Retain the hashes for reproducibility.
+
+The host, test server and local model service must be trusted. Port replacement after marker verification, unexpected GET side effects, browser or OS defects, malicious local processes, mislabeled revisions, app code influencing page-side observations and incomplete screenshot masking remain risks. A private network namespace or VM, external review and repeat measurements across hosts are outside this validation. No unresolved critical defect was identified in this scope. See [threat model](THREAT_MODEL.md), [records](releases/v0.2.0-alpha.1/README.md) and [owner checklist](LAUNCH.md).

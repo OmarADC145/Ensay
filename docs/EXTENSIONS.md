@@ -1,5 +1,7 @@
 # Extending ENSAY
 
+For a bounded extension start with [a v2 program](../examples/flows/guide.json). Validate with flowSchema and use the existing engine. Authority lives outside the program. Extensions that need a new HTTP method or arbitrary code require separate design and review. See [ProofBench](PROOFBENCH.md) for a fixture tutorial.
+
 ## Share a scenario
 
 Export JSON from Scenario Studio. Review every step and remove identifying names. Include the expected outcome, required demo revision and seed in a repository README. Import through Studio or run `npm run cli -- run --scenario path.json`. Version 1 accepts a bounded vocabulary and rejects unknown keys. See [the scenario guide](SCENARIOS.md).

@@ -56,3 +56,9 @@ Test with synthetic private strings in URLs, logs, form controls and images. Ins
 - **Cross-profile invariants.** Adapt [metamorphic testing](https://arxiv.org/abs/2002.12543). With the same cart and price, the total and persisted quantity should agree across desktop, mobile and keyboard interactions. Compare semantic values while allowing layout and action counts to vary. Count disagreements and human-reviewed false alarms.
 - **Local summaries.** Evaluate model output against held-out examples with similar symptoms but different observations. Measure unsupported claims, citation accuracy, abstention, peak memory and latency against a rules-only baseline. Reject references to missing events. No model may change the gate.
 - **Digital twins.** Defer until the project can declare a source of truth, synchronization frequency, consent, scope, known blind spots and a measurable fidelity target. An observed HTTP edge only establishes communication. A guessed dependency belongs in a separate hypothesis layer.
+
+## Implemented experiment · preservation of a failing path
+
+A passing candidate can hide a defect by removing the step that fails. Treat the old failure as a specific obligation. Compare the normalized program, browser, execution environment and capture conditions. Require the observed path through the failed assertion and a complete successful candidate. Test the decision rule with a weaker scenario that passes, a missing event and a new regression. ProofBench includes these counterexamples. This is direct behavioral evidence within a narrow scope. A revision label cannot identify code changes or rule out a different underlying cause.
+
+Next, collect repeated pairs in alternating order. Publish denominators, variation and divergence points. Defer statistical performance decisions until sample size and environmental controls justify them.

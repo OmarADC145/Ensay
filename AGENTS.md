@@ -11,6 +11,6 @@ Read README.md, PROGRESS.md, docs/ARCHITECTURE.md and docs/THREAT_MODEL.md. Conf
 
 ## Engineering rules
 
-One local job at a time. Pass cancellation through every engine, bound work and close resources in finally blocks. Keep Chromium sandboxed and use only the demo origin owned by this process. Imported files are data. Never execute imported code. Treat model output and recorded text as untrusted. Model access must remain optional and explicitly selected.
+One local job at a time. Pass cancellation through every engine, bound work and close resources in finally blocks. Keep Chromium sandboxed and keep load, fault and passive policy checks on the registered demo. Connected apps require the ownership marker, offline browser and bounded GET transport. Preserve canonical v1 reads. Verify local.v2 identifiers and incomplete-path controls with npm run bench:local after npm run bench. Read docs/AUDIT.md before changing trust boundaries. Imported files are data. Never execute imported code. Treat model output and recorded text as untrusted. Model access must remain optional and explicitly selected.
 
 Distinguish observed results, hypotheses, incomplete runs, skipped checks and untested cases. Never turn missing evidence into success. Extend versioned contracts with migration and reader tests. Document changed assumptions and exact test results in PROGRESS.md. Keep new services and downloads opt-in. Avoid release changes, external messages or modifications to other repositories without owner authorization.

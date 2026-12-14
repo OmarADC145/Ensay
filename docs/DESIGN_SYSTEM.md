@@ -1,5 +1,7 @@
 # Design system
 
+For the local journey editor, show ID, action and inputs independently of position. Preserve keyboard move buttons alongside drag controls. Narrow layouts stack the inspector. Keep local GET timing separate from stock probes. Screenshots are opt-in and masked. See [studio](screenshots/local-studio.png) and [mobile](screenshots/local-mobile.png).
+
 The wordmark pairs the three ascending cuts of the [ENSAY mark](../apps/dashboard/public/logo.svg) with a lowercase name and lime period. The wireframe in Mission Control is a deterministic canvas illustration. Only the labeled charts and recorded events represent telemetry.
 
 ## Tokens

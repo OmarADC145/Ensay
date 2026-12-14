@@ -1,51 +1,20 @@
 # Progress · 2026-12-14
 
-## Current state
+Private branch phase-ii/local-launch, based on 4f038a2. Existing v0.1.0-alpha at 5975a4d remains intact. Code checkpoint 1e14880 is a 0.2.0-alpha.1 review candidate. No public launch approved.
 
-v0.1.0-alpha source candidate. The complete Orbit Store counterexample and supervised fix loop run locally. See [feature status](docs/FEATURES.md) and [decisions](docs/DECISIONS.md). No user-supplied application is supported. The interface and runner do not require a model.
+## VERIFIED locally
 
-## Verification record
+- Independent clean baseline passed 36 tests and the original benchmark. Added marker authorization, bounded loopback transport, two local fixtures, persisted flows, Scenario Studio, local cancellation, v2 evidence and shared repair gates. Browser tests exercise export, inspection, reconnection, failed task persistence and verification of its repair.
+- Linux clean setup, lint, types, build, 55 tests with zero skipped, original benchmark, 13 paired-suite cases and 26 controls. See [records](docs/releases/v0.2.0-alpha.1/README.md) and [audit](docs/AUDIT.md).
+- Static landing page and guide rendered locally at 320, 390 and 1440 px. No horizontal document overflow or automated axe violations at those viewports. Real Ghost User and local ONNX measurements have different purposes. Keep deterministic actions.
+- Fixed mobile capture timing, overflow measurement and an accessible-name mismatch. Reviewed two secret scanner matches for a single public tokenizer SHA-256. npm audit reported zero advisories. No runtime npm dependency change.
 
-Linux x64, Node 24.22.3, npm 11.19.1 and Chromium 160.0.8195.19. The following results were observed locally against the code at `9569a7f`.
+## Open work
 
-| Check | Result |
-| --- | --- |
-| Clean npm install and browser setup | `npm ci` and `npm run browser` succeeded using the lock and Playwright Headless Shell |
-| Static checks | ESLint, strict TypeScript and Vite production build passed. Vite reported Lucide client-directive warnings in the browser bundle. |
-| Automated tests | 36 passed, 0 failed, 0 skipped. Includes project creation, cancel, three exported proofs, reproduction, fix, pixel comparison, history, retention, negative cases, local model fixture and MCP transport. |
-| ProofBench | Seed 42. Baseline HTTP 422 in 5,143 ms, verified capsule reproduction HTTP 422 in 4,725 ms and patched HTTP 201 with receipt in 4,765 ms. Each run measured 48 stock requests. Five distinct frames in the baseline capsule. Total benchmark time 16,830 ms. |
-| UI inspection | Eight populated views checked in Chromium with axe-core. No reported violations for those states. No document overflow at 320, 390, 850 and 1024 CSS pixels. Desktop captures at 1440×1024. No WCAG certification. |
-| Dependencies | npm audit reported zero known vulnerabilities. Reviewed 150 locked third-party distributions including optional platforms. [Inventory](THIRD_PARTY.md) |
-| Secrets | Gitleaks 8.30.1 reviewed tracked history and staged content. The local database, temporary runs and browser binaries are excluded. |
+- EXPERIMENTAL operator-supplied GET apps, event correlation and model adapters. No arbitrary remote targets. Keep stress, security observations and fault tests in the demo.
+- BLOCKED live Ollama evaluation, macOS and Windows verification, hosted public CI, Pages and release approval. No visibility or billing action authorized in this phase.
+- PLANNED stronger network isolation, paged history, repeated comparisons and richer conditional flows. See [roadmap](ROADMAP.md).
 
-The three ProofBench outcomes are one synthetic fault and its paired control. They do not estimate accuracy beyond this case. No real model, external agent, Windows or physical mobile device was tested.
+## Continue
 
-## Problems and corrections
-
-- Timeline controls were displaced by long event lists. Constrained the log and anchored selection within it.
-- A hidden table header widened narrow pages. Fixed its position and added mobile width coverage.
-- An obsolete numeric-spinner locator failed when Studio switched to strict text input. Updated the accessible locator and added an invalid seed case.
-- Adjusted accessible names, status contrast and heading levels after the dashboard audit. Added an automated check to the browser flow.
-
-## Delivery
-
-The repository is [OmarADC145/Ensay](https://github.com/OmarADC145/Ensay). Development preserves the original main commit. The Verify workflow only schedules a standard hosted job on a public repository. Consult the [workflow history](https://github.com/OmarADC145/Ensay/actions/workflows/verify.yml) for remote results.
-
-## Next session
-
-1. Start with `npm ci && npm run browser && npm run build && npm test && npm run bench`. Check current release and hosted CI status before tagging.
-2. Introduce versioned assertion IDs alongside v1 labels. Extend the negative comparison cases and retain v1 proof verification.
-3. Add original and patched offline-submit controls to ProofBench. Separate injected network failures from order contract failures.
-4. Measure snapshot size at maximum retention before increasing run limits. Review the [threat model](docs/THREAT_MODEL.md) before supporting additional targets.
-
-### GitHub handoff at packaging time
-
-The personal repository accepted the main branch and the workflow. Visibility remained private. GitHub returned HTTP 403, “Resource not accessible by integration”, for the repository administration operation. The [Verify job on 9c5c50c](https://github.com/OmarADC145/Ensay/actions/runs/49265131784) was skipped by its public repository guard. No hosted pass is claimed. No pull request was required for main.
-
-The owner can open **Settings → General → Danger Zone → Change repository visibility → Change to public** in the dedicated repository and complete GitHub's confirmation. Then use **Actions → Verify → Run workflow → main** and inspect the lab job. Recheck the [prerelease](https://github.com/OmarADC145/Ensay/releases/tag/v0.1.0-alpha) and clone access while signed out. Keep the public-only guard and standard runner. Do not add a payment method.
-
-### Tagged delivery
-
-The [v0.1.0-alpha prerelease](https://github.com/OmarADC145/Ensay/releases/tag/v0.1.0-alpha) was published inside the private repository at `5975a4d`. A fresh GitHub clone passed clean installation, browser setup, build, lint, strict TypeScript and all 36 tests. An additional pair of exported proof files from this clone passed offline validation and matched the checkout verification rule. Only documentation changed after the tested application revision.
-
-The integration could create a release but GitHub's separate upload service rejected asset authentication. The prerelease uses GitHub's generated source archives and [versioned release records](docs/releases/v0.1.0-alpha) on main. The [workflow for the tagged commit](https://github.com/OmarADC145/Ensay/actions/runs/49265358650) was skipped as designed while private. Verify public access and run hosted CI after the owner changes visibility.
+Check git status and the PR head. Work from the reviewed private branch. Follow [the setup guide](docs/INSTALL.md), run npm test after building, then npm run bench and npm run bench:local. Check the negative controls before widening any execution boundary. Complete [the publication checklist](docs/LAUNCH.md) with the owner.

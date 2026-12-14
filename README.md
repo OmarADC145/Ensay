@@ -18,7 +18,11 @@ A checkout request returns **422**. Your patch turns the test green. Did the new
 
 ENSAY pairs the failed and repaired journeys. It checks whether the same browser, steps, inputs and assertions reached the order endpoint. Then it checks the response, receipt and cart state. You can inspect the exact step where the outcome changed and give another developer the evidence to repeat it.
 
-**v0.1.0-alpha** runs against the included Orbit Store demo only. Each project has its own local history, scenarios and demo revision. Bring-your-own applications are [planned](ROADMAP.md). There are no accounts, telemetry, model downloads or hosted services required.
+**v0.2.0-alpha.1** · Bring a local app. Give ENSAY a small, disposable build and a sequence of checks. A failed run keeps its evidence. After a change, ENSAY checks that the same assertion was reached and passed. No account, API key, telemetry or model required.
+
+![A local task that disappears after reload is preserved in the second revision](docs/screenshots/local-compare.png)
+
+[Connect an app](docs/LOCAL_APPS.md) · [Install from ZIP](docs/INSTALL.md) · [CLI and gates](docs/CLI.md) · [Audit](docs/AUDIT.md) · [Launch checklist](docs/LAUNCH.md)
 
 ## Get started
 
@@ -27,12 +31,21 @@ Use Node.js **24.15 or newer** with npm, Git and a regular user account. The ini
 ```sh
 git clone https://github.com/OmarADC145/Ensay.git
 cd Ensay
-npm ci
-npm run browser
-npm run dev
+node setup.mjs
 ```
 
 Open **[127.0.0.1:3000](http://127.0.0.1:3000)**. The command builds the dashboard and starts the API and the demo together. Use `npm start` to reuse the build. Press Ctrl+C to stop. The core loop works offline after installation.
+
+### Try a separate app in two terminals
+
+1. In an empty project choose **Connect local app** and generate a private marker.
+2. In a second terminal run `node apps/fixtures/index.ts tasks original 4173` and paste it at the prompt. Connect **http://localhost:4173**, revision **original**. Use only synthetic data. Screenshots are optional.
+3. Run the default scenario. The reminder disappears after reload. Export the proof and inspect **local.v2.saved**.
+4. Stop the fixture. From **Mission Control → Edit connection** generate a new marker. Repeat with `node apps/fixtures/index.ts tasks patched 4173`, same capture policy and revision **patched**. Run the saved scenario and compare.
+
+![Editing the executable persistence scenario](docs/screenshots/local-studio.png)
+
+The [supported subset](docs/LOCAL_APPS.md) uses relative GET requests and data-testid. No authenticated or production sites. Load, fault and security experiments stay in the built-in lab. Run `npm run bench:local` to exercise both additional apps and negative controls.
 
 ### Your first experiment
 
@@ -88,6 +101,8 @@ flowchart LR
   API <--> DB[(SQLite)]
   API --> Jobs[One cancellable job]
   Jobs --> PW[Sandboxed Chromium]
+  PW --> Bridge[Bounded GET bridge]
+  Bridge --> Owned[Authorized IPv4 loopback app]
   PW --> Store[Orbit Store on loopback]
   Jobs --> Stock[Bounded stock probes]
   Stock --> Store

@@ -1,5 +1,9 @@
 # Scenario Studio
 
+Use [the v2 guide](LOCAL_APPS.md) for local app nodes, imports and bounded conditions. The following section documents the Orbit v1 editor.
+
+## Orbit Store
+
 A scenario is a short, deterministic recipe for the local Orbit Store demo. It contains no selectors, code, secrets, external hosts or URLs. Only the built-in runner defines where to navigate and which actions to perform.
 
 ## Try a controlled failure

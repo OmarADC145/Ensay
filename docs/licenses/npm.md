@@ -1,6 +1,6 @@
 # npm dependency inventory
 
-This inventory covers [package-lock.json](../../package-lock.json), SHA-256 `1f6a68cf0531ea1308ae4cc05da5d722d058b476d25705d02e372740ece082e8`.
+This inventory covers [package-lock.json](../../package-lock.json), SHA-256 `32ba83ce7b6e19312de89a9693473cb2844e4b8faf6b12a8a7c8d6141319e4ad`.
 
 Each link points to the npm distribution pinned in the lockfile. The SPDX column reflects the package declaration. See [third-party notices](../../THIRD_PARTY.md) for components embedded in those packages, optional binaries and redistribution requirements.
 

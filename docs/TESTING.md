@@ -1,5 +1,7 @@
 # Testing ENSAY
 
+After the checks below run `npm run bench:local` for [independent fixtures](PROOFBENCH.md). The local dashboard test builds on the production bundle and verifies a round trip through two project revisions, capsule inspection and mobile layout. The [CLI reference](CLI.md) covers local projects. See [measured results](releases/v0.2.0-alpha.1/README.md).
+
 Use Node.js 24.15 or newer with npm. Run from the repository root as a regular user. Chromium needs a working sandbox and its [system dependencies](https://playwright.dev/docs/browsers#install-system-dependencies). Never disable the sandbox to make a test pass.
 
 ```sh

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-alpha.1 · private review
+
+- Authorized GET-only local application bridge, disposable task and guide fixtures, v2 node editor and expanded ProofBench.
+- Versioned assertion matching, capsule v2 with v1 reader, inspector, CLI handoffs and supervised revision comparison.
+- Local Model Hub and measured CPU experiment. Optional model output cannot certify results.
+- Source setup script, static guide and manual public-only Pages workflow. Shared previews disabled. SQLite schema migration adds ownership digests. Back up data before upgrading.
+
 ## v0.1.0-alpha · 2026-12-14
 
 Initial source alpha. Runs are limited to the bundled Orbit Store lab.

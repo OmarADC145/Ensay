@@ -1,5 +1,11 @@
 # Contributing
 
+### First contribution
+
+Read [Local apps](docs/LOCAL_APPS.md). Copy a flow under examples/flows, give each node a stable ID, and demonstrate one deliberate failure and a healthy control. Include a case where omitting the check must prevent verification. Run both benchmarks. Submit the smallest reviewed scenario and expected outcome. Keep markers, capsule files and private screenshots local.
+
+Good first issues include adding a keyboard-only tasks example, translating the first experiment guide and testing the setup script in a fresh Windows account. See [release checks](docs/LAUNCH.md).
+
 A good contribution makes one verification claim easier to challenge. Start with the [lab experiment](docs/LAB.md). For a defect, describe the smallest scenario that exposes it and include a redacted event excerpt. Keep private reports out of public issues.
 
 ## Development

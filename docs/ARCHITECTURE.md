@@ -1,5 +1,13 @@
 # Architecture
 
+## Local application path · 0.2
+
+[Local flows](LOCAL_APPS.md) are separate from the Orbit v1 recipe below. The server issues a random marker, verifies a fixed GET on the selected port and stores a digest in SQLite schema 2. Each local run rechecks the marker. Local execution takes the validated flow as authoritative. A v1 scenario summary preserves project history and chart compatibility. The local runner launches fresh sandboxed Chromium offline, mediates resources at a synthetic origin and never schedules stock probes. The target process belongs to the operator.
+
+Live SSE invalidations identify the active run for interim reads. Structural changes refresh the retained state. Time Machine and comparison read recorded checks. Repair decisions are shared by UI and CLI in packages/protocol/compare.ts. The editor, inspector and Model Hub load on demand. See [trust boundaries](THREAT_MODEL.md).
+
+## Orbit path and shared modules
+
 ENSAY is a modular, single-user application. One Node process owns two listeners and a SQLite database. Sandboxed Chromium runs in separate child processes. There is no hosted control plane.
 
 | Boundary | Implementation | Responsibility |

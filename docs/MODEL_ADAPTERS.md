@@ -1,5 +1,7 @@
 # ENSAY Intelligence
 
+For the local Model Hub, measured CPU data and limitations see [Model experiment](MODELS.md). The CLI intent adapter below is independent of that evaluation.
+
 ENSAY can explain a recorded run without a model. The browser and command line share [the same rules](../packages/model-adapters/index.ts). No browser code contacts a model. An experimental CLI adapter can classify unfamiliar phrasing using an existing, local-only Ollama installation.
 
 ## Inspect evidence offline

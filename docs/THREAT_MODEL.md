@@ -1,6 +1,6 @@
-# Threat model · v0.1 alpha
+# Threat model · v0.2 alpha
 
-ENSAY is a single-user lab for the bundled Orbit Store. Run it as an unprivileged user on a trusted workstation. Keep secrets, customer data, private application URLs and production sessions out of the lab. The demo order identifier and shopping cart are synthetic.
+ENSAY is a single-user lab for Orbit Store and authorized disposable local apps. Run it as an unprivileged user on a trusted workstation. Keep secrets, customer data, private application URLs and production sessions out of the lab. The demo order identifier and shopping cart are synthetic.
 
 ## What needs protection
 
@@ -23,6 +23,14 @@ Trust the operator, the checked-out source and build artifacts, Node.js, the bro
 | Imported files → CLI | Hidden instructions, tampering, oversized inputs, archive extraction | Strict JSON and bounded regular file reads. Verify capsule structure, references and digests. No archive extraction or execution of embedded code. `verify` is offline. Explicit reproduction uses local scenario actions. | A checksum detects alterations only relative to the recorded digest. Anyone can recompute it. Review the source of a capsule and the scenario before reproduction. |
 | Question → optional model | Prompt injection, cloud leakage, invented conclusions | Rule-based answers by default. The opt-in Ollama adapter checks local status and tags, sends a bounded redacted question and accepts a fixed intent enum. Evidence stays with the deterministic answer code. | Trust the local service to report its configuration honestly. CLI arguments may be recorded by the shell. See [Model adapters](MODEL_ADAPTERS.md). |
 
+## Authorized app boundary
+
+Use a trusted test build and a disposable environment. An operator must choose a local port. ENSAY requests a fixed marker path before connection and again before each run. It verifies a random 256-bit challenge, stores a digest separately and never puts the token into the project, flow or capsule. Pending markers expire after ten minutes or three connection attempts. The digest remains valid until reconnection or marker removal. Control of this resource is a limited signal. The operator is responsible for permission and server-side behavior.
+
+A fresh sandboxed browser uses a synthetic origin, offline mode, restricted DNS and proxy settings, no service workers and no accepted downloads. The Node bridge requests only constrained paths on the chosen numeric loopback port, without browser credentials, automatic redirect following or compression. It rejects unsupported methods and upgrades. The browser receives a restrictive policy in addition to application CSP. Load and fault jobs cannot target a connected project. Browser instrumentation is not a VM or network namespace. Do not evaluate hostile software.
+
+Network budgets allow up to 64 mediated resource calls (32 in low-resource mode), 10 concurrent, 2 MiB per response and 12 MiB aggregate accepted bytes (5 MiB low). Rejected bytes and in-flight reads can increase actual use. A request expires after 3.5 seconds. Storage and worker cancellation remain cooperative. Ownership cannot prevent a port swap after the preflight or an application GET with server-side effects. Imported proofs never authorize requests. The local inspector accepts bounded uncompressed data and presents a structural summary. Treat any screenshot and user-supplied scenario text as sensitive. Only share reviewed data. See [scope](LOCAL_APPS.md).
+
 ## Operating limits
 
 - One active job per database, a 60-second cooperative deadline and an explicit cancel action. A second writer is refused. Engine shutdown may take longer than the deadline.
@@ -37,10 +45,10 @@ These limits constrain routine work. There is no hard CPU, memory or filesystem 
 
 Use a private local directory for `.ensay/ensay.sqlite`. Set `ENSAY_DATA` to change the directory. New directories request owner-only access on POSIX. Review permissions yourself for existing directories and other platforms. SQLite data and downloaded proofs are unencrypted. Keep copies out of sync folders and source control. Database secure deletion cannot guarantee erasure from SSDs, snapshots, backups or downloads.
 
-Keep the default loopback binding. A special `ENSAY_PREVIEW_HOST` setting for a managed Cloud preview on port 3000 enables a wildcard IPv4 listener with an additional allowed hostname and HTTPS Origin. **Only use this setting inside an isolated, authenticated preview environment with no other network ingress.** A forged Host header can defeat hostname-only access controls. ENSAY supplies no TLS or account authentication. The separate demo port stays on loopback. Use disposable synthetic data for previews.
+Shared preview mode is disabled. Do not expose the server through a proxy, tunnel or port forward.
 
 On a suspicious run, cancel it, close the server and inspect the selected scenario and local source. Restarting marks interrupted jobs inconclusive from their last checkpoint. A crash can lose recent events. Preserve a restricted copy of evidence if investigating an incident. Review [security reporting](../SECURITY.md) before disclosing details.
 
 ## Review before expanding scope
 
-Adding user-provided applications, arbitrary plugins, remote inference or shared hosting changes the trust model. First define permission grants, isolated browser and worker identities, network-level destination enforcement, model data consent, per-user authentication, resource quotas and revocation. Include regression tests for every new boundary. Run `node --test tests/server.test.ts` for API and storage checks and `npm test` for the integrated suite.
+Expanding beyond the local GET subset or adding arbitrary plugins, remote inference or shared hosting changes the trust model. First define permission grants, isolated browser and worker identities, network-level destination enforcement, model data consent, per-user authentication, resource quotas and revocation. Include regression tests for every new boundary. Run `node --test tests/server.test.ts` for API and storage checks and `npm test` for the integrated suite.

@@ -1,6 +1,6 @@
 # Security and privacy
 
-The current alpha is intended for an isolated, single-user workstation and the included synthetic lab. Only the current main branch receives fixes during the alpha. No security or compliance certification is implied.
+The current alpha is intended for an isolated, single-user workstation with Orbit Store or an authorized disposable local test build. See [scope and residual risks](docs/THREAT_MODEL.md) and the [audit](docs/AUDIT.md). Only the current main branch receives fixes during the alpha. No security or compliance certification is implied.
 
 ## Reporting
 
