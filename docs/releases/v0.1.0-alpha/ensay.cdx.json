@@ -1,0 +1,604 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "serialNumber": "urn:uuid:f0ad2163-cdf4-492a-8aa8-e0a1dd428930",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-14T10:28:14.712Z",
+    "lifecycles": [
+      {
+        "phase": "pre-build"
+      }
+    ],
+    "tools": [
+      {
+        "vendor": "npm",
+        "name": "cli",
+        "version": "11.19.1"
+      }
+    ],
+    "component": {
+      "bom-ref": "ensay@0.1.0-alpha",
+      "type": "library",
+      "name": "ensay",
+      "version": "0.1.0-alpha",
+      "scope": "required",
+      "purl": "pkg:npm/ensay@0.1.0-alpha",
+      "properties": [
+        {
+          "name": "cdx:npm:package:private",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "@ensay/dashboard@0.1.0-alpha",
+      "type": "library",
+      "name": "dashboard",
+      "version": "0.1.0-alpha",
+      "scope": "required",
+      "purl": "pkg:npm/%40ensay/dashboard@0.1.0-alpha",
+      "properties": [
+        {
+          "name": "cdx:npm:package:private",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@ensay/demo@0.1.0-alpha",
+      "type": "library",
+      "name": "demo",
+      "version": "0.1.0-alpha",
+      "scope": "required",
+      "purl": "pkg:npm/%40ensay/demo@0.1.0-alpha",
+      "properties": [
+        {
+          "name": "cdx:npm:package:private",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@ensay/server@0.1.0-alpha",
+      "type": "library",
+      "name": "server",
+      "version": "0.1.0-alpha",
+      "scope": "required",
+      "purl": "pkg:npm/%40ensay/server@0.1.0-alpha",
+      "properties": [
+        {
+          "name": "cdx:npm:package:private",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@fontsource-variable/inter@5.3.2",
+      "type": "library",
+      "name": "@fontsource-variable/inter",
+      "version": "5.3.2",
+      "scope": "required",
+      "purl": "pkg:npm/%40fontsource-variable/inter@5.3.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@fontsource-variable/inter/-/inter-5.3.2.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "b8266f54c917487c7f6487f1e1a8551451f58b223e2e6daeb4f2395f5d8d5d77e80235819b9d2d0ba37d7259b9bc1ac0974166d2c6b956b9ebd6a606704b3aec"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@fontsource/ibm-plex-mono@5.3.2",
+      "type": "library",
+      "name": "@fontsource/ibm-plex-mono",
+      "version": "5.3.2",
+      "scope": "required",
+      "purl": "pkg:npm/%40fontsource/ibm-plex-mono@5.3.2",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@fontsource/ibm-plex-mono/-/ibm-plex-mono-5.3.2.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "153892d848a4bf6e4078ca39aac949844015e155b3444404dfb57381709ddde91c70d08669e804849763fab3d3bc023135bb212261751b339c2c5411f5de93ff"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "OFL-1.1"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "axe-core@4.14.1",
+      "type": "library",
+      "name": "axe-core",
+      "version": "4.14.1",
+      "scope": "required",
+      "purl": "pkg:npm/axe-core@4.14.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/axe-core/-/axe-core-4.14.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "1477dafa598d8d065f273d6af302aa203c02e83131707b7fa648cd41bd3d6b734f8c22a0dab86ee6a6f64b8afbe804b214d36db85a2826965edfb3a0b9d546b5"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MPL-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "lucide-react@1.91.0",
+      "type": "library",
+      "name": "lucide-react",
+      "version": "1.91.0",
+      "scope": "required",
+      "purl": "pkg:npm/lucide-react@1.91.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/lucide-react/-/lucide-react-1.91.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "bfca2e22f765a0167f10c56fc8236f43dc22a64311968d17284a2d9bc71076abae64ec1f854761f161527422697a33eb1460ba3e3bf63db15a8d1547f2867b52"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "ISC"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "playwright@1.66.0",
+      "type": "library",
+      "name": "playwright",
+      "version": "1.66.0",
+      "scope": "required",
+      "purl": "pkg:npm/playwright@1.66.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/playwright/-/playwright-1.66.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "186d7d8dfb6679e7d08b5e1efa8befe3140ff99499b9ba95ed931cb33bcfdbbbc4f4a7b6497fd1970993a07beaf885824d99e2747b845a0746de3f2daa0c137e"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "playwright-core@1.66.0",
+      "type": "library",
+      "name": "playwright-core",
+      "version": "1.66.0",
+      "scope": "required",
+      "purl": "pkg:npm/playwright-core@1.66.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.66.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "56302d9afa08d04e6835879ab3b978b153726ebd90d1f5baed82d019d5d0818bc6e185760e2bed48345a2a756e26e45886a13a941b3f31babb0741442eea528c"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "react@19.3.1",
+      "type": "library",
+      "name": "react",
+      "version": "19.3.1",
+      "scope": "required",
+      "purl": "pkg:npm/react@19.3.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/react/-/react-19.3.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "40d85676dee7ae05565901b9f10b86b004778efdc76dee266f8bf3ef0d9cb271dabdc89926075ad423cd6a5745e9e571bfdd2e7778d45e92a51cbebd80edfccb"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "react-dom@19.3.1",
+      "type": "library",
+      "name": "react-dom",
+      "version": "19.3.1",
+      "scope": "required",
+      "purl": "pkg:npm/react-dom@19.3.1",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/react-dom/-/react-dom-19.3.1.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "6346c0473e77961102d4d302012b34fe3f9f681ff3aaddd1f21a6f8357bcfbad59549e142f451d0b87016d77d931c22e86b7e07882d32def9978109abd03ed29"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "scheduler@0.28.0",
+      "type": "library",
+      "name": "scheduler",
+      "version": "0.28.0",
+      "scope": "required",
+      "purl": "pkg:npm/scheduler@0.28.0",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "8eea2b7c2988908c3cb53fa9e415d29ba3c98d017fc9c11898acb3511088b7f45a64884bf8fba56d0f58bb6cf51dd3890dda834e5c40d7ec4a0661d726c73303"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "zod@4.6.7",
+      "type": "library",
+      "name": "zod",
+      "version": "4.6.7",
+      "scope": "required",
+      "purl": "pkg:npm/zod@4.6.7",
+      "properties": [],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/zod/-/zod-4.6.7.tgz"
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "83c5b60f6914e9af2e9ed734e777d7d6e5412b333bcaa0315bfdf3c24f37fba472176f9228eb95f9cd30043854c335753da19aa66647fab99c5333dffb7086c2"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@ensay/cli@0.1.0-alpha",
+      "type": "library",
+      "name": "cli",
+      "version": "0.1.0-alpha",
+      "scope": "required",
+      "purl": "pkg:npm/%40ensay/cli@0.1.0-alpha",
+      "properties": [
+        {
+          "name": "cdx:npm:package:private",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@ensay/evidence@0.1.0-alpha",
+      "type": "library",
+      "name": "evidence",
+      "version": "0.1.0-alpha",
+      "scope": "required",
+      "purl": "pkg:npm/%40ensay/evidence@0.1.0-alpha",
+      "properties": [
+        {
+          "name": "cdx:npm:package:private",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@ensay/model-adapters@0.1.0-alpha",
+      "type": "library",
+      "name": "model-adapters",
+      "version": "0.1.0-alpha",
+      "scope": "required",
+      "purl": "pkg:npm/%40ensay/model-adapters@0.1.0-alpha",
+      "properties": [
+        {
+          "name": "cdx:npm:package:private",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@ensay/protocol@0.1.0-alpha",
+      "type": "library",
+      "name": "protocol",
+      "version": "0.1.0-alpha",
+      "scope": "required",
+      "purl": "pkg:npm/%40ensay/protocol@0.1.0-alpha",
+      "properties": [
+        {
+          "name": "cdx:npm:package:private",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "bom-ref": "@ensay/runner@0.1.0-alpha",
+      "type": "library",
+      "name": "runner",
+      "version": "0.1.0-alpha",
+      "scope": "required",
+      "purl": "pkg:npm/%40ensay/runner@0.1.0-alpha",
+      "properties": [
+        {
+          "name": "cdx:npm:package:private",
+          "value": "true"
+        }
+      ],
+      "externalReferences": [],
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "ensay@0.1.0-alpha",
+      "dependsOn": [
+        "@ensay/dashboard@0.1.0-alpha",
+        "@ensay/demo@0.1.0-alpha",
+        "@ensay/server@0.1.0-alpha",
+        "@ensay/cli@0.1.0-alpha",
+        "@ensay/evidence@0.1.0-alpha",
+        "@ensay/model-adapters@0.1.0-alpha",
+        "@ensay/protocol@0.1.0-alpha",
+        "@ensay/runner@0.1.0-alpha",
+        "@fontsource-variable/inter@5.3.2",
+        "@fontsource/ibm-plex-mono@5.3.2",
+        "axe-core@4.14.1",
+        "lucide-react@1.91.0",
+        "playwright@1.66.0",
+        "react@19.3.1",
+        "react-dom@19.3.1",
+        "zod@4.6.7"
+      ]
+    },
+    {
+      "ref": "@ensay/dashboard@0.1.0-alpha",
+      "dependsOn": []
+    },
+    {
+      "ref": "@ensay/demo@0.1.0-alpha",
+      "dependsOn": []
+    },
+    {
+      "ref": "@ensay/server@0.1.0-alpha",
+      "dependsOn": []
+    },
+    {
+      "ref": "@fontsource-variable/inter@5.3.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "@fontsource/ibm-plex-mono@5.3.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "axe-core@4.14.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "lucide-react@1.91.0",
+      "dependsOn": [
+        "react@19.3.1"
+      ]
+    },
+    {
+      "ref": "playwright@1.66.0",
+      "dependsOn": [
+        "playwright-core@1.66.0"
+      ]
+    },
+    {
+      "ref": "playwright-core@1.66.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "react@19.3.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "react-dom@19.3.1",
+      "dependsOn": [
+        "react@19.3.1",
+        "scheduler@0.28.0"
+      ]
+    },
+    {
+      "ref": "scheduler@0.28.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "zod@4.6.7",
+      "dependsOn": []
+    },
+    {
+      "ref": "@ensay/cli@0.1.0-alpha",
+      "dependsOn": []
+    },
+    {
+      "ref": "@ensay/evidence@0.1.0-alpha",
+      "dependsOn": []
+    },
+    {
+      "ref": "@ensay/model-adapters@0.1.0-alpha",
+      "dependsOn": []
+    },
+    {
+      "ref": "@ensay/protocol@0.1.0-alpha",
+      "dependsOn": []
+    },
+    {
+      "ref": "@ensay/runner@0.1.0-alpha",
+      "dependsOn": []
+    }
+  ]
+}

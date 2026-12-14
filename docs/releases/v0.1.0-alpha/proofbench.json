@@ -1,0 +1,47 @@
+{
+  "fixture": "Orbit Store checkout",
+  "oracle": "Integrity / checkout-contract",
+  "browser": "Chromium 160.0.8195.19",
+  "seed": 42,
+  "cases": [
+    {
+      "trial": "baseline",
+      "expectedDefect": true,
+      "observedDefect": true,
+      "request": "POST /api/orders → 422",
+      "status": "failed",
+      "elapsedMs": 5143,
+      "samples": 48
+    },
+    {
+      "trial": "reproduction",
+      "expectedDefect": true,
+      "observedDefect": true,
+      "request": "POST /api/orders → 422",
+      "status": "failed",
+      "elapsedMs": 4725,
+      "samples": 48
+    },
+    {
+      "trial": "patch",
+      "expectedDefect": false,
+      "observedDefect": false,
+      "request": "POST /api/orders → 201",
+      "status": "passed",
+      "elapsedMs": 4765,
+      "samples": 48
+    }
+  ],
+  "reproduced": true,
+  "falsePositives": 0,
+  "falseNegatives": 0,
+  "screenshots": 5,
+  "serverProcess": {
+    "cpuMicroseconds": {
+      "user": 1478433,
+      "system": 311756
+    },
+    "peakRssKiB": 211184
+  },
+  "wallMs": 16830
+}

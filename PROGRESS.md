@@ -43,3 +43,9 @@ The repository is [OmarADC145/Ensay](https://github.com/OmarADC145/Ensay). Devel
 The personal repository accepted the main branch and the workflow. Visibility remained private. GitHub returned HTTP 403, “Resource not accessible by integration”, for the repository administration operation. The [Verify job on 9c5c50c](https://github.com/OmarADC145/Ensay/actions/runs/49265131784) was skipped by its public repository guard. No hosted pass is claimed. No pull request was required for main.
 
 The owner can open **Settings → General → Danger Zone → Change repository visibility → Change to public** in the dedicated repository and complete GitHub's confirmation. Then use **Actions → Verify → Run workflow → main** and inspect the lab job. Recheck the [prerelease](https://github.com/OmarADC145/Ensay/releases/tag/v0.1.0-alpha) and clone access while signed out. Keep the public-only guard and standard runner. Do not add a payment method.
+
+### Tagged delivery
+
+The [v0.1.0-alpha prerelease](https://github.com/OmarADC145/Ensay/releases/tag/v0.1.0-alpha) was published inside the private repository at `5975a4d`. A fresh GitHub clone passed clean installation, browser setup, build, lint, strict TypeScript and all 36 tests. An additional pair of exported proof files from this clone passed offline validation and matched the checkout verification rule. Only documentation changed after the tested application revision.
+
+The integration could create a release but GitHub's separate upload service rejected asset authentication. The prerelease uses GitHub's generated source archives and [versioned release records](docs/releases/v0.1.0-alpha) on main. The [workflow for the tagged commit](https://github.com/OmarADC145/Ensay/actions/runs/49265358650) was skipped as designed while private. Verify public access and run hosted CI after the owner changes visibility.

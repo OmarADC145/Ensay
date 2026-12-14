@@ -1,0 +1,372 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "manifest": {
+      "type": "object",
+      "properties": {
+        "format": {
+          "type": "string",
+          "const": "ensay.proof"
+        },
+        "version": {
+          "type": "number",
+          "const": 1
+        },
+        "exporter": {
+          "type": "object",
+          "properties": {
+            "node": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "platform": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "arch": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "commit": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{40}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "node",
+            "platform",
+            "arch",
+            "commit"
+          ],
+          "additionalProperties": false
+        },
+        "run": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "number",
+              "const": 1
+            },
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            },
+            "projectId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            },
+            "engine": {
+              "type": "string",
+              "enum": [
+                "journey",
+                "load"
+              ]
+            },
+            "scenario": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "number",
+                  "const": 1
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48
+                },
+                "steps": {
+                  "minItems": 1,
+                  "maxItems": 16,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "visit",
+                      "add",
+                      "cart",
+                      "reload",
+                      "checkout",
+                      "submit",
+                      "confirm"
+                    ]
+                  }
+                },
+                "profile": {
+                  "type": "string",
+                  "enum": [
+                    "Desktop",
+                    "Mobile",
+                    "Keyboard"
+                  ]
+                },
+                "network": {
+                  "type": "string",
+                  "enum": [
+                    "Online",
+                    "Slow",
+                    "Offline on submit"
+                  ]
+                },
+                "seed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 99999
+                },
+                "accessibility": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "version",
+                "name",
+                "steps",
+                "profile",
+                "network",
+                "seed",
+                "accessibility"
+              ],
+              "additionalProperties": false
+            },
+            "fixed": {
+              "type": "boolean"
+            },
+            "started": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "duration": {
+              "type": "number",
+              "minimum": 0
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "passed",
+                "failed",
+                "inconclusive",
+                "cancelled"
+              ]
+            },
+            "browser": {
+              "type": "string",
+              "maxLength": 128
+            },
+            "events": {
+              "maxItems": 512,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "action",
+                      "check",
+                      "network",
+                      "console",
+                      "system"
+                    ]
+                  },
+                  "message": {
+                    "type": "string",
+                    "maxLength": 4096
+                  },
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "ok",
+                      "error",
+                      "info"
+                    ]
+                  },
+                  "step": {
+                    "type": "string",
+                    "enum": [
+                      "visit",
+                      "add",
+                      "cart",
+                      "reload",
+                      "checkout",
+                      "submit",
+                      "confirm"
+                    ]
+                  },
+                  "duration": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "shot": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                },
+                "required": [
+                  "ms",
+                  "kind",
+                  "message",
+                  "outcome"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "findings": {
+              "maxItems": 256,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 4096
+                  },
+                  "detail": {
+                    "type": "string",
+                    "maxLength": 4096
+                  },
+                  "advice": {
+                    "type": "string",
+                    "maxLength": 4096
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "high",
+                      "medium",
+                      "low"
+                    ]
+                  },
+                  "engine": {
+                    "type": "string",
+                    "enum": [
+                      "Integrity",
+                      "Accessibility",
+                      "Security",
+                      "Network",
+                      "Visual"
+                    ]
+                  },
+                  "event": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "id",
+                  "title",
+                  "detail",
+                  "advice",
+                  "severity",
+                  "engine",
+                  "event"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "samples": {
+              "maxItems": 2048,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "ms": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "latency": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "ok": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "ms",
+                  "latency",
+                  "ok"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "version",
+            "id",
+            "projectId",
+            "engine",
+            "scenario",
+            "fixed",
+            "started",
+            "duration",
+            "status",
+            "browser",
+            "events",
+            "findings",
+            "samples"
+          ],
+          "additionalProperties": false
+        },
+        "images": {
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "png": {
+                "type": "string",
+                "maxLength": 1398104
+              }
+            },
+            "required": [
+              "sha256",
+              "png"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "format",
+        "version",
+        "exporter",
+        "run",
+        "images"
+      ],
+      "additionalProperties": false
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "manifest",
+    "sha256"
+  ],
+  "additionalProperties": false
+}
