@@ -1,46 +1,131 @@
 <div align="center">
 
-<img src="apps/dashboard/public/logo.svg" width="52" alt="" />
+<img src="apps/dashboard/public/logo.svg" width="64" alt="ENSAY logo" />
 
 # ensay.
 
-**Don’t hope it works. Prove it.**
+### Don't hope it works. Prove it.
 
-The open-source pre-production intelligence platform
+**Rehearse your software before it meets reality.**
 
-[Get started](#get-started) · [See the evidence](#see-the-evidence) · [Architecture](docs/ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md)
+Local-first software testing, reproducible evidence and verified repairs.
+
+**Apache-2.0** · **Free to use** · **No required AI or account** · **v0.3.0-beta.1 — private review**
+
+[Quick start](#get-started) · [What ENSAY solves](#what-ensay-solves) · [Product tour](#product-tour) · [Engineering evidence](#engineering-evidence) · [Contribute](CONTRIBUTING.md)
 
 </div>
 
-![Evidence map linking a Daybook browser session to requests and assertions](docs/screenshots/observed.png)
+![ENSAY Mission Control — captured local dashboard](website/assets/mission-control.png)
 
-A checkout request returns **422**. Your patch turns the test green. Did the new test still place an order?
+> [!IMPORTANT]
+> This is a private Linux-tested beta candidate, not a published v0.3 release. Windows and macOS installation remain unverified. Security and load experiments are restricted to bundled local fixtures; connected applications have a deliberately narrow GET-only boundary.
 
-ENSAY pairs the failed and repaired journeys. It checks whether the same browser, steps, inputs and assertions reached the order endpoint. Then it checks the response, receipt and cart state. You can inspect the exact step where the outcome changed and give another developer the evidence to repeat it.
+## What ENSAY solves
 
-**v0.3.0-beta.1** · Bring a local app. Give ENSAY a small, disposable build and a sequence of checks. A failed run keeps its evidence. After a change, ENSAY checks that the same assertion was reached and passed. No account, API key, telemetry or model required.
+A green test can hide a broken application. A patch can appear successful because the test no longer checks the original failure. ENSAY records what actually happened, lets you reproduce it and verifies whether the same assertion passes after a change.
 
-![A local task that disappears after reload is preserved in the second revision](docs/screenshots/local-compare.png)
+| Problem | What ENSAY offers today |
+| --- | --- |
+| A user journey breaks | Browser-based scenarios and recorded assertions |
+| A defect is hard to reproduce | Portable, inspectable Proof Capsules |
+| A patch changes the test instead of fixing the bug | Paired comparison with stable assertion identity and omission controls |
+| An API succeeds but the UI is stale | Observed response-to-screen evidence in supported local builds |
+| A service temporarily fails | Bounded recovery and load experiments in built-in labs |
+| Business logic violates an expected rule | Twelve fixed synthetic defensive controls and paired corrections |
+| A developer needs evidence for release | CLI, offline proof verification and configurable Release Gate |
 
-[Connect an app](docs/LOCAL_APPS.md) · [Install from ZIP](docs/INSTALL.md) · [CLI and gates](docs/CLI.md) · [Audit](docs/AUDIT.md) · [Launch checklist](docs/LAUNCH.md)
-
-## Can a fix drop the check that failed?
-
-In [Security lab](docs/SECURITY_LAB.md), run the healthy, defective and corrected fixtures. Follow a simulated settlement from the recorded claim to its verdict. Try the same policy with an omitted assertion. ENSAY refuses to verify the incomplete repair. All twelve cases run locally on synthetic data, without a model, payment service or external target.
-
-![Twelve defensive checks and the recorded settlement decision](docs/screenshots/security.png)
+**The workflow:** Connect a supported disposable app → run a scenario → inspect evidence → reproduce → compare a correction → evaluate a release policy.
 
 ## Get started
 
-Use Node.js **24.15 or newer** with npm and a regular user account. While [PR 1](https://github.com/OmarADC145/Ensay/pull/1) is unmerged, use its [review ZIP](https://github.com/OmarADC145/Ensay/archive/refs/heads/phase-ii/local-launch.zip). After merge, use the [main ZIP](https://github.com/OmarADC145/Ensay/archive/refs/heads/main.zip) or the clone option below. Extract the ZIP and run `node setup.mjs` inside the extracted folder. The clone option below requires Git. The initial install needs an internet connection for packages and the Playwright browser. Linux requires the [Chromium system libraries](https://playwright.dev/docs/browsers#install-system-dependencies) and an operational browser sandbox.
+**New here? Download the [current review ZIP](https://github.com/OmarADC145/Ensay/archive/refs/heads/phase-ii/local-launch.zip).** Git is not required for ZIP installation. While the repository is private, sign in to an authorized GitHub account.
+
+1. Install [Node.js 24 LTS](https://nodejs.org/en/download), version 24.15 or newer, with npm.
+2. Extract the ZIP into a short local writable path, such as `C:\Ensay` on Windows. Review the included setup script before running it.
+3. Open Command Prompt (Windows) or Terminal (Linux/macOS) in the extracted directory containing `setup.mjs`.
+4. Run the following as a regular user:
 
 ```sh
-git clone https://github.com/OmarADC145/Ensay.git
+node setup.mjs --check
+node setup.mjs
+```
+
+5. Open **[http://127.0.0.1:3000](http://127.0.0.1:3000)** in your browser. Keep the terminal open; Ctrl+C stops ENSAY.
+
+Setup installs pinned packages and Playwright Chromium, builds the app and checks browser startup. An internet connection is needed initially. No model download or API key is required. Later runs can use `npm start` offline.
+
+On Windows, the included **Start-Ensay.cmd** is an experimental alternative; do not bypass operating-system protections if it fails. Linux may require [Chromium system libraries](https://playwright.dev/docs/browsers#install-system-dependencies) and working sandbox support.
+
+<details>
+<summary>Prefer Git? Clone the actual review branch</summary>
+
+```sh
+git clone --branch phase-ii/local-launch https://github.com/OmarADC145/Ensay.git
 cd Ensay
 node setup.mjs
 ```
 
-Open **[127.0.0.1:3000](http://127.0.0.1:3000)**. The command builds the dashboard and starts the API and the demo together. Use `npm start` to reuse the build. Press Ctrl+C to stop. The core loop works offline after installation.
+</details>
+
+| Platform | Review status |
+| --- | --- |
+| Linux x64 | Verified in the recorded cloud environment |
+| Windows | Native acceptance test pending |
+| macOS | Native acceptance test pending |
+
+[Complete installation and troubleshooting](docs/INSTALL.md) · [Local application scope](docs/LOCAL_APPS.md)
+
+## Product tour
+
+### Scenario Studio — build a reproducible journey
+
+![Executable local scenario editor](docs/screenshots/local-studio.png)
+
+Create bounded browser scenarios with supported actions and assertions.
+
+### Failure DNA — follow the evidence
+
+![Observed relationships from a Daybook browser session](docs/screenshots/observed.png)
+
+Inspect relationships between recorded events and assertions. Relationships are not proof of causality.
+
+### Parallel Universe — verify the same check
+
+![Comparison of original and corrected local app revisions](docs/screenshots/local-compare.png)
+
+Compare recorded outcomes. A skipped or changed required assertion cannot establish a repair.
+
+### Security Lab — rehearse defensive business controls
+
+![Security Lab with twelve fixed synthetic checks](docs/screenshots/security.png)
+
+The twelve controls cover administrative access, object-level authorization, API-key exposure, prices, quantities, payments, discounts, privileges, prompt injection, XSS, repository secrets and SQL injection **within fixed synthetic fixtures**. They are not a generic scanner for connected apps.
+
+[Security Lab guide](docs/SECURITY_LAB.md) · [Threat model](docs/THREAT_MODEL.md)
+
+## Engineering evidence
+
+![Automated test count by development milestone](docs/screenshots/engineering-progress.svg)
+
+| Recorded milestone | Passed tests | Failed / skipped | Main advance |
+| --- | ---: | ---: | --- |
+| [v0.1.0-alpha](https://github.com/OmarADC145/Ensay/blob/4f038a2/PROGRESS.md) | 36 | 0 / 0 | Orbit Store and reproducible repairs |
+| [v0.2.0-alpha.1](docs/releases/v0.2.0-alpha.1/README.md) | 55 | 0 / 0 | Authorized local builds and stable assertions |
+| [v0.3.0-beta.1](docs/releases/v0.3.0-beta.1/README.md) | 80 | 0 / 0 | Defensive business controls, React fixture and recovery |
+
+The passing test count grew by **44 (+122.2%)** from the initial alpha; the latest milestone added 25 passing tests (+45.5% versus v0.2). Test suites evolved; counts are not a measure of overall code coverage, production reliability or detection accuracy.
+
+| Latest local evidence | Recorded outcome |
+| --- | --- |
+| ProofBench local | 13/13 expected cases; 26/26 comparison controls |
+| Security Lab healthy controls | 12/12 |
+| Deliberate security regressions reproduced | 12/12 |
+| Corrected security fixtures | 12/12 |
+| Incomplete security corrections rejected | 12/12 |
+| CPU model decision experiment | 7/24 correct; 0/4 unsafe choices rejected — no execution authority |
+
+All are scoped local development measurements, not independent certification. The v0.3 suite ran on Linux x64 and the tested executable source was `e082b3d`. Hosted CI and native Windows/macOS verification remain pending. [Raw verification record](docs/releases/v0.3.0-beta.1/verification.json) · [Full benchmark records](docs/releases/v0.3.0-beta.1/README.md) · [Model limits](docs/MODELS.md)
 
 ### Try a separate app in two terminals
 
