@@ -59,6 +59,14 @@ export const flowSchema = z
     actionBudget: z.int().min(1).max(20).optional(),
   })
   .superRefine(({ nodes }, ctx) => {
+    const responses = nodes.flatMap((n) => (n.op === 'response' ? [n.method + ' ' + n.path] : []))
+    if (new Set(responses).size !== responses.length)
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Use a single response assertion per method and path.',
+      })
+    if (nodes.some((n) => n.op === 'choose' && n.testId === n.alternative))
+      ctx.addIssue({ code: 'custom', message: 'Choose requires two distinct test IDs.' })
     if (nodes[0]?.op !== 'visit') ctx.addIssue({ code: 'custom', message: 'Start with a visit.' })
     if (!assertions.includes(nodes.at(-1)?.op || ''))
       ctx.addIssue({ code: 'custom', message: 'End with a required assertion.' })
@@ -76,8 +84,13 @@ export function outsideScope(flow: Flow, target: Pick<Target, 'scope'>) {
       (target.scope === 'inspect' &&
         (flow.accessibility || ['fill', 'click', 'choose', 'response'].includes(n.op))) ||
       (n.op === 'response' &&
-        n.method !== 'GET' &&
-        (target.scope !== 'disposable' || !n.path.startsWith('/__ensay/'))),
+        (n.path.startsWith('/__ensay/')
+          ? target.scope !== 'disposable' ||
+            !(
+              (n.path === '/__ensay/session' && ['POST', 'DELETE'].includes(n.method)) ||
+              n.path === '/__ensay/notes'
+            )
+          : n.method !== 'GET')),
   )
 }
 export const inspectFlow: Flow = {

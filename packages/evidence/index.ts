@@ -1,3 +1,4 @@
+import { localChecksComplete } from '../protocol/compare.ts'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import type { IncomingMessage } from 'node:http'
@@ -10,6 +11,7 @@ import {
   idSchema,
   targetSchema,
   localScenario,
+  outsideScope,
   type Run,
 } from '../protocol/index.ts'
 
@@ -59,6 +61,10 @@ function validTrace(run: Run) {
     if (
       !run.flow ||
       !run.target ||
+      outsideScope(run.flow, run.target) ||
+      (run.environment.runner === '2.1' &&
+        run.status === 'passed' &&
+        (!localChecksComplete(run) || run.findings.length > 0)) ||
       run.fixed ||
       JSON.stringify(run.scenario) !== JSON.stringify(localScenario(run.flow))
     )
@@ -75,11 +81,29 @@ function validTrace(run: Run) {
       )
     )
       return false
-    if (e.decision && (!local || e.kind !== 'check' || !e.node)) return false
+    if (e.decision) {
+      const node = run.flow?.nodes.find((n) => n.id === e.node)
+      if (!local || e.kind !== 'check' || !node) return false
+      if (['skip', 'take'].includes(e.decision) ? node.op !== 'ifVisible' : node.op !== 'choose')
+        return false
+    }
+    if (e.method && e.method !== 'GET' && run.target?.scope !== 'disposable') return false
+    if (
+      e.kind === 'network' &&
+      local &&
+      run.environment?.runner === '2.1' &&
+      e.httpStatus !== undefined &&
+      (!e.resource ||
+        !e.method ||
+        e.outcome !== (e.httpStatus >= 200 && e.httpStatus < 300 ? 'ok' : 'error'))
+    )
+      return false
     if (
       e.sourceEvent !== undefined &&
       (e.kind !== 'check' ||
         !local ||
+        !e.node ||
+        !run.flow?.nodes.some((n) => n.id === e.node && n.op === 'response') ||
         e.sourceEvent >= i ||
         run.events[e.sourceEvent].kind !== 'network' ||
         run.events[e.sourceEvent].endpoint !== e.node)
@@ -396,7 +420,13 @@ export function agentSummary({ manifest, sha256 }: Proof) {
       accessibility,
       seed,
       ...(run.flow
-        ? { patience: run.flow.patience, operations: run.flow.nodes.map((n) => n.op) }
+        ? {
+            patience: run.flow.patience,
+            persona: run.flow.persona,
+            network: run.flow.network,
+            actionBudget: run.flow.actionBudget,
+            operations: run.flow.nodes.map((n) => n.op),
+          }
         : { steps, network }),
     },
     fixed: run.engine === 'journey' ? run.fixed : undefined,
@@ -405,7 +435,24 @@ export function agentSummary({ manifest, sha256 }: Proof) {
     replay: context?.replay,
     findings: run.findings.map(({ severity, engine, event }) => ({ severity, engine, event })),
     events: run.events.map(
-      ({ ms, kind, step, node, assertion, outcome, httpStatus, message, duration }, event) => ({
+      (
+        {
+          ms,
+          kind,
+          step,
+          node,
+          assertion,
+          outcome,
+          httpStatus,
+          message,
+          duration,
+          resource,
+          method,
+          decision,
+          sourceEvent,
+        },
+        event,
+      ) => ({
         event,
         ms,
         kind,
@@ -413,6 +460,10 @@ export function agentSummary({ manifest, sha256 }: Proof) {
         node: node ? position.get(node) : undefined,
         outcome,
         durationMs: duration,
+        resource,
+        method,
+        decision,
+        sourceEvent,
         assertionSha256: assertion ? hash(assertion) : undefined,
         httpStatus,
         orderStatus:

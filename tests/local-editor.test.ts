@@ -75,3 +75,32 @@ test('local scenario imports cannot introduce authority, invalid bytes or large 
     /16 KiB/,
   )
 })
+
+test('reject ambiguous responses, duplicate choices and unsupported mock routes', async () => {
+  const { flowSchema, outsideScope } = await import('../packages/protocol/local.ts')
+  const start = defaultFlow.nodes[0]
+  const response = {
+    op: 'response',
+    id: 'loaded',
+    method: 'GET',
+    status: 200,
+    path: '/api/profile',
+  }
+  const flow = (...nodes: unknown[]) => ({ ...defaultFlow, nodes: [start, ...nodes] })
+  assert(!flowSchema.safeParse(flow(response, { ...response, id: 'again' })).success)
+  assert(
+    !flowSchema.safeParse(
+      flow({ op: 'choose', id: 'choice', testId: 'ok', alternative: 'ok' }, response),
+    ).success,
+  )
+  for (const path of ['/api/profile', '/__ensay/other']) {
+    assert(
+      outsideScope(flowSchema.parse(flow({ ...response, path, method: 'POST' })), {
+        scope: 'disposable',
+      }),
+    )
+  }
+  const simulated = flowSchema.parse(flow({ ...response, path: '/__ensay/notes' }))
+  assert(outsideScope(simulated, { scope: 'interact' }))
+  assert(!outsideScope(simulated, { scope: 'disposable' }))
+})

@@ -152,10 +152,13 @@ function localTrace(run: Run, failed: boolean) {
     event.kind === 'check' || event.kind === 'action' ? [{ event, i }] : [],
   )
   const path: string[] = []
+  let remaining = run.flow.actionBudget ?? 20
   let pc = 0,
     row = 0
   while (pc < nodes.length) {
     const node = nodes[pc]
+    remaining -= node.op === 'click' ? node.repeat : 1
+    if (remaining < 0) return
     const action = trace[row++]
     const check = trace[row++]
     const id = 'local.v2.' + node.id
@@ -182,6 +185,7 @@ function localTrace(run: Run, failed: boolean) {
         if (
           e?.kind !== 'network' ||
           e.endpoint !== node.id ||
+          e.outcome !== 'ok' ||
           e.method !== node.method ||
           e.httpStatus !== node.status
         )
@@ -191,7 +195,17 @@ function localTrace(run: Run, failed: boolean) {
         (node.op === 'visit' || node.op === 'reload') &&
         !run.events
           .slice(action.i + 1, check.i)
-          .some((e) => e.node === node.id && e.resource === 'document' && e.outcome === 'ok')
+          .some(
+            (e) =>
+              e.node === node.id &&
+              e.kind === 'network' &&
+              e.method === 'GET' &&
+              e.resource === 'document' &&
+              e.outcome === 'ok' &&
+              e.httpStatus !== undefined &&
+              e.httpStatus >= 200 &&
+              e.httpStatus < 300,
+          )
       )
         return
     }

@@ -32,3 +32,7 @@ The CLI supports offline scenario and policy validation, scoped connections and 
 ## Phase III · low-resource and recovery checkpoint
 
 The first browser exercise could lose the Stop command while the form changed state. The dashboard now addresses a unique recovery job, waits for cancellation and keeps the ordinary run stop separate. tests/lab-e2e.test.ts passed with a real Daybook session, policy download, desktop and mobile axe checks, navigation during a run, acknowledged cancellation, immediate restart and verified fixture recovery. The local dashboard and runner passed lint and types. Next harden assertion records and complete final integration and packaging.
+
+## Phase III · trace consistency
+
+29 policy, editor and proof tests passed with zero skipped after rejecting false successful traces, inconsistent response links, unsupported capabilities and ambiguous response definitions. Type checking passed. Preserve legacy capsule reads. Next build the distribution and run the integrated gate once on the release code.

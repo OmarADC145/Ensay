@@ -505,3 +505,35 @@ test('inspection reads raw bounded capsules in memory and rejects archives, malf
   assert.equal((await post(data, { 'Content-Encoding': 'gzip' })).status, 400)
   assert.equal((await post(data)).status, 200)
 })
+
+test('runner 2.1 rejects false passes and inconsistent network and branch provenance', () => {
+  const candidate = structuredClone(local)
+  candidate.environment!.runner = '2.1'
+  const invalid = (event: Partial<Run['events'][number]>) => {
+    const copy = structuredClone(candidate)
+    Object.assign(copy.events[2], event)
+    assert.throws(() => makeProof(copy, noImages))
+  }
+  invalid({ decision: 'alternative' })
+  invalid({ sourceEvent: 0 })
+  invalid({
+    kind: 'network',
+    node: 'open',
+    assertion: undefined,
+    method: 'POST',
+    resource: 'fetch',
+    httpStatus: 200,
+    outcome: 'ok',
+  })
+  invalid({
+    kind: 'network',
+    assertion: undefined,
+    method: 'GET',
+    resource: 'document',
+    httpStatus: 404,
+    outcome: 'ok',
+  })
+  candidate.status = 'passed'
+  candidate.findings = []
+  assert.throws(() => makeProof(candidate, noImages))
+})
