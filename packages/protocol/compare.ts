@@ -1,3 +1,4 @@
+import { securityTrace } from './security.ts'
 import { labels, flowSchema, type Flow, type Run, type RunEvent } from './index.ts'
 
 // Only compare validated values. Parsing also normalizes property order, so two
@@ -21,7 +22,8 @@ export function compareConditions(a: Run, b: Run): string[] {
   if (x.network !== y.network) mismatches.push('network')
   if (x.seed !== y.seed) mismatches.push('seed')
   if (x.accessibility !== y.accessibility) mismatches.push('accessibility settings')
-  if (a.browser !== b.browser || (a.engine !== 'load' && !a.browser)) mismatches.push('browser')
+  if (a.browser !== b.browser || (a.engine !== 'load' && a.engine !== 'security' && !a.browser))
+    mismatches.push('browser')
   for (const key of ['platform', 'arch', 'node', 'runner', 'lowResource', 'commit'] as const) {
     if (a.environment?.[key] !== b.environment?.[key]) mismatches.push(key)
   }
@@ -251,6 +253,14 @@ export function localChecksComplete(run: Run) {
 }
 
 export function verifyRepair(a: Run, b: Run): boolean {
+  if (a.engine === 'security')
+    return (
+      canPair(a, b) &&
+      a.securityRevision === 'defective' &&
+      b.securityRevision === 'corrected' &&
+      securityTrace(a) &&
+      securityTrace(b)
+    )
   if (a.engine !== 'local') return checkoutVerified(a, b)
   if (!canPair(a, b) || a.target?.revision === b.target?.revision) return false
   const before = localTrace(a, true)

@@ -102,6 +102,12 @@ export function answerFor(run: Run, intent: Intent, previous?: Run): Explanation
     return result(timing(run), probes.slice(0, 4))
   }
   if (intent === 'replay') {
+    if (run.securityRevision)
+      return result(
+        'Repeat the ' +
+          run.securityRevision +
+          ' controls in Security lab. Compare security.v1 checks on the corrected fixture. No connected app is tested.',
+      )
     if (run.engine === 'local' && run.flow) {
       return result(
         `Start the same authorized application revision and verify the ownership marker. Repeat the ${run.flow.profile} flow of ${run.flow.nodes.length} nodes with seed ${run.flow.seed}. Compare the recorded assertions. A revision label alone cannot restore app state.`,

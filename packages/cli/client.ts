@@ -1,3 +1,4 @@
+import { securityTrace } from '../protocol/security.ts'
 import { setTimeout as pause } from 'node:timers/promises'
 import { z } from 'zod'
 import {
@@ -132,6 +133,8 @@ export class LabClient {
 export function gate(run: Run, budget?: number, required: readonly string[] = []) {
   const p95 = sampleP95(run)
   const violations = []
+  if (run.engine === 'security' && !securityTrace(run))
+    violations.push('Incomplete business logic trace')
   if (run.status !== 'passed') violations.push('Run did not pass')
   if (run.engine === 'local' && !localChecksComplete(run))
     violations.push('Incomplete local assertion path')

@@ -1,3 +1,4 @@
+import { revisions, securityScenario } from '../protocol/security.ts'
 import { constants } from 'node:fs'
 import { open, writeFile } from 'node:fs/promises'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
@@ -20,6 +21,7 @@ import { gate, LabClient } from './client.ts'
 const usage = `ENSAY • local lab CLI
 npm run cli -- <command>
 
+  security REVISION --project ID     Run healthy, defective or corrected disposable controls
   projects                           List local project IDs
   create NAME                        Create a local demo project
   challenge ID                       Generate a private ownership marker
@@ -83,6 +85,7 @@ const describe = (r: Run) => ({
   projectId: r.projectId,
   scenario: r.scenario.name,
   engine: r.engine,
+  securityRevision: r.securityRevision,
   started: r.started,
   fixed: r.engine === 'local' ? undefined : r.fixed,
   revision: r.target?.revision,
@@ -264,6 +267,10 @@ async function main() {
     case 'revert':
       expect(0, 'project')
       break
+    case 'security':
+      expect(1, 'project', 'gate', ...gateOptions)
+      if (!flags.project) throw new Error('Select a demo project explicitly with --project ID')
+      break
     case 'run':
       expect(0, 'project', 'load', 'scenario', 'gate', ...gateOptions)
       break
@@ -297,7 +304,17 @@ async function main() {
   }
 
   let input: RunInput
-  if (project.target) {
+  if (command === 'security' || expected?.engine === 'security') {
+    if (project.target) throw new Error('Security controls require a demo project')
+    const securityRevision = expected?.securityRevision ?? z.enum(revisions).parse(args[0])
+    input = {
+      projectId: project.id,
+      engine: 'security',
+      securityRevision,
+      scenario: securityScenario,
+      replay: command === 'replay' ? expected?.id : undefined,
+    }
+  } else if (project.target) {
     if (!selected || flags.load || (expected && expected.engine !== 'local'))
       throw new Error(
         'Select a connected local project explicitly with --project ID. Load tests are demo only.',

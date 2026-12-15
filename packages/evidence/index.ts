@@ -1,3 +1,4 @@
+import { securityTrace, revisions, rules } from '../protocol/security.ts'
 import { localChecksComplete } from '../protocol/compare.ts'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
@@ -46,6 +47,8 @@ const environment = environmentSchema.extend({
 })
 
 function validTrace(run: Run) {
+  if (run.engine === 'security') return securityTrace(run)
+  if (run.securityRevision) return false
   if (run.findings.some((f) => f.event >= run.events.length)) return false
   if (!run.environment) {
     // The legacy format never had target authority or structured assertions.
@@ -145,7 +148,8 @@ const metadata = z.strictObject({
       version: z.literal(1),
       id: z.uuidv4(),
       projectId: z.uuidv4(),
-      engine: z.enum(['journey', 'load', 'local']),
+      engine: z.enum(['journey', 'load', 'local', 'security']),
+      securityRevision: z.enum(revisions).optional(),
       environment: environment.optional(),
       target: targetSchema.optional(),
       flow: flowSchema.optional(),
@@ -214,7 +218,15 @@ const metadata = z.strictObject({
       environmentSha256: checksum,
       scenarioSha256: checksum,
       exporterTools: dependencies,
-      replay: z.enum(['approved-local', 'orbit-original', 'orbit-patched', 'stock']),
+      replay: z.enum([
+        'approved-local',
+        'orbit-original',
+        'orbit-patched',
+        'stock',
+        'security-healthy',
+        'security-defective',
+        'security-corrected',
+      ]),
     })
     .optional(),
 })
@@ -242,8 +254,9 @@ function fingerprints(run: Run) {
   return {
     environmentSha256: hash(JSON.stringify([run.environment, run.browser])),
     scenarioSha256: hash(JSON.stringify([run.engine, run.flow ?? run.scenario])),
-    replay:
-      run.engine === 'local'
+    replay: run.securityRevision
+      ? (`security-${run.securityRevision}` as const)
+      : run.engine === 'local'
         ? ('approved-local' as const)
         : run.engine === 'load'
           ? ('stock' as const)
@@ -415,20 +428,22 @@ export function agentSummary({ manifest, sha256 }: Proof) {
     engine: run.engine,
     status: run.status,
     durationMs: run.duration,
-    scenario: {
-      profile,
-      accessibility,
-      seed,
-      ...(run.flow
-        ? {
-            patience: run.flow.patience,
-            persona: run.flow.persona,
-            network: run.flow.network,
-            actionBudget: run.flow.actionBudget,
-            operations: run.flow.nodes.map((n) => n.op),
-          }
-        : { steps, network }),
-    },
+    scenario: run.securityRevision
+      ? { securityRevision: run.securityRevision, checks: rules.map((r) => r.id) }
+      : {
+          profile,
+          accessibility,
+          seed,
+          ...(run.flow
+            ? {
+                patience: run.flow.patience,
+                persona: run.flow.persona,
+                network: run.flow.network,
+                actionBudget: run.flow.actionBudget,
+                operations: run.flow.nodes.map((n) => n.op),
+              }
+            : { steps, network }),
+        },
     fixed: run.engine === 'journey' ? run.fixed : undefined,
     environmentSha256: context?.environmentSha256,
     scenarioSha256: context?.scenarioSha256,

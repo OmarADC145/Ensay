@@ -1,3 +1,4 @@
+import { securityScenario } from '../../packages/protocol/security.ts'
 import { randomUUID } from 'node:crypto'
 import { execute } from '../../packages/runner/index.ts'
 import { redact } from '../../packages/evidence/index.ts'
@@ -128,6 +129,19 @@ export function scheduler(store: Store, lab: string, notify: (runId?: string) =>
       if (input.replay !== undefined && !source)
         throw new RequestError(404, 'Replay source not found in this project.')
       const engine = source?.engine ?? input.engine
+      const securityRevision = source ? source.securityRevision : input.securityRevision
+      if (
+        (engine === 'security') !== !!securityRevision ||
+        (input.securityRevision && input.securityRevision !== securityRevision) ||
+        (engine === 'security' &&
+          (input.flow ||
+            input.expectedTarget ||
+            JSON.stringify(input.scenario) !== JSON.stringify(securityScenario)))
+      )
+        throw new RequestError(
+          400,
+          'Select a built-in security revision without a target or custom flow.',
+        )
       const flow = source ? source.flow : input.flow
       const target = project.target
       if (
@@ -164,7 +178,10 @@ export function scheduler(store: Store, lab: string, notify: (runId?: string) =>
         id: randomUUID(),
         projectId: project.id,
         scenario: flow ? localScenario(flow) : (source?.scenario ?? input.scenario),
-        fixed: source?.fixed ?? project.fixed,
+        ...(securityRevision ? { securityRevision } : {}),
+        fixed: securityRevision
+          ? securityRevision === 'corrected'
+          : (source?.fixed ?? project.fixed),
         engine,
         status: 'running',
         started: Date.now(),

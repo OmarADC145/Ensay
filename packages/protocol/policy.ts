@@ -1,3 +1,4 @@
+import { rules, securityTrace } from './security.ts'
 import { z } from 'zod'
 import { flowSchema, scenarioSchema, type Run } from './index.ts'
 import { compareConditions, localChecksComplete, sameFlow, verifyRepair } from './compare.ts'
@@ -12,7 +13,7 @@ const visualCheck = z.strictObject({
 export const policySchema = z
   .strictObject({
     version: z.literal(1),
-    engine: z.enum(['journey', 'local', 'load']),
+    engine: z.enum(['journey', 'local', 'load', 'security']),
     scenario: z.discriminatedUnion('version', [scenarioSchema, flowSchema]).optional(),
     assertions: z
       .array(assertion)
@@ -39,7 +40,12 @@ export const policySchema = z
       ctx.addIssue({ code: 'custom', path: [key], message: 'Unsupported for selected engine' })
     if (policy.scenario && policy.scenario.version !== (policy.engine === 'local' ? 2 : 1))
       unsupported('scenario')
-    if (policy.requireSecurity && policy.engine !== 'journey') unsupported('requireSecurity')
+    if (policy.engine === 'security') {
+      for (const key of ['minSamples', 'maxP95Ms', 'visual', 'requireAccessibility'] as const)
+        if (policy[key]) unsupported(key)
+    }
+    if (policy.requireSecurity && policy.engine !== 'security' && policy.engine !== 'journey')
+      unsupported('requireSecurity')
     if (policy.engine === 'load') {
       for (const key of [
         'scenario',
@@ -105,6 +111,7 @@ function journeyComplete(run: Run) {
 }
 
 function complete(run: Run) {
+  if (run.engine === 'security') return run.status === 'passed' && securityTrace(run)
   if (!run.environment) return false
   if (run.engine === 'local') return localChecksComplete(run)
   if (run.engine === 'journey') return journeyComplete(run)
@@ -200,7 +207,8 @@ export function evaluatePolicy(run: Run, input: Policy, baseline?: Run) {
     )
   }
   if (policy.requireSecurity) {
-    required.add('orbit.v1.policy')
+    if (run.engine === 'security') for (const rule of rules) required.add(rule.id)
+    else required.add('orbit.v1.policy')
     noFindings(
       'securityFindings',
       run.findings.filter((f) => f.engine === 'Security'),
@@ -219,19 +227,25 @@ export function evaluatePolicy(run: Run, input: Policy, baseline?: Run) {
     )
   }
 
-  const min = policy.minSamples ?? 1
-  const count = run.samples.length
-  const failures = run.samples.filter((s) => !s.ok).length
-  record('minSamples', count >= min ? 'allowed' : 'inconclusive', min, count)
-  record('failedSamples', failures ? 'blocked' : count ? 'allowed' : 'inconclusive', 0, failures)
-  if (policy.maxP95Ms !== undefined) {
-    const p95 = sampleP95(run)
-    record(
-      'maxP95Ms',
-      p95 === null || count < min ? 'inconclusive' : p95 > policy.maxP95Ms ? 'blocked' : 'allowed',
-      policy.maxP95Ms,
-      p95,
-    )
+  if (run.engine !== 'security') {
+    const min = policy.minSamples ?? 1
+    const count = run.samples.length
+    const failures = run.samples.filter((s) => !s.ok).length
+    record('minSamples', count >= min ? 'allowed' : 'inconclusive', min, count)
+    record('failedSamples', failures ? 'blocked' : count ? 'allowed' : 'inconclusive', 0, failures)
+    if (policy.maxP95Ms !== undefined) {
+      const p95 = sampleP95(run)
+      record(
+        'maxP95Ms',
+        p95 === null || count < min
+          ? 'inconclusive'
+          : p95 > policy.maxP95Ms
+            ? 'blocked'
+            : 'allowed',
+        policy.maxP95Ms,
+        p95,
+      )
+    }
   }
   if (policy.maxDurationMs !== undefined)
     record(

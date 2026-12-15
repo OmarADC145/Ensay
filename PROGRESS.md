@@ -38,3 +38,7 @@ The 0.3.0-beta.1 code was extracted from Git into an isolated directory. node se
 ## Phase III · private distribution follow-up
 
 The separate offline website check passed with both pages at three widths, seven image panels, internal anchors and keyboard navigation. Lint and TypeScript passed after adding this check to the public-only workflow. The review README links to the development source. The static deployment links to main, which requires merge before publishing. The source archive does not include dependency caches, weights or browser binaries.
+
+## Security lab · engine checkpoint
+
+The security engine accepts fixed demo fixtures only. A separate in-memory experiment compared 12 expected healthy checks, 12 deliberate failures, their reproduction and a corrected run. Every omission control rejected verification. The policy, proof and security suites passed 27/27, with lint and type checking clean. The CLI accepts security healthy, defective or corrected with an explicit demo project. Only the static test markers and memory snapshots are inspected in the lab. Complete dashboard integration and the ENSAY-specific delta review before shipping.

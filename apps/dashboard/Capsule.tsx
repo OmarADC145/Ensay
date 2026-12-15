@@ -21,13 +21,15 @@ function Inspection({ report }: { report: Handoff }) {
     (e) => filter === 'all' || filter === e.kind || filter === e.outcome,
   )
   const source =
-    report.engine === 'local'
-      ? 'Local app'
-      : report.engine === 'load'
-        ? 'Stock probes'
-        : report.fixed
-          ? 'Orbit Store · Patched'
-          : 'Orbit Store · Original'
+    report.engine === 'security'
+      ? 'Security lab · ' + report.scenario.securityRevision
+      : report.engine === 'local'
+        ? 'Local app'
+        : report.engine === 'load'
+          ? 'Stock probes'
+          : report.fixed
+            ? 'Orbit Store · Patched'
+            : 'Orbit Store · Original'
   return (
     <div className="capsule-result">
       <div className="row wrap between">
@@ -51,15 +53,17 @@ function Inspection({ report }: { report: Handoff }) {
           <dt>Application</dt>
           <dd>{source}</dd>
         </div>
-        {report.engine !== 'load' && (
+        {report.engine !== 'load' && 'profile' in report.scenario && (
           <div>
             <dt>Profile</dt>
             <dd>{report.scenario.profile}</dd>
           </div>
         )}
         <div>
-          <dt>Seed</dt>
-          <dd>{report.scenario.seed}</dd>
+          <dt>{'seed' in report.scenario ? 'Seed' : 'Controls'}</dt>
+          <dd>
+            {'seed' in report.scenario ? report.scenario.seed : report.scenario.checks.length}
+          </dd>
         </div>
         <div>
           <dt>Duration</dt>
@@ -94,6 +98,9 @@ function Inspection({ report }: { report: Handoff }) {
       <ol className="capsule-events" aria-label="Recorded event list" tabIndex={0}>
         {events.map((e) => {
           const action =
+            (report.engine === 'security'
+              ? report.scenario.checks?.[Math.floor(e.event / 2)]
+              : undefined) ??
             e.step ??
             (e.node !== undefined && 'operations' in report.scenario
               ? report.scenario.operations[e.node]
@@ -127,11 +134,13 @@ function Inspection({ report }: { report: Handoff }) {
       <details>
         <summary>Fingerprints &amp; reproduction</summary>
         <p>
-          {report.engine === 'local'
-            ? 'Review the full flow in the original file. Approve the same application and revision locally, then save the matching flow before reproduction.'
-            : report.engine === 'load'
-              ? 'This experiment uses the built-in stock handler. Open a demo project to reproduce it.'
-              : 'Choose the same Orbit Store revision in Demo lab before reproduction.'}{' '}
+          {report.engine === 'security'
+            ? 'Choose the recorded revision under Security lab in a demo project.'
+            : report.engine === 'local'
+              ? 'Review the full flow in the original file. Approve the same application and revision locally, then save the matching flow before reproduction.'
+              : report.engine === 'load'
+                ? 'This experiment uses the built-in stock handler. Open a demo project to reproduce it.'
+                : 'Choose the same Orbit Store revision in Demo lab before reproduction.'}{' '}
           Use the CLI reproduce command with the original capsule and an explicit project ID.
         </p>
         <dl>

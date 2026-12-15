@@ -38,3 +38,4 @@ jobs:
       - run: npm run bench:local
       - run: npm run bench:daybook
       - run: npm run bench:recovery
+      - run: npm run bench:security

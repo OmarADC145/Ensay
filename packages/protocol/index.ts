@@ -1,3 +1,4 @@
+import { revisions, type SecurityRevision } from './security.ts'
 import { z } from 'zod'
 import { targetSchema, flowSchema, type Flow, type Target, type Environment } from './local.ts'
 export * from './local.ts'
@@ -104,7 +105,8 @@ export interface Run {
   findings: Finding[]
   samples: Sample[]
   browser: string
-  engine: 'journey' | 'load' | 'local'
+  engine: 'journey' | 'load' | 'local' | 'security'
+  securityRevision?: SecurityRevision
 }
 export interface State {
   projects: Project[]
@@ -122,7 +124,8 @@ export interface State {
 export const runInput = z.strictObject({
   projectId: z.string(),
   scenario: scenarioSchema,
-  engine: z.enum(['journey', 'load', 'local']),
+  engine: z.enum(['journey', 'load', 'local', 'security']),
+  securityRevision: z.enum(revisions).optional(),
   flow: flowSchema.optional(),
   expectedTarget: targetSchema.optional(),
   replay: z.string().optional(),
