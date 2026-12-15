@@ -47,6 +47,7 @@ interface Props {
   expertDefault: boolean
 }
 function Graph({
+  initial,
   run,
   previous,
   inspect,
@@ -54,8 +55,14 @@ function Graph({
   run: Run
   previous?: Run
   inspect: (index: number) => void
+  initial?: number
 }) {
-  const [index, set] = useState(0)
+  const [index, set] = useState(
+    Math.max(
+      0,
+      run.findings.findIndex((f) => f.event === initial),
+    ),
+  )
   const [selected, focus] = useState<number>()
   const f = run.findings[index]
   if (!f) return <Empty>No finding to correlate for this run.</Empty>
@@ -65,6 +72,7 @@ function Graph({
     .filter(
       (e) =>
         e.i === f.event ||
+        e.i === event.sourceEvent ||
         (e.i <= f.event &&
           ((e.node && e.node === event.node) || (e.step && e.step === event.step)) &&
           e.ms >= event.ms - 5000),
@@ -263,7 +271,7 @@ export default function Inspect({
     if (el && list.current) list.current.scrollTop = el.offsetTop - list.current.clientHeight / 2
   }, [current, filter])
   const order = run.findings.find((f) => f.id === 'checkout-contract')
-  if (dna) return <Graph run={run} previous={previous} inspect={inspect} />
+  if (dna) return <Graph initial={initial} run={run} previous={previous} inspect={inspect} />
   return (
     <div className="stack">
       <div className="row between wrap">
@@ -278,7 +286,9 @@ export default function Inspect({
               ? run.target.revision + ' · ' + run.scenario.profile
               : run.engine === 'journey'
                 ? (run.fixed ? 'Patched' : 'Original') + ' · ' + run.scenario.profile
-                : 'Local stock'}{' '}
+                : run.securityRevision
+                  ? 'Security · ' + run.securityRevision
+                  : 'Local stock'}{' '}
             · {seconds(run.duration)}
           </p>
         </div>
@@ -315,22 +325,24 @@ export default function Inspect({
           )}
         </div>
       </div>
-      {run.findings.map((f, i) => (
-        <div key={i} className="notice found">
-          <div>
-            <button className="plain danger" onClick={() => jump(f.event)}>
-              {f.title}
+      {(run.securityRevision ? run.findings.filter((f) => f.event === current) : run.findings).map(
+        (f, i) => (
+          <div key={i} className="notice found">
+            <div>
+              <button className="plain danger" onClick={() => jump(f.event)}>
+                {f.title}
+              </button>
+              <p>
+                {f.detail} {f.advice}
+              </p>
+            </div>
+            <button className="btn end" onClick={graph}>
+              <Dna />
+              Failure DNA
             </button>
-            <p>
-              {f.detail} {f.advice}
-            </p>
           </div>
-          <button className="btn end" onClick={graph}>
-            <Dna />
-            Failure DNA
-          </button>
-        </div>
-      ))}
+        ),
+      )}
       {run.status === 'inconclusive' && (
         <div className="notice danger">
           {events.findLast((x) => x.outcome === 'error')?.message ?? 'Unable to complete the test'}
@@ -383,6 +395,12 @@ export default function Inspect({
                           </button>
                         )
                       })}
+                    </div>
+                  ) : run.securityRevision ? (
+                    <div>
+                      <h3>Security lab · {run.securityRevision}</h3>
+                      <p>{e?.message}</p>
+                      <code>{e?.assertion}</code>
                     </div>
                   ) : run.engine === 'load' ? (
                     'HTTP probes · No browser frames'
@@ -510,7 +528,9 @@ export default function Inspect({
                   {
                     event: e,
                     browser: run.browser,
-                    scenario: run.flow ?? run.scenario,
+                    scenario: run.securityRevision
+                      ? { revision: run.securityRevision }
+                      : (run.flow ?? run.scenario),
                     target: run.target,
                     environment: run.environment,
                     engine: run.engine,
@@ -526,31 +546,33 @@ export default function Inspect({
       ) : (
         <Empty>Starting local session…</Empty>
       )}
-      <div className="overview">
-        <Latency run={run} seek={(i) => jump(i, true)} />
-        <section className="box pad">
-          <h3 className="row">
-            <Activity />
-            {run.target ? 'Local app responses' : 'Stock endpoint'}
-          </h3>
-          <p>
-            {run.target
-              ? 'Round trips for same-origin resources, including page assets. Browser caching is disabled.'
-              : 'Measured round trips from the local runner, including the simulated service delay.'}
-          </p>
-          <div className="row between">
-            {[50, 95, 99].map((n) => (
-              <div key={n}>
-                <code>p{n}</code>
-                <h2>{sampleQuantile(run, n / 100) ?? '—'} ms</h2>
-              </div>
-            ))}
-          </div>
-          <p>
-            {run.samples.length} requests · {run.samples.filter((s) => !s.ok).length} errors
-          </p>
-        </section>
-      </div>
+      {!run.securityRevision && (
+        <div className="overview">
+          <Latency run={run} seek={(i) => jump(i, true)} />
+          <section className="box pad">
+            <h3 className="row">
+              <Activity />
+              {run.target ? 'Local app responses' : 'Stock endpoint'}
+            </h3>
+            <p>
+              {run.target
+                ? 'Round trips for same-origin resources, including page assets. Browser caching is disabled.'
+                : 'Measured round trips from the local runner, including the simulated service delay.'}
+            </p>
+            <div className="row between">
+              {[50, 95, 99].map((n) => (
+                <div key={n}>
+                  <code>p{n}</code>
+                  <h2>{sampleQuantile(run, n / 100) ?? '—'} ms</h2>
+                </div>
+              ))}
+            </div>
+            <p>
+              {run.samples.length} requests · {run.samples.filter((s) => !s.ok).length} errors
+            </p>
+          </section>
+        </div>
+      )}
       <Intelligence run={run} previous={previous} jump={(i) => jump(i, true)} />
     </div>
   )

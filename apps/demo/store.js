@@ -59,7 +59,12 @@ async function place(event) {
       body: JSON.stringify(order),
     })
     const body = await response.json()
-    if (response.status === 201 && body.receipt === 'ORBIT-001') {
+    if (
+      response.status === 201 &&
+      body.receipt === 'ORBIT-001' &&
+      body.currency === 'USD' &&
+      body.totalCents === 24900 * count
+    ) {
       count = 0
       show('confirm')
       return

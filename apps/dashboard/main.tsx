@@ -1,3 +1,4 @@
+import { securityScenario } from '../../packages/protocol/security.ts'
 import { createRoot } from 'react-dom/client'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import {
@@ -73,6 +74,7 @@ import {
 import Terrain from './Terrain.tsx'
 import { Stats, Latency, Stream } from './Charts.tsx'
 import Inspect from './Inspect.tsx'
+const Security = lazy(() => import('./Security.tsx'))
 const Recovery = lazy(() => import('./Recovery.tsx'))
 const EvidenceMap = lazy(() => import('./EvidenceMap.tsx'))
 const ModelHub = lazy(() => import('./ModelHub.tsx'))
@@ -91,6 +93,7 @@ const views = {
   'Compare runs': GitCompareArrows,
   'Proof Capsules': Boxes,
   'Evidence map': Workflow,
+  'Security lab': ShieldCheck,
   'Resilience lab': FlaskConical,
   'Model Hub': Cpu,
 }
@@ -571,7 +574,9 @@ function App() {
                     ))}
                   </select>
                 )}
-                {!['Time Machine', 'Model Hub', 'Resilience lab'].includes(page) && (
+                {!['Time Machine', 'Model Hub', 'Resilience lab', 'Security lab'].includes(
+                  page,
+                ) && (
                   <button
                     className="btn primary"
                     onClick={startDialog}
@@ -586,7 +591,37 @@ function App() {
           )}
           <Suspense fallback={<Empty>Loading tools…</Empty>}>
             {page === 'Proof Capsules' && <Capsule />}
-            {page === 'Resilience lab' ? (
+            {page === 'Security lab' ? (
+              project.target ? (
+                <Empty>
+                  <h2>Choose a demo project</h2>
+                  <p>
+                    These checks use a disposable fixture. Connected applications cannot be
+                    targeted.
+                  </p>
+                  <button className="btn" onClick={() => modal('project')}>
+                    Create project
+                  </button>
+                </Empty>
+              ) : (
+                <Security
+                  runs={runs}
+                  busy={busy || !!active || !online}
+                  start={(securityRevision) =>
+                    void act(async () => {
+                      await api('runs', 'POST', {
+                        projectId: project.id,
+                        engine: 'security',
+                        scenario: securityScenario,
+                        securityRevision,
+                      })
+                    })
+                  }
+                  inspect={inspect}
+                  open={go}
+                />
+              )
+            ) : page === 'Resilience lab' ? (
               <Recovery busy={!!active || !online} />
             ) : page === 'Evidence map' ? (
               run ? (
@@ -612,7 +647,13 @@ function App() {
                           <StatusPill status={latest.status} />
                         </div>
                         <div className="row meta">
-                          {latest.engine !== 'load' ? (
+                          {latest.securityRevision ? (
+                            <>
+                              <ShieldCheck />
+                              {latest.securityRevision}
+                              <i />
+                            </>
+                          ) : latest.engine !== 'load' ? (
                             <>
                               <Monitor />
                               {latest.scenario.profile}

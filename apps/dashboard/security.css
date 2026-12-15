@@ -1,0 +1,109 @@
+.sec-lab p {
+  color: var(--muted);
+  margin: 9px 0 16px;
+}
+.sec-lab p:last-child {
+  margin-bottom: 0;
+}
+.sec-lab h2 {
+  margin-top: 8px;
+}
+.sec-lab strong,
+.sec-ok {
+  color: var(--accent);
+}
+.sec-error {
+  color: var(--red);
+}
+.sec-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.48fr) minmax(295px, 1fr);
+  gap: var(--gap);
+  align-items: start;
+}
+.sec-line {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) repeat(3, minmax(80px, 17%));
+  align-items: center;
+  width: 100%;
+  gap: 4px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+  min-height: 47px;
+  padding: 9px 12px;
+  text-align: center;
+  font: inherit;
+}
+.sec-line span:first-child {
+  text-align: left;
+}
+.sec-head,
+.sec-line > span:not(:first-child),
+.sec-observation small {
+  font: 12px var(--mono);
+}
+.sec-head {
+  color: var(--muted);
+  border: 0;
+}
+.sec-line[aria-pressed='true'] {
+  background: var(--elev);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.sec-line:hover:not(.sec-head),
+.sec-observation:hover {
+  background: var(--hover);
+}
+.sec-observation {
+  display: block;
+  width: 100%;
+  padding: 10px 0;
+  text-align: left;
+  border: 0;
+  border-top: 1px solid var(--line);
+  color: inherit;
+  background: none;
+  font: inherit;
+}
+.sec-observation small {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+}
+.sec-observation + .kicker {
+  margin-top: 18px;
+}
+.sec-matrix {
+  overflow: hidden;
+}
+.sec-matrix button:focus-visible {
+  outline-offset: -3px;
+}
+.sec-sr {
+  position: absolute;
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+}
+@media (max-width: 1110px) {
+  .sec-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .sec-line {
+    grid-template-columns: minmax(0, 1fr) repeat(3, 19%);
+    font-size: 12px;
+    padding: 9px 6px;
+    line-height: 1.25;
+    gap: 2px;
+    overflow-wrap: anywhere;
+  }
+  .sec-head,
+  .sec-line > span:not(:first-child) {
+    font-size: 10px;
+  }
+}

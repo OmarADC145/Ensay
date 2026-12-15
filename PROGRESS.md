@@ -42,3 +42,7 @@ The separate offline website check passed with both pages at three widths, seven
 ## Security lab · engine checkpoint
 
 The security engine accepts fixed demo fixtures only. A separate in-memory experiment compared 12 expected healthy checks, 12 deliberate failures, their reproduction and a corrected run. Every omission control rejected verification. The policy, proof and security suites passed 27/27, with lint and type checking clean. The CLI accepts security healthy, defective or corrected with an explicit demo project. Only the static test markers and memory snapshots are inspected in the lab. Complete dashboard integration and the ENSAY-specific delta review before shipping.
+
+## Security lab · dashboard and self-review
+
+The integrated UI goes from three measured runs through a payment finding to Time Machine, Failure DNA, comparison, proof download and a paired release gate. Chromium and axe exercised the table and detail view at desktop and mobile widths. Orbit now rejects extra order fields, calculates integer USD cents on the server and verifies the returned total in the client. Nine targeted tests passed including literal SQL checks, dashboard source review, key redaction, order boundaries and browser journeys. No real payment, key, customer account or external target was used.

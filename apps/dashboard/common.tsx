@@ -7,21 +7,29 @@ import {
   CircleHelp,
   CircleStop,
   Activity,
+  ShieldCheck,
   Monitor,
   Keyboard,
   Smartphone,
 } from 'lucide-react'
 import type { Run, Status } from '../../packages/protocol/index.ts'
 export const short = (id: string) => '#' + id.slice(0, 7)
-export const nameOf = (r: Run) => (r.engine === 'load' ? 'Stock load test' : r.scenario.name)
+export const nameOf = (r: Run) =>
+  r.securityRevision
+    ? 'Security · ' + r.securityRevision
+    : r.engine === 'load'
+      ? 'Stock load test'
+      : r.scenario.name
 export const device = (r: Run) =>
-  r.engine === 'load'
-    ? Activity
-    : r.scenario.profile === 'Mobile'
-      ? Smartphone
-      : r.scenario.profile === 'Keyboard'
-        ? Keyboard
-        : Monitor
+  r.engine === 'security'
+    ? ShieldCheck
+    : r.engine === 'load'
+      ? Activity
+      : r.scenario.profile === 'Mobile'
+        ? Smartphone
+        : r.scenario.profile === 'Keyboard'
+          ? Keyboard
+          : Monitor
 export const seconds = (ms: number) => (ms / 1000).toFixed(2) + 's'
 export const timestamp = (ms: number) =>
   new Date(ms).toLocaleString('en-US', {

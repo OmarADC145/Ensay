@@ -110,6 +110,7 @@ async function serve(req: IncomingMessage, res: ServerResponse, origin: string) 
   }
   if (
     order?.sku !== 'orbit-01' ||
+    Object.keys(order).length !== 2 ||
     !Number.isInteger(order.quantity) ||
     order.quantity < 1 ||
     order.quantity > 9
@@ -117,7 +118,17 @@ async function serve(req: IncomingMessage, res: ServerResponse, origin: string) 
     res.writeHead(422).end('{"error":"SKU and quantity required"}')
     return
   }
-  res.writeHead(201).end('{"receipt":"ORBIT-001"}')
+  // The fixture owns the price. It never accepts discounts or payment claims.
+  const unitCents = 24900
+  res
+    .writeHead(201)
+    .end(
+      JSON.stringify({
+        receipt: 'ORBIT-001',
+        currency: 'USD',
+        totalCents: unitCents * order.quantity,
+      }),
+    )
 }
 
 export async function startLab() {

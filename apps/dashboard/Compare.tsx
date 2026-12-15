@@ -185,19 +185,24 @@ function Captures({ a, b, inspect }: Pair) {
 function Result({ a, b, inspect }: Pair) {
   const verified = verifyRepair(a, b)
   const mismatch = compareConditions(a, b)
-  const explanation = verified
-    ? a.target
-      ? 'The failed assertion passed on the later revision with matching actions and checks. This is evidence for this flow only.'
-      : 'The same checkout failed with HTTP 422 on A. B returned HTTP 201 and passed the receipt check.'
-    : mismatch.length
-      ? 'Different ' +
-        mismatch.join(', ') +
-        '. Review these runs separately before drawing conclusions.'
-      : a.engine === 'load'
-        ? 'One observed load test per side. Repeat under the same host conditions to assess a trend.'
-        : a.target
-          ? 'Compare a failed run with a later passing revision on the same port, with the same flow and complete checks.'
-          : 'For verification, compare a failing original checkout with a later passing patch, including the receipt check.'
+  const explanation =
+    a.securityRevision && !mismatch.length
+      ? verified
+        ? 'All twelve controls failed on the defective fixture and passed on the later corrected revision. This result covers the built-in cases only.'
+        : 'Select a defective baseline and a later corrected fixture with complete matching checks.'
+      : verified
+        ? a.target
+          ? 'The failed assertion passed on the later revision with matching actions and checks. This is evidence for this flow only.'
+          : 'The same checkout failed with HTTP 422 on A. B returned HTTP 201 and passed the receipt check.'
+        : mismatch.length
+          ? 'Different ' +
+            mismatch.join(', ') +
+            '. Review these runs separately before drawing conclusions.'
+          : a.engine === 'load'
+            ? 'One observed load test per side. Repeat under the same host conditions to assess a trend.'
+            : a.target
+              ? 'Compare a failed run with a later passing revision on the same port, with the same flow and complete checks.'
+              : 'For verification, compare a failing original checkout with a later passing patch, including the receipt check.'
   const findings = [...new Set([...a.findings, ...b.findings].map((f) => f.id))]
   const p95 = (run: Run) =>
     run.samples.length ? Math.round(sampleQuantile(run, 0.95)) + ' ms' : '—'
@@ -207,13 +212,21 @@ function Result({ a, b, inspect }: Pair) {
     [a.target ? 'Samples' : 'Probes', (r) => String(r.samples.length)],
     ['Findings', (r) => String(r.findings.length)],
   ]
-  if (a.engine !== 'load' || b.engine !== 'load') {
+  if (a.securityRevision && b.securityRevision) {
+    series.splice(
+      1,
+      2,
+      ['Revision', (r) => r.securityRevision!],
+      ['Checks', (r) => String(r.events.filter((e) => e.kind === 'check').length)],
+    )
+  } else if (a.engine !== 'load' || b.engine !== 'load') {
     series.push(
       ['Profile', (r) => (r.engine === 'load' ? '—' : r.scenario.profile)],
       ['Network', (r) => (r.engine === 'load' ? '—' : r.scenario.network)],
     )
   }
-  series.push(['Seed', (r) => String(r.scenario.seed)])
+  if (!a.securityRevision && !b.securityRevision)
+    series.push(['Seed', (r) => String(r.scenario.seed)])
   return (
     <>
       <div className={'box cp-verdict' + (verified ? ' cp-verified' : '')} role="status">
@@ -221,9 +234,11 @@ function Result({ a, b, inspect }: Pair) {
         <div>
           <strong>
             {verified
-              ? a.target
-                ? 'Local repair verified'
-                : 'Checkout fix verified'
+              ? a.securityRevision
+                ? 'Fixture correction verified'
+                : a.target
+                  ? 'Local repair verified'
+                  : 'Checkout fix verified'
               : mismatch.length
                 ? 'Conditions differ'
                 : 'Observed differences'}
@@ -340,7 +355,7 @@ export default function Compare({
           {options.map((r) => (
             <option disabled={r.id === other.id} key={r.id} value={r.id}>
               {short(r.id)} · {nameOf(r)} ·{' '}
-              {r.target?.revision ?? (r.fixed ? 'Patched' : 'Original')}
+              {r.securityRevision ?? r.target?.revision ?? (r.fixed ? 'Patched' : 'Original')}
             </option>
           ))}
         </select>

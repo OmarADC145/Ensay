@@ -31,6 +31,7 @@ function Gate({
   const config: Policy = {
     version: 1,
     engine: run.engine,
+    ...(run.securityRevision ? { requireSecurity: true } : {}),
     requireRepair: paired,
     requireAccessibility: access,
     ...(required ? { assertions: [required] } : {}),
@@ -74,6 +75,7 @@ function Gate({
           p95 budget (ms)
           <input
             type="number"
+            disabled={!!run.securityRevision}
             min={1}
             max={60000}
             placeholder="Optional"
@@ -84,7 +86,7 @@ function Gate({
         <label>
           <input
             type="checkbox"
-            disabled={run.engine === 'load'}
+            disabled={run.engine === 'load' || !!run.securityRevision}
             checked={access}
             onChange={(e) => requireAudit(e.target.checked)}
           />{' '}
@@ -162,7 +164,8 @@ function analysis(run: Run) {
     const checks = members.filter((v) => v.e.kind === 'check')
     const links = members.filter((v) => ['network', 'console'].includes(v.e.kind))
     const response = checks.find((t) => t.e.sourceEvent !== undefined)?.e.sourceEvent
-    if (response !== undefined && !links.some((v) => v.i === response)) links.push(trace[response])
+    if (response !== undefined && response !== i && !links.some((v) => v.i === response))
+      links.push(trace[response])
     return { action: { e, i }, links, checks }
   })
   const visible = new Set(
@@ -192,6 +195,7 @@ export default function EvidenceMap({
         (r) =>
           r.status !== 'running' &&
           !compareConditions(run, r).length &&
+          r.securityRevision === run.securityRevision &&
           r.fixed === run.fixed &&
           r.target?.revision === run.target?.revision,
       ),
@@ -202,7 +206,9 @@ export default function EvidenceMap({
       r.started < run.started &&
       r.status !== 'running' &&
       !compareConditions(run, r).length &&
-      (r.fixed !== run.fixed || r.target?.revision !== run.target?.revision),
+      (run.securityRevision
+        ? r.securityRevision === 'defective'
+        : r.fixed !== run.fixed || r.target?.revision !== run.target?.revision),
   )
   const points = trace.filter((t) => !!t.e.point)
   const mobile = run.scenario.profile === 'Mobile'
