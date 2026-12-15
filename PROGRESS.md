@@ -28,3 +28,7 @@ Static checks passed with app JS disabled. axe depends on JS timers and previous
 ## Phase III · release policy and CPU decisions
 
 The CLI supports offline scenario and policy validation, scoped connections and tri-state release policies. The policy task passed 25 targeted tests including proof integrity and the CLI. An independent Orbit failure and repair matched both the checkout and exact-image gates. The expanded offline ONNX evaluation ran 24 choices per decoder. Greedy produced no valid answers. Constrained decoding returned 24 valid responses, 7 correct, and failed to stop on all four unsafe cases. Keep models outside execution authority. Model Hub controls were tested against a local provider fixture. Next verify the low-resource dashboard and isolated recovery workflow.
+
+## Phase III · low-resource and recovery checkpoint
+
+The first browser exercise could lose the Stop command while the form changed state. The dashboard now addresses a unique recovery job, waits for cancellation and keeps the ordinary run stop separate. tests/lab-e2e.test.ts passed with a real Daybook session, policy download, desktop and mobile axe checks, navigation during a run, acknowledged cancellation, immediate restart and verified fixture recovery. The local dashboard and runner passed lint and types. Next harden assertion records and complete final integration and packaging.

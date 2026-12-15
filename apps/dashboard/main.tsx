@@ -73,6 +73,8 @@ import {
 import Terrain from './Terrain.tsx'
 import { Stats, Latency, Stream } from './Charts.tsx'
 import Inspect from './Inspect.tsx'
+const Recovery = lazy(() => import('./Recovery.tsx'))
+const EvidenceMap = lazy(() => import('./EvidenceMap.tsx'))
 const ModelHub = lazy(() => import('./ModelHub.tsx'))
 const Local = lazy(() => import('./Local.tsx'))
 const Connect = lazy(() => import('./Local.tsx').then((m) => ({ default: m.Connect })))
@@ -88,6 +90,8 @@ const views = {
   'Failure DNA': Dna,
   'Compare runs': GitCompareArrows,
   'Proof Capsules': Boxes,
+  'Evidence map': Workflow,
+  'Resilience lab': FlaskConical,
   'Model Hub': Cpu,
 }
 type Page = keyof typeof views
@@ -551,7 +555,7 @@ function App() {
                     {project.target ? 'Edit connection' : 'Demo lab'}
                   </button>
                 )}
-                {['Time Machine', 'Failure DNA'].includes(page) && run && (
+                {['Time Machine', 'Failure DNA', 'Evidence map'].includes(page) && run && (
                   <select
                     aria-label="Selected run"
                     value={run.id}
@@ -567,7 +571,7 @@ function App() {
                     ))}
                   </select>
                 )}
-                {page !== 'Time Machine' && page !== 'Model Hub' && (
+                {!['Time Machine', 'Model Hub', 'Resilience lab'].includes(page) && (
                   <button
                     className="btn primary"
                     onClick={startDialog}
@@ -582,7 +586,15 @@ function App() {
           )}
           <Suspense fallback={<Empty>Loading tools…</Empty>}>
             {page === 'Proof Capsules' && <Capsule />}
-            {page === 'Model Hub' ? (
+            {page === 'Resilience lab' ? (
+              <Recovery busy={!!active || !online} />
+            ) : page === 'Evidence map' ? (
+              run ? (
+                <EvidenceMap key={run.id} run={run} runs={runs} inspect={(i) => inspect(run, i)} />
+              ) : (
+                <Empty>Run a scenario to explore its evidence.</Empty>
+              )
+            ) : page === 'Model Hub' ? (
               <ModelHub />
             ) : isHome ? (
               <div className="stack">
@@ -1007,7 +1019,8 @@ function App() {
                 127.0.0.1:{project.target.port} · {project.target.revision}
               </div>
               <p>
-                {project.flow.profile} · {project.flow.nodes.length} nodes · GET only ·{' '}
+                {project.flow.profile} · {project.flow.nodes.length} nodes ·{' '}
+                {project.target.scope ?? 'interact'} · GET bridge ·{' '}
                 {project.target.screenshots ? 'Screenshots enabled' : 'Screenshots disabled'}
               </p>
               <button className="btn" onClick={() => go('Scenario Studio')}>

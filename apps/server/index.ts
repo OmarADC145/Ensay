@@ -1,3 +1,4 @@
+import { rehearse } from '../../packages/runner/recovery.ts'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -49,7 +50,9 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
     }
   }
   const runner = scheduler(store, lab.url, notify)
-  const auth = authorization(store, lab.url, () => runner.busy || modelBusy())
+  let recovery:
+    { id: string; cancel: AbortController; task: ReturnType<typeof rehearse> } | undefined
+  const auth = authorization(store, lab.url, () => runner.busy || modelBusy() || !!recovery)
   let inspecting = false
   let closing = false
   async function handle(req: IncomingMessage, res: ServerResponse) {
@@ -80,8 +83,46 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
         },
       } satisfies State)
     }
+    if (method === 'POST' && path === '/api/recovery/cancel') {
+      const { id } = await parse(req, z.strictObject({ id: z.uuidv4() }))
+      if (!recovery || recovery.id !== id)
+        throw new RequestError(409, 'No matching recovery experiment.')
+      recovery.cancel.abort()
+      await recovery.task.catch(() => {})
+      return respond(res, { stopped: true })
+    }
+    if (method === 'POST' && path === '/api/recovery') {
+      const { id, ...options } = await parse(
+        req,
+        z.strictObject({
+          id: z.uuidv4(),
+          requests: z.int().min(6).max(96),
+          concurrency: z.int().min(1).max(4),
+        }),
+      )
+      if (closing || runner.busy || recovery || modelBusy() || auth.busy || inspecting)
+        throw new RequestError(409, 'Wait for the active task to finish.')
+      const cancel = new AbortController()
+      const task = rehearse(options, cancel.signal)
+      recovery = { id, cancel, task }
+      res.once('close', () => {
+        if (!res.writableEnded) cancel.abort()
+      })
+      try {
+        return respond(res, await task)
+      } catch {
+        throw new RequestError(
+          409,
+          cancel.signal.aborted
+            ? 'Stopped by operator.'
+            : 'Lab stopped. Check resource limits and retry.',
+        )
+      } finally {
+        recovery = undefined
+      }
+    }
     if (method === 'POST' && path === '/api/inspect-proof') {
-      if (runner.busy || inspecting)
+      if (runner.busy || recovery || inspecting)
         throw new RequestError(409, 'Wait for the active operation to finish.')
       inspecting = true
       try {
@@ -96,7 +137,7 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
       }
     }
     if (path.startsWith('/api/models')) {
-      if (preview || runner.busy || auth.busy)
+      if (preview || runner.busy || recovery || auth.busy)
         throw new RequestError(409, 'Model discovery requires an idle local server.')
       return models(path, req, res)
     }
@@ -184,7 +225,7 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
     }
     if (method === 'POST' && path === '/api/runs') {
       const input = await parse(req, runInput)
-      if (modelBusy() || auth.busy || inspecting)
+      if (modelBusy() || recovery || auth.busy || inspecting)
         throw new RequestError(409, 'Another operation is in progress.')
       if (preview && store.projects.find((p) => p.id === input.projectId)?.target)
         throw new RequestError(403, 'Local apps require loopback mode.')
@@ -255,6 +296,8 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
     clearInterval(ping)
     const stopped = new Promise<void>((resolve) => server.close(() => resolve()))
     server.closeAllConnections()
+    recovery?.cancel.abort()
+    await recovery?.task.catch(() => {})
     await runner.close()
     await stopped
     store.close()
