@@ -38,8 +38,20 @@ IDs refer to Phase III section numbers. Each row groups requirements sharing the
 | 29 P3 | Public site and guide · II20 | IMPLEMENTED | website, .github/workflows/pages.yml | Local browser checks | Hosting BLOCKED pending publication. No custom domain |
 | 30 P3 | CLI, read-only MCP and extensibility · I10,16 II19 | IMPLEMENTED | packages/cli, docs/EXTENSIONS.md | CLI and proof tests | Community templates through Git. Dynamic third-party code excluded until sandboxed |
 | 31 P1 | Release policies and machine-readable gates · I6 II19 | VERIFIED | packages/protocol/policy.ts | CLI examples and policy tests | Explicit invocation only. Never blocks a deployment by default |
-| 32–33 P0 | Privacy, trust, redaction, path, origin, process, CI and history review · I11 II21 | IMPLEMENTED | docs/THREAT_MODEL.md, docs/AUDIT.md | tests/proof.test.ts, local.test.ts, server.test.ts | Trusted OS account, unencrypted SQLite, potential sensitive scenario content and port replacement |
+| 32–33 P0 | Privacy, trust, redaction, path, origin, process, CI and history review · I11 II21 | VERIFIED | docs/THREAT_MODEL.md, docs/AUDIT.md | tests/proof.test.ts, local.test.ts, server.test.ts | Trusted OS account, unencrypted SQLite, potential sensitive scenario content and port replacement |
 | 34 P4 | Research, alternatives and differentiation · I4 II18 | EXPERIMENTAL | docs/INNOVATION.md, docs/RESEARCH.md | Compare with negative controls | No claim of market novelty. Arbitrary scenario generation and minimal reproduction remain research |
-| 35 P0 | Integrated acceptance A–G · I13 II24 | IMPLEMENTED | docs/TESTING.md | E2E, CLI, policy, recovery and Daybook runs | Final integrated gate run pending |
+| 35 P0 | Integrated acceptance A–G · I13 II24 | VERIFIED | docs/TESTING.md | E2E, CLI, policy, recovery and Daybook runs | Linux test cases only, [records](releases/v0.3.0-beta.1/README.md) |
 | 36–37 P3 | English docs, maintainers, contribution guidance, program research and adoption · I14,16 II22 | IMPLEMENTED | docs/OSS.md, docs/LAUNCH.md, CONTRIBUTING.md | Link review, official OpenAI material | No verified third-party adoption, application or public announcements |
-| 38–42 P3 | Private GitHub delivery, release, costs, gates and Spanish handoff · I15,18 II23–27 | BLOCKED | docs/LAUNCH.md and PR 1 | Owner steps and private CI state | Owner approval required. Previously rejected uploads remain unavailable. Public CI and Pages await visibility change |
+| 38–42 P3 | Public release, visibility and distribution · I15,18 II23–27 | BLOCKED | docs/LAUNCH.md and PR 1 | Owner steps and private CI state | Owner approval required. Previously rejected uploads remain unavailable. Public CI and Pages await visibility change |
+
+## Release gates for the private candidate
+
+| Gate | Evidence and limits | Status |
+| --- | --- | --- |
+| Functional | Linux workflows A–G in [testing](TESTING.md). Single user, Chromium and supported builds only. | VERIFIED |
+| Intelligence | Evidence references and deterministic fallback exercised. Live Ollama blocked. Autonomous selection failed safe-choice evaluation and remains disconnected. | EXPERIMENTAL |
+| Quality | [75 tests](releases/v0.3.0-beta.1/verification.json), both builds, lint, types and four benchmark commands. | VERIFIED |
+| Security | [Scoped local review](AUDIT.md), consent, import, transport, lock inventory and history checks. No certification of arbitrary apps or operating systems. | VERIFIED |
+| Experience | Browser exercises for the first project, local sessions, cancellation, mobile views and website. Manual assistive technology and cross-platform trials pending. | IMPLEMENTED |
+| Distribution | Private source, setup, site and checksum records prepared. Hosted jobs skipped while private. Owner approval, OS results, public release and live site pending. | BLOCKED |
+| Financial | No paid service, billing, hosted inference or additional expenditure in these checks. | VERIFIED |

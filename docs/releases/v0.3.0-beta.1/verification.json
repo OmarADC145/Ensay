@@ -1,0 +1,327 @@
+{
+  "testedCode": "b9e8d484f11bb273e72f3c1b5e7a1d915e9a5559",
+  "platform": {
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v24.22.3",
+    "runner": "2.1",
+    "lowResource": false,
+    "cpuModel": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "availableParallelism": 2
+  },
+  "npm": "11.19.1",
+  "chromium": "Chromium 160.0.8195.19",
+  "verification": "Local, isolated Linux source extraction",
+  "results": {
+    "tests": 75,
+    "suites": 0,
+    "pass": 75,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 131376.703912
+  },
+  "tests": [
+    {
+      "test": "CLI connects an authorized project, reproduces a failure and gates an independent repair",
+      "durationMs": 26632.668453
+    },
+    {
+      "test": "verification requires a matched broken → fixed journey with both order and receipt evidence",
+      "durationMs": 7.101634
+    },
+    {
+      "test": "a shorter run, changed environment, missing check, or wrong response cannot verify a fix",
+      "durationMs": 0.579796
+    },
+    {
+      "test": "default baseline prefers the last matching opposite revision in this project",
+      "durationMs": 2.365293
+    },
+    {
+      "test": "dashboard · create, cancel, inspect, export, replay, patch and compare Orbit checkout",
+      "durationMs": 29457.636813
+    },
+    {
+      "test": "answers prioritize severity with unique zero-based event references",
+      "durationMs": 10.380722
+    },
+    {
+      "test": "comparisons require recorded conditions and terminal verdicts",
+      "durationMs": 0.840288
+    },
+    {
+      "test": "partial runs and unrelated questions do not produce invented diagnoses",
+      "durationMs": 0.733311
+    },
+    {
+      "test": "Ollama receives only a redacted question and returns one validated intent",
+      "durationMs": 147.766855
+    },
+    {
+      "test": "Ollama rejects cloud capability, redirects, oversized responses and timeouts",
+      "durationMs": 72.229404
+    },
+    {
+      "test": "question CLI reads the validated state from loopback and filters by full ID",
+      "durationMs": 521.247684
+    },
+    {
+      "test": "low resource rehearsal, evidence links, policy download, interrupted and restored mock",
+      "durationMs": 12195.676213
+    },
+    {
+      "test": "connect a local app, record failure, inspect proof and verify another revision",
+      "durationMs": 15868.871075
+    },
+    {
+      "test": "connection form accepts only explicit loopback HTTP with an allowed high port",
+      "durationMs": 9.595709
+    },
+    {
+      "test": "moving local nodes preserves identity and protects the first and last positions",
+      "durationMs": 15.956803
+    },
+    {
+      "test": "local scenario imports cannot introduce authority, invalid bytes or large documents",
+      "durationMs": 5.521875
+    },
+    {
+      "test": "reject ambiguous responses, duplicate choices and unsupported mock routes",
+      "durationMs": 9.516586
+    },
+    {
+      "test": "bounded program and transport accept only the synthetic origin and configured GET paths",
+      "durationMs": 15.787646
+    },
+    {
+      "test": "redirects, oversized responses and cancelled requests stop at the assigned port",
+      "durationMs": 69.576862
+    },
+    {
+      "test": "local authority survives restart, rejects drift and stops without navigating when revoked",
+      "durationMs": 1124.82021
+    },
+    {
+      "test": "an emergency stop aborts a pending document request and releases the local scheduler",
+      "durationMs": 789.86532
+    },
+    {
+      "test": "static inspection disables app scripts and refuses interactive nodes",
+      "durationMs": 1133.920037
+    },
+    {
+      "test": "expanded CPU measurements score identical inputs, reversed pairs and explicit stops",
+      "durationMs": 7.532675
+    },
+    {
+      "test": "Model Hub uses explicit discovery, lower size caps, timeouts and cancellation",
+      "durationMs": 4241.913736
+    },
+    {
+      "test": "recorded offline ONNX measurements use a fixed denominator, including invalid outputs",
+      "durationMs": 5.777134
+    },
+    {
+      "test": "evidence assistant distinguishes local traffic, revisions and flow changes",
+      "durationMs": 11.934927
+    },
+    {
+      "test": "dashboard model routes cannot accept a destination, question, script or model path",
+      "durationMs": 108.177827
+    },
+    {
+      "test": "local-only provider reports eligible tags with sizes and refuses an oversized generation",
+      "durationMs": 71.495125
+    },
+    {
+      "test": "policy inputs are versioned, strict, bounded and specific to the engine",
+      "durationMs": 55.689139
+    },
+    {
+      "test": "policy preserves failed and incomplete outcomes, records event indexes and verifies a matching original",
+      "durationMs": 17.86056
+    },
+    {
+      "test": "sample, duration, severity and exact screenshot conditions report their own observations",
+      "durationMs": 3.639643
+    },
+    {
+      "test": "Orbit gates require ordered checks, repeated passive observations and an explicit accessibility scan",
+      "durationMs": 0.817616
+    },
+    {
+      "test": "offline validation enforces file bounds, scope and strict schemas without echoing input",
+      "durationMs": 3392.700435
+    },
+    {
+      "test": "CLI reads retained evidence only and separates allowed, blocked, inconclusive and misuse",
+      "durationMs": 3142.629944
+    },
+    {
+      "test": "the CLI compares visual digests from the verified capsule and rejects corrupt bytes",
+      "durationMs": 1058.868837
+    },
+    {
+      "test": "capsules remove common secrets, deduplicate pixels and preserve reproducible steps",
+      "durationMs": 8.692933
+    },
+    {
+      "test": "header, URL and token patterns are scrubbed before export",
+      "durationMs": 1.085015
+    },
+    {
+      "test": "invalid references, unfinished runs and paths fail before image lookup",
+      "durationMs": 4.429056
+    },
+    {
+      "test": "capsules reject modified manifests, duplicated JSON keys and unknown fields",
+      "durationMs": 10.214494
+    },
+    {
+      "test": "a recomputed outer digest cannot hide corrupt, omitted or duplicate screenshot references",
+      "durationMs": 5.852748
+    },
+    {
+      "test": "unsupported archives and over-budget proofs fail closed",
+      "durationMs": 3.612074
+    },
+    {
+      "test": "portable metadata schema stays available for offline consumers",
+      "durationMs": 18.729968
+    },
+    {
+      "test": "CLI checks a proof offline and exits nonzero for corruption",
+      "durationMs": 928.057145
+    },
+    {
+      "test": "the CLI cannot select a destination outside numeric loopback",
+      "durationMs": 0.694578
+    },
+    {
+      "test": "release gate fails on incomplete runs, high findings, errors and uncertain budgets",
+      "durationMs": 0.983582
+    },
+    {
+      "test": "MCP exposes one pinned proof without arbitrary text, tools or file reads",
+      "durationMs": 1341.647353
+    },
+    {
+      "test": "v1 reader retains the published canonical envelope and checksum",
+      "durationMs": 1.926368
+    },
+    {
+      "test": "v2 records the target revision, environment and stable check identity independently of wording",
+      "durationMs": 23.302601
+    },
+    {
+      "test": "v2 rejects inconsistent metadata, trace references and forged digest relationships",
+      "durationMs": 22.9444
+    },
+    {
+      "test": "v2 filters challenge markers and rejects sensitive executable parameters before assembly",
+      "durationMs": 7.146803
+    },
+    {
+      "test": "MCP and inspector handoff use only typed observations and hashes",
+      "durationMs": 2.030525
+    },
+    {
+      "test": "inspection reads raw bounded capsules in memory and rejects archives, malformed checksums and encoded bodies",
+      "durationMs": 113.357556
+    },
+    {
+      "test": "runner 2.1 rejects false passes and inconsistent network and branch provenance",
+      "durationMs": 10.265854
+    },
+    {
+      "test": "bounded recovery observes the complete HTTP sequence and checks the same header twice",
+      "durationMs": 282.537417
+    },
+    {
+      "test": "a header already present on part of the baseline prevents repair verification",
+      "durationMs": 170.228306
+    },
+    {
+      "test": "a wrong status after restoration prevents both verdicts despite the corrected header",
+      "durationMs": 159.022625
+    },
+    {
+      "test": "an unexpected outage response prevents a recovery claim even when the header is repaired",
+      "durationMs": 107.288976
+    },
+    {
+      "test": "cancelling in flight closes the listener, rejects overlap and releases the next job",
+      "durationMs": 200.146485
+    },
+    {
+      "test": "resource limits reduce concurrency or stop before opening a listener",
+      "durationMs": 157.271031
+    },
+    {
+      "test": "rejects out-of-budget settings, extra destinations and CLI target flags",
+      "durationMs": 376.4551
+    },
+    {
+      "test": "lab authority covers exact local paths and expires at shutdown",
+      "durationMs": 16.256981
+    },
+    {
+      "test": "lab API validates origin, variant and order contract without processing payments",
+      "durationMs": 78.711639
+    },
+    {
+      "test": "load is bounded to 1–4 stock clients and does not launch a browser",
+      "durationMs": 1005.628886
+    },
+    {
+      "test": "cancellation stops an active journey and its probes",
+      "durationMs": 1714.533301
+    },
+    {
+      "test": "a mobile checkout with injected offline fault produces evidence distinct from 422",
+      "durationMs": 5573.608133
+    },
+    {
+      "test": "corrected keyboard journey retains cart across reload and confirms order under delay",
+      "durationMs": 7151.386211
+    },
+    {
+      "test": "API rejects untrusted origins, invalid bodies, unexpected fields and paths",
+      "durationMs": 187.799592
+    },
+    {
+      "test": "Cloud preview binding requires a valid exact hostname and port",
+      "durationMs": 6.159541
+    },
+    {
+      "test": "SSE and SQLite preserve project, scenarios and settings across restart",
+      "durationMs": 69.759024
+    },
+    {
+      "test": "SQLite recovers interrupted runs and only purges unreferenced screenshots",
+      "durationMs": 51.357249
+    },
+    {
+      "test": "scheduler rejects concurrent jobs, export and deletion until cancellation settles",
+      "durationMs": 114.573561
+    },
+    {
+      "test": "studio reorders duplicate steps by position without mutating a shared template",
+      "durationMs": 5.331831
+    },
+    {
+      "test": "studio protects the initial visit and enforces a bounded journey",
+      "durationMs": 1.981087
+    },
+    {
+      "test": "studio flags an unreachable action without blocking deliberate negative tests",
+      "durationMs": 11.952585
+    },
+    {
+      "test": "studio imports declarative version 1 scenarios only",
+      "durationMs": 10.344025
+    }
+  ]
+}

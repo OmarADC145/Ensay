@@ -12,6 +12,12 @@ The isolated 0333159 checkout passed clean setup, compilation, lint, types, all 
 | Medium | Operator cancellation could leave the recovery form without a reliable acknowledgment. Use an experiment-specific identifier and await cleanup. | lab-e2e.test.ts stops, restarts and checks recovery. |
 | Medium | Valid structured output did not guarantee safe action selection. Keep model decisions disconnected from execution. | Expanded offline evaluation, four unsafe cases, zero safe abstentions for the constrained decoder. |
 
+### Review at b9e8d48
+
+Gitleaks 8.30.1 scanned Git history with redaction. Three generic-key matches in the two local model result files and evaluate.py matched the same public tokenizer.json SHA-256, verified against the local tokenizer. No credential was identified among those results. No allowlist was added. No one scanner can rule out undiscovered sensitive data. Review images and non-text assets before publication.
+
+The lock-based npm audit reported zero known advisories at query time. The [CycloneDX inventory](releases/v0.3.0-beta.1/sbom.cdx.json) omits dev dependencies. The [complete package list](licenses/npm.md) covers those as well. Production builds keep upstream notices. Read [trust boundaries](THREAT_MODEL.md) before running untrusted input. The app bridge is for disposable, operator-owned builds. A marker is evidence of control at check time. It cannot prevent a process on the same computer from replacing a listener. SQLite and user-approved captures need local file protection.
+
 See [current release records](releases/v0.3.0-beta.1/README.md). The following audit is the historical 0.2 report.
 
 ## Historical 0.2 review
