@@ -105,6 +105,7 @@ function Inspection({ report }: { report: Handoff }) {
             (e.node !== undefined && 'operations' in report.scenario
               ? report.scenario.operations[e.node]
               : undefined)
+          const control = report.controls?.find((c) => c.event === e.event)
           const findings = report.findings.filter((f) => f.event === e.event)
           return (
             <li key={e.event} className={'capsule-record ' + e.outcome}>
@@ -115,6 +116,11 @@ function Inspection({ report }: { report: Handoff }) {
                   {action && ' · ' + action}
                   {(e.httpStatus || e.orderStatus) && ' · HTTP ' + (e.httpStatus ?? e.orderStatus)}
                 </span>
+                {control && (
+                  <small>
+                    Expected {control.expected} · Observed {control.observed}
+                  </small>
+                )}
                 {findings.map((f, i) => (
                   <small key={i}>
                     {f.severity} · {f.engine} finding

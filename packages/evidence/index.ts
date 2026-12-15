@@ -449,6 +449,23 @@ export function agentSummary({ manifest, sha256 }: Proof) {
     scenarioSha256: context?.scenarioSha256,
     replay: context?.replay,
     findings: run.findings.map(({ severity, engine, event }) => ({ severity, engine, event })),
+    ...(run.securityRevision && {
+      // Project only the closed, locally defined vocabulary. Never copy imported narrative.
+      controls: rules.flatMap((rule, i) => {
+        const event = i * 2 + 1
+        const check = run.events[event]
+        if (check?.assertion !== rule.id) return []
+        return [
+          {
+            event,
+            id: rule.id,
+            expected: rule.expected,
+            observed: check.outcome === 'ok' ? rule.expected : rule.regression,
+            remediation: rule.advice,
+          },
+        ]
+      }),
+    }),
     events: run.events.map(
       (
         {

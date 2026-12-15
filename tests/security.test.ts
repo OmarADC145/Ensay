@@ -11,7 +11,7 @@ import { securityScenario, rules } from '../packages/protocol/security.ts'
 import { runInput } from '../packages/protocol/index.ts'
 import { verifyRepair } from '../packages/protocol/compare.ts'
 import { evaluatePolicy, policySchema, type Policy } from '../packages/protocol/policy.ts'
-import { completedRunSchema, verifyProof } from '../packages/evidence/index.ts'
+import { agentSummary, completedRunSchema, verifyProof } from '../packages/evidence/index.ts'
 
 const policy: Policy = {
   version: 1,
@@ -86,7 +86,14 @@ test('Only a complete recorded correction can clear the twelve defensive checks'
     swapped.events[check].sourceEvent = check
     assert.equal(completedRunSchema.safeParse(swapped).success, false)
   }
+  const altered = structuredClone(broken)
+  altered.events[1].message += ' unrelated text'
+  assert.equal(completedRunSchema.safeParse(altered).success, false)
+  assert.equal(verifyRepair(altered, corrected), false)
   const capsule = await c.proof(broken.id)
+  const summary = agentSummary(verifyProof(capsule))
+  assert.equal(summary.controls?.length, 12)
+  assert.equal(summary.controls?.[5].observed, 'settled 1, invalid accepted 6')
   assert.equal(capsule.includes('ENSAY_TEST_CANARY'), false)
   assert.deepEqual(verifyProof(capsule).manifest.run, broken)
   const path = join(dir, 'baseline.proof')
