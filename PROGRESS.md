@@ -4,7 +4,7 @@ Branch phase-ii/local-launch · [draft PR 1](https://github.com/OmarADC145/Ensay
 
 ## Current evidence
 
-The [0.3 records](docs/releases/v0.3.0-beta.1/README.md) cover executable source b9e8d48. Isolated Linux setup, offline browser check, both builds, lint, types and 75/75 tests passed. No skipped tests. Orbit reproduced the error twice before the patch. Local controls matched 13/13 cases and 26/26 decisions. Daybook reproduced the stale edit twice, verified the same assertion after the change and recorded zero forwarded writes. The stock lab recovered after a bounded outage. Review the [audit](docs/AUDIT.md), [requirements](docs/REQUIREMENTS.md) and [earlier results](docs/releases/v0.2.0-alpha.1/README.md).
+The [0.3 records](docs/releases/v0.3.0-beta.1/README.md) cover executable source e082b3d, following clean setup and offline browser verification at b9e8d48 with the same lockfile and launcher. Both builds, lint, types and 80/80 tests passed. The twelve security regressions reproduced, the corrected fixture passed and all twelve incomplete variants failed repair verification. No skipped tests. Orbit reproduced the error twice before the patch. Local controls matched 13/13 cases and 26/26 decisions. Daybook reproduced the stale edit twice, verified the same assertion after the change and recorded zero forwarded writes. The stock lab recovered after a bounded outage. Review the [audit](docs/AUDIT.md), [requirements](docs/REQUIREMENTS.md) and [earlier results](docs/releases/v0.2.0-alpha.1/README.md).
 
 ## Continue from here
 
@@ -41,8 +41,12 @@ The separate offline website check passed with both pages at three widths, seven
 
 ## Security lab · engine checkpoint
 
-The security engine accepts fixed demo fixtures only. A separate in-memory experiment compared 12 expected healthy checks, 12 deliberate failures, their reproduction and a corrected run. Every omission control rejected verification. The policy, proof and security suites passed 27/27, with lint and type checking clean. The CLI accepts security healthy, defective or corrected with an explicit demo project. Only the static test markers and memory snapshots are inspected in the lab. Complete dashboard integration and the ENSAY-specific delta review before shipping.
+The security engine accepts fixed demo fixtures only. A separate in-memory experiment compared 12 expected healthy checks, 12 deliberate failures, their reproduction and a corrected run. Every omission control rejected verification. The policy, proof and security suites passed 27/27, with lint and type checking clean. The CLI accepts security healthy, defective or corrected with an explicit demo project. Only the static test markers and memory snapshots are inspected in the lab. See the integrated follow-up and [scoped audit](docs/AUDIT.md).
 
 ## Security lab · dashboard and self-review
 
 The integrated UI goes from three measured runs through a payment finding to Time Machine, Failure DNA, comparison, proof download and a paired release gate. Chromium and axe exercised the table and detail view at desktop and mobile widths. Orbit now rejects extra order fields, calculates integer USD cents on the server and verifies the returned total in the client. Nine targeted tests passed including literal SQL checks, dashboard source review, key redaction, order boundaries and browser journeys. No real payment, key, customer account or external target was used.
+
+## Integrated review at e082b3d
+
+The final integration passed lint, type checking, production builds, 80 serial tests without skips, five benchmark commands and schema generation. The exact [results and checksums](docs/releases/v0.3.0-beta.1/README.md) separate the earlier clean install, browser and site measurements from the new integrated run. Security findings reflect deliberate synthetic deviations. No critical defect was identified in the scoped review. Live providers and cross-platform qualification remain unverified. Continue from the owner steps above, using docs/SECURITY_LAB.md for the new three-revision trial.

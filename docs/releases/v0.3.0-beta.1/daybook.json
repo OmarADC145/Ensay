@@ -9,14 +9,14 @@
     "lowResource": false,
     "commit": null
   },
-  "wallMs": 15686,
-  "peakNodeRSSKiB": 195440,
+  "wallMs": 13934,
+  "peakNodeRSSKiB": 179896,
   "verified": true,
   "forwardedWrites": 0,
   "cases": [
     {
       "revision": "original",
-      "ms": 5339,
+      "ms": 4772,
       "status": "failed",
       "findings": [
         "local.v2.changed"
@@ -112,7 +112,7 @@
     },
     {
       "revision": "original",
-      "ms": 4586,
+      "ms": 4348,
       "status": "failed",
       "findings": [
         "local.v2.changed"
@@ -208,7 +208,7 @@
     },
     {
       "revision": "patched",
-      "ms": 4031,
+      "ms": 3211,
       "status": "passed",
       "findings": [],
       "assertions": [
@@ -327,7 +327,7 @@
     },
     {
       "revision": "patched",
-      "ms": 653,
+      "ms": 396,
       "status": "inconclusive",
       "findings": [],
       "assertions": [

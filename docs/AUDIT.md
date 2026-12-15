@@ -1,5 +1,18 @@
 # Independent audit
 
+## Business logic review at e082b3d
+
+This review covers the ENSAY code paths named below. The deliberately defective revision in [Security lab](SECURITY_LAB.md) is an isolated teaching fixture. Its findings are separate from this assessment.
+
+| Scope | Review result and evidence | Residual limits |
+| --- | --- | --- |
+| Admin, user isolation and privilege changes | Local origin, Host, API header and request-field tests in server.test.ts. Scheduler constrains replays to the selected project. security.test.ts rejects a target, custom scenario and permission mismatch. | Single-user trust domain. A project ID is not an authorization boundary. There is no multi-tenant role system. |
+| API keys and Git | Authorization challenges persist as digests. Key variants are checked by self-review.test.ts. Gitleaks 8.30.1 scanned b9e8d48..e082b3d with redaction, five commits, zero matches. Earlier results below. | A trusted local process can access local client data. Scanners and masking can miss secrets. Rotate any real exposed credential. |
+| Price, quantity, payments and discounts | Orbit previously ignored extra order fields and issued a receipt without recomputing a total. Medium risk for fixture credibility. The server now rejects unknown fields and computes 24,900 cents per item. Tests cover 1 and 9, rejected counts, price, coupon, role and paid fields. The UI checks amount and currency. | The original SKU mismatch remains intentional. No payment or discount service exists. Authenticity and coupon policy are synthetic-only experiments. |
+| Prompt injection | Model route tests enforce typed inputs, fixed local provider and deterministic evidence selection. No model has execution, permission, or gate authority. | Constrained model evaluation failed safe abstention. Never promote a proposed decision based on structure alone. |
+| Rendering | self-review.test.ts checks top-level dashboard TS and TSX files for direct HTML insertion APIs and environment reads. Capsule handoff regenerates rule facts from a closed vocabulary. Orbit templates interpolate bounded counts and constants. | This narrow source check omits nested files, indirect calls, third-party code and contextual browser behavior. |
+| SQL | TypeScript AST test checks literal arguments to direct prepare and exec calls in storage.ts. User values use SQLite bindings. Synthetic account lookups use a fresh memory database, closed in finally. | A literal check cannot establish the semantic correctness of every query. |
+
 ## Phase III delta · 0.3
 
 The isolated 0333159 checkout passed clean setup, compilation, lint, types, all 55 tests and both original benchmark commands. The prior positive reports reproduced. Its verification did not cover simulated writes, recovery job isolation or model abstention.

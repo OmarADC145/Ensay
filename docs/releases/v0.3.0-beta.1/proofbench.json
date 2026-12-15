@@ -10,7 +10,7 @@
       "observedDefect": true,
       "request": "POST /api/orders → 422",
       "status": "failed",
-      "elapsedMs": 6388,
+      "elapsedMs": 5140,
       "samples": 48
     },
     {
@@ -19,7 +19,7 @@
       "observedDefect": true,
       "request": "POST /api/orders → 422",
       "status": "failed",
-      "elapsedMs": 5212,
+      "elapsedMs": 4772,
       "samples": 48
     },
     {
@@ -28,7 +28,7 @@
       "observedDefect": false,
       "request": "POST /api/orders → 201",
       "status": "passed",
-      "elapsedMs": 5166,
+      "elapsedMs": 4772,
       "samples": 48
     }
   ],
@@ -38,10 +38,10 @@
   "screenshots": 5,
   "serverProcess": {
     "cpuMicroseconds": {
-      "user": 2394266,
-      "system": 760623
+      "user": 1671555,
+      "system": 304960
     },
-    "peakRssKiB": 220536
+    "peakRssKiB": 180320
   },
-  "wallMs": 20771
+  "wallMs": 17395
 }

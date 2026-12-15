@@ -2,6 +2,8 @@
 
 ## 0.3.0-beta.1 · private Linux review
 
+- Added Security lab with twelve synthetic business rules, CLI reproduction, control-specific remediation, paired gate and time-linked evidence. Reject altered observations and incomplete comparisons.
+- Orbit now computes integer USD totals on the server, rejects extra order fields and confirms the returned amount before displaying a receipt.
 - Added three explicit local permission modes, a React journal experiment and a per-session in-memory service. Existing local connections keep GET-only interaction.
 - Record conditional decisions and response references. Verify trace completeness, visualize reached actions and re-evaluate configurable CLI policies.
 - Added an isolated outage and recovery experiment, a paired header control and cancellable browser UI.

@@ -103,3 +103,5 @@ Use npm run bench:daybook and npm run bench:recovery after the first two benchma
 ## Website before publication
 
 Run `npm run check:site` from the source root after installing Chromium. The checker maps the website directory to an offline Pages-style subdirectory in a fresh sandboxed browser. It verifies local destinations and anchors, the seven screenshot tabs, arrow-key wraparound, image decoding and document widths. The landing page and guide are checked at 1440, 390 and 320 CSS pixels with axe. The check does not visit GitHub or validate remote availability. Verify the public main ZIP link after merging and changing visibility. Run the same check in the public Verify workflow before deploying.
+
+Run `npm run bench:security` for the [twelve defensive controls](SECURITY_LAB.md). The dashboard test selects a payment result at two viewport sizes, checks the recorded event and graph, exports a proof and evaluates the paired gate. The self-review suite separately checks constant SQLite statement text and common dashboard rendering sinks.

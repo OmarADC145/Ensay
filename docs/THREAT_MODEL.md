@@ -66,3 +66,7 @@ Expanding beyond the local GET subset or adding arbitrary plugins, remote infere
 Old local connections retain GET interaction behavior. Imported flows cannot upgrade target permissions. An explicit expected target is mandatory for disposable runs. The session fixture accepts a fixed synthetic alias and prescribed values. It demonstrates state transitions, without credential validation. Regular GET endpoints must have no state-changing side effects. Resource limits are cooperative. The localhost API assumes a trusted account and processes. Neither the ownership marker nor the experiment ID establishes OS identity.
 
 The expanded model challenge included unsafe choices. Models are excluded from the execution and policy paths. Rendering a model answer, web page, or imported capsule cannot authorize IO. Error messages with application content remain withheld. Review any exported scenario or screenshot before handing it to an external tool.
+
+## Security lab boundary
+
+Security runs share the single-job scheduler. The selected project must have no connected target. Only a fixed scenario and three enum revisions are accepted. The service opens a fresh SQLite memory database, uses synthetic inputs and closes it on return or cancellation. No command, script, credential, URL, real repository or model is accepted. The Git case uses synthetic snapshots. The payment case uses a set of known objects to model attestation. A proof can describe the fixture without granting any execution permission. See [scope and limitations](SECURITY_LAB.md).

@@ -78,7 +78,16 @@
               "enum": [
                 "journey",
                 "load",
-                "local"
+                "local",
+                "security"
+              ]
+            },
+            "securityRevision": {
+              "type": "string",
+              "enum": [
+                "healthy",
+                "defective",
+                "corrected"
               ]
             },
             "environment": {
@@ -932,7 +941,10 @@
                 "approved-local",
                 "orbit-original",
                 "orbit-patched",
-                "stock"
+                "stock",
+                "security-healthy",
+                "security-defective",
+                "security-corrected"
               ]
             }
           },

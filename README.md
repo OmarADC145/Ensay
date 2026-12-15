@@ -24,12 +24,18 @@ ENSAY pairs the failed and repaired journeys. It checks whether the same browser
 
 [Connect an app](docs/LOCAL_APPS.md) · [Install from ZIP](docs/INSTALL.md) · [CLI and gates](docs/CLI.md) · [Audit](docs/AUDIT.md) · [Launch checklist](docs/LAUNCH.md)
 
+## Can a fix drop the check that failed?
+
+In [Security lab](docs/SECURITY_LAB.md), run the healthy, defective and corrected fixtures. Follow a simulated settlement from the recorded claim to its verdict. Try the same policy with an omitted assertion. ENSAY refuses to verify the incomplete repair. All twelve cases run locally on synthetic data, without a model, payment service or external target.
+
+![Twelve defensive checks and the recorded settlement decision](docs/screenshots/security.png)
+
 ## Get started
 
-Use Node.js **24.15 or newer** with npm and a regular user account. For private review, [download the candidate ZIP](https://github.com/OmarADC145/Ensay/archive/refs/heads/phase-ii/local-launch.zip), extract it and run `node setup.mjs` inside the extracted folder. The clone option below requires Git. The initial install needs an internet connection for packages and the Playwright browser. Linux requires the [Chromium system libraries](https://playwright.dev/docs/browsers#install-system-dependencies) and an operational browser sandbox.
+Use Node.js **24.15 or newer** with npm and a regular user account. While [PR 1](https://github.com/OmarADC145/Ensay/pull/1) is unmerged, use its [review ZIP](https://github.com/OmarADC145/Ensay/archive/refs/heads/phase-ii/local-launch.zip). After merge, use the [main ZIP](https://github.com/OmarADC145/Ensay/archive/refs/heads/main.zip) or the clone option below. Extract the ZIP and run `node setup.mjs` inside the extracted folder. The clone option below requires Git. The initial install needs an internet connection for packages and the Playwright browser. Linux requires the [Chromium system libraries](https://playwright.dev/docs/browsers#install-system-dependencies) and an operational browser sandbox.
 
 ```sh
-git clone --branch phase-ii/local-launch https://github.com/OmarADC145/Ensay.git
+git clone https://github.com/OmarADC145/Ensay.git
 cd Ensay
 node setup.mjs
 ```
@@ -54,6 +60,7 @@ The Daybook React app receives a successful edit response. Its original build ke
 | Try it | What runs |
 | --- | --- |
 | `npm run bench:daybook` | A new browser profile for each rehearsal, a local GET and disposable session writes held only in memory |
+| `npm run bench:security` | Twelve fixed security controls, proof replay and omission checks |
 | `npm run bench:recovery` | A private mock returns 503, recovers and restores a response header |
 | `npm run --silent cli -- validate examples/flows/daybook.json --scope disposable` | An offline program and permission check |
 

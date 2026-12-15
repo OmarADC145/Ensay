@@ -27,12 +27,12 @@
   },
   "nodeProcess": {
     "cpuMicroseconds": {
-      "user": 3942818,
-      "system": 998108
+      "user": 3276463,
+      "system": 648630
     },
-    "peakRssKiB": 224844
+    "peakRssKiB": 224312
   },
-  "wallMs": 45044,
+  "wallMs": 39025,
   "cases": [
     {
       "fixture": "tasks",
@@ -52,7 +52,7 @@
       "expectedStatus": "failed",
       "status": "failed",
       "matched": true,
-      "elapsedMs": 4700,
+      "elapsedMs": 3925,
       "browser": "Chromium 160.0.8195.19",
       "assertions": [
         {
@@ -97,7 +97,7 @@
       "expectedStatus": "failed",
       "status": "failed",
       "matched": true,
-      "elapsedMs": 4123,
+      "elapsedMs": 3537,
       "browser": "Chromium 160.0.8195.19",
       "assertions": [
         {
@@ -138,7 +138,7 @@
       "expectedStatus": "passed",
       "status": "passed",
       "matched": true,
-      "elapsedMs": 2618,
+      "elapsedMs": 1869,
       "browser": "Chromium 160.0.8195.19",
       "assertions": [
         {
@@ -183,7 +183,7 @@
       "expectedStatus": "passed",
       "status": "passed",
       "matched": true,
-      "elapsedMs": 1349,
+      "elapsedMs": 951,
       "browser": "Chromium 160.0.8195.19",
       "assertions": [
         {
@@ -220,7 +220,7 @@
       "expectedStatus": "failed",
       "status": "failed",
       "matched": true,
-      "elapsedMs": 2497,
+      "elapsedMs": 1792,
       "browser": "Chromium 160.0.8195.19",
       "assertions": [
         {
@@ -269,7 +269,7 @@
       "expectedStatus": "failed",
       "status": "failed",
       "matched": true,
-      "elapsedMs": 3401,
+      "elapsedMs": 3028,
       "browser": "Chromium 160.0.8195.19",
       "assertions": [
         {
@@ -306,7 +306,7 @@
       "expectedStatus": "failed",
       "status": "failed",
       "matched": true,
-      "elapsedMs": 3356,
+      "elapsedMs": 3016,
       "browser": "Chromium 160.0.8195.19",
       "assertions": [
         {
@@ -339,7 +339,7 @@
       "expectedStatus": "passed",
       "status": "passed",
       "matched": true,
-      "elapsedMs": 1847,
+      "elapsedMs": 1247,
       "browser": "Chromium 160.0.8195.19",
       "assertions": [
         {
@@ -376,7 +376,7 @@
       "expectedStatus": "passed",
       "status": "passed",
       "matched": true,
-      "elapsedMs": 1403,
+      "elapsedMs": 962,
       "browser": "Chromium 160.0.8195.19",
       "assertions": [
         {
@@ -413,7 +413,7 @@
       "expectedStatus": "failed",
       "status": "failed",
       "matched": true,
-      "elapsedMs": 1840,
+      "elapsedMs": 1411,
       "browser": "Chromium 160.0.8195.19",
       "assertions": [
         {
@@ -454,7 +454,7 @@
       "expectedStatus": "failed",
       "status": "failed",
       "matched": true,
-      "elapsedMs": 5053,
+      "elapsedMs": 4759,
       "browser": "Chromium 160.0.8195.19",
       "assertions": [
         {
@@ -519,7 +519,7 @@
       "expectedStatus": "failed",
       "status": "failed",
       "matched": true,
-      "elapsedMs": 5039,
+      "elapsedMs": 4752,
       "browser": "Chromium 160.0.8195.19",
       "assertions": [
         {
@@ -580,7 +580,7 @@
       "expectedStatus": "passed",
       "status": "passed",
       "matched": true,
-      "elapsedMs": 5095,
+      "elapsedMs": 4823,
       "browser": "Chromium 160.0.8195.19",
       "assertions": [
         {

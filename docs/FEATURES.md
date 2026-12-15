@@ -25,6 +25,7 @@
 | Supervised repair | VERIFIED | Review the built-in payload change and run again. A separate comparison checks the matched evidence. No external source edits. |
 | Stress and metrics | VERIFIED | 1–4 adaptive local workers, up to 24 requests each, timings, errors and throughput. Journey probes are separate. No capacity claims. |
 | Network Lab and chaos | VERIFIED | Added browser delay and simulated offline order submission in a controlled fixture. No dependency infrastructure faults. |
+| [Security lab](SECURITY_LAB.md) | VERIFIED | Twelve fixed controls, simulated payments, credential markers, SQLite, defensive guidance and recorded repair verification. No connected targets. |
 | Security observations | VERIFIED | Passive fixture header and cookie policy checks, local boundaries and dependency audit during development. No general vulnerability scanner. |
 | Accessibility and layout | VERIFIED | Final-screen axe check, keyboard journey and horizontal overflow observation in Chromium. No conformance certification. |
 | Intelligence | VERIFIED | Deterministic questions with event references, CLI and browser, no model needed |

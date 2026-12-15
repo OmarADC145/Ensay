@@ -2,6 +2,8 @@
 
 Run from the repository root with Node 24.15 or newer. Use `node packages/cli/index.ts help` for arguments. Both `node packages/cli/index.ts` and `npm run --silent cli --` write JSON to stdout for data commands. Replace uppercase placeholders with full IDs. Use a disposable local project and synthetic data.
 
+See [Security lab commands](SECURITY_LAB.md#cli) for the three synthetic control revisions and paired policy.
+
 ## Validate offline
 
 ```sh
