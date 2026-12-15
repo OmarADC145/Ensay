@@ -127,6 +127,8 @@ The passing test count grew by **44 (+122.2%)** from the initial alpha; the late
 
 All are scoped local development measurements, not independent certification. The v0.3 suite ran on Linux x64 and the tested executable source was `e082b3d`. Hosted CI and native Windows/macOS verification remain pending. [Raw verification record](docs/releases/v0.3.0-beta.1/verification.json) · [Full benchmark records](docs/releases/v0.3.0-beta.1/README.md) · [Model limits](docs/MODELS.md)
 
+## Hands-on experiments
+
 ### Try a separate app in two terminals
 
 1. In an empty project choose **Connect local app** and generate a private marker.
