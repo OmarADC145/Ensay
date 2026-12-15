@@ -11,8 +11,18 @@ This branch is for private evaluation. Budget for additional services is zero. N
 
 ## Announcement drafts · unpublished
 
-**GitHub** — ENSAY 0.2 alpha brings local app rehearsals to Chromium. Start with a task that disappears after reload, export a proof and check a second revision against the same assertion. We welcome small reproducible cases and platform reports.
+**GitHub** — ENSAY 0.3 beta candidate brings local app rehearsals to Chromium. Start with a task that disappears after reload, export a proof and check a second revision against the same assertion. We welcome small reproducible cases and platform reports.
 
 **Hacker News** — Show HN: ENSAY, a local test lab that checks whether a fix still exercises the failure. A passing test can quietly drop the assertion that mattered. We built paired controls for that case. The current app bridge supports a restricted GET-only subset. Feedback on the evidence format and its limits would help.
 
 **Reddit and developer communities** — We built a free local testing lab with a reproducible persistence bug. Try changing the flow to omit the failed check, then compare that outcome with a genuine repair. We would like to hear which local build assumptions limit useful testing. Share synthetic examples only.
+
+## 0.3 review notes and additional unpublished drafts
+
+The review branch is phase-ii/local-launch on [PR 1](https://github.com/OmarADC145/Ensay/pull/1). Inspect [Actions](https://github.com/OmarADC145/Ensay/actions/workflows/verify.yml), [Pages settings](https://github.com/OmarADC145/Ensay/settings/pages), [manual site publication](https://github.com/OmarADC145/Ensay/actions/workflows/pages.yml) and [release records](https://github.com/OmarADC145/Ensay/releases). Keep the earlier draft separate. Never promote an obsolete commit. Use a source archive from the approved SHA when custom uploads are unavailable.
+
+**X** — A successful API reply can still leave the wrong text on screen. Rehearse that failure in ENSAY, compare the UI check after a change and inspect the evidence locally. Free, Apache-2.0, no required model.
+
+**LinkedIn** — We built a small React journal that acknowledges an edit and shows stale information. ENSAY follows the change from a synthetic request to a browser assertion. It rejects a repair that drops the original test. We welcome independent trials with disposable local builds and small reproducible examples.
+
+**Testing communities** — Try the Daybook scenario, then remove the title check and compare both decisions. We are especially interested in evidence that would make the result clearer to someone reviewing a change.

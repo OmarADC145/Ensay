@@ -7,7 +7,7 @@ node setup.mjs --check
 node setup.mjs
 ```
 
-The check prints platform and runtime versions. Setup runs npm ci, installs the pinned Playwright headless Chromium shell, builds the dashboard and starts the server. Use --no-start to stop after building. The first installation needs network access. Later use `npm start` offline from the same directory. Open http://127.0.0.1:3000 and stop with Ctrl+C. No model is installed.
+The check prints platform and runtime versions. Use --doctor for a real browser check after installation. Setup runs npm ci, installs the pinned Playwright headless Chromium shell, builds the dashboard and starts the server. Use --no-start to stop after building. The first installation needs network access. Later use `npm start` offline from the same directory. Open http://127.0.0.1:3000 and stop with Ctrl+C. No model is installed.
 
 | Platform | Status | What to check |
 | --- | --- | --- |
@@ -32,3 +32,20 @@ The check prints platform and runtime versions. Setup runs npm ci, installs the 
 **Can I run a development server?** The GET-only subset excludes common hot reload, inline scripts, API writes and URL parameters. Prefer a static test build with relative paths. See [Local apps](LOCAL_APPS.md).
 
 **Do I need Ollama?** All verification and evidence workflows run without it. Model Hub is optional.
+
+## 0.3 launchers
+
+Run `node setup.mjs --doctor` after installation to launch a real, offline Chromium session and check that it renders a title. Setup performs this check automatically. It requests sandboxing and fails on a failed launch. The check alone cannot certify OS isolation. Use `node setup.mjs --start` to reuse the built files.
+
+On Windows the experimental **Start-Ensay.cmd** launcher looks for Node and invokes setup on a fresh extraction. A previously built checkout uses the start path. Review the script before running it. Respect local download and execution policies. Use a new folder for a release update.
+
+## Backup, update, restore and uninstall
+
+1. Close the dashboard server and fixture terminals. Copy the whole .ensay directory, or the directory selected with ENSAY_DATA, into private storage. The database and snapshots are sensitive.
+2. Install the new source in an empty directory. Copy the backup into the new .ensay directory before starting. Keep an untouched backup. Reconnect any app whose port or ownership marker changed.
+3. For rollback, stop the new server, use the old source and restore the untouched directory. Opening an upgraded database with older code may fail.
+4. To uninstall, close ENSAY, remove the temporary marker from the test app and delete only the ENSAY installation directory and its dedicated data if no longer needed. The Playwright browser cache may be shared with other projects. Do not remove shared runtimes, Node, or unrelated caches.
+
+## Platform qualification
+
+On each unverified OS start from a fresh ZIP with no node_modules. Run setup with --no-start, then --doctor and the [test commands](TESTING.md). Use the full path from Command Prompt for paths with spaces on Windows. Start ENSAY twice and check persistence. Test cancellation, recovery and the marker workflow. Record the OS version, CPU architecture, Node, npm, Chromium and failing command. On Windows additionally try Start-Ensay.cmd twice. Public CI does not replace launcher and accessibility checks by a local user.

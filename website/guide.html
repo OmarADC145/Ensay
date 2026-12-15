@@ -7,7 +7,7 @@
 </head><body>
 <header class="shell masthead"><a class="logo" href="./"><img src="assets/mark.svg" width="32" height="32" alt="">ensay<span>.</span></a><a class="button" href="./#install">Install</a></header>
 <main class="shell manual">
-<p class="eyebrow">Local testing · 0.2 alpha</p>
+<p class="eyebrow">Local testing · 0.3 beta</p>
 <h1>Did the fix hold<span>?</span></h1>
 <p>Try a small task app. It appears to save a reminder, but the reminder disappears on reload. You can prove this in Chromium and check the correction with exactly the same steps.</p>
 <h2 id="first">01 / Open a lab</h2>
@@ -25,6 +25,12 @@
 <h2>04 / Bring your app</h2>
 <p>Use an owned, disposable local build with synthetic inputs, same-origin GET assets and data-testid attributes. Serve the marker under <code>/.well-known/ensay</code> while testing. Redirects, credentials, writes, third-party resources and inline scripts are unsupported. Keep load and fault experiments inside Orbit Store.</p>
 <p><a href="https://github.com/OmarADC145/Ensay/blob/main/docs/LOCAL_APPS.md">Read the scope and examples ↗</a> · <a href="https://github.com/OmarADC145/Ensay/blob/main/docs/INSTALL.md">Troubleshooting ↗</a></p>
+<h2>05 / Check a React application</h2>
+<p>Daybook shows how a successful response can leave an outdated title on screen. In a new project choose Disposable API simulation, generate a marker and use port 4175. Run the following command, paste the marker and import <code>examples/flows/daybook.json</code> in Scenario Studio.</p>
+<pre><code>npm run daybook -- original 4175</code></pre>
+<p>Open Evidence map. Find the successful synthetic update and the failed text assertion. Reconnect to the patched revision with a fresh marker and repeat. A local GET configures the app. Simulated edits never leave the runner.</p>
+<p>Review an explicit budget or required check under Release gate. Download the policy to repeat the decision from the CLI. For a separate outage and recovery demonstration use Resilience lab.</p>
+<details lang="es"><summary>Cómo empezar en español</summary><p>Descomprime el código e instala Node.js 24.15 o posterior. Ejecuta <code>node setup.mjs</code> y abre <code>http://127.0.0.1:3000</code>. Elige Run checkout flow en la tienda de prueba. En Time Machine revisa el error 422. Exporta la evidencia y usa Review fix para comprobar la corrección. Usa datos ficticios y revisa las capturas antes de compartirlas.</p></details>
 <h2 id="credits">Credits</h2>
 <p>ENSAY and original site assets · <a href="assets/apache-license.txt">Apache 2.0</a>. Fonts · <a href="assets/inter-license.txt">Inter</a> and <a href="assets/plex-license.txt">IBM Plex Mono</a> under the SIL Open Font License. Screenshots show real synthetic runs. See <a href="https://github.com/OmarADC145/Ensay/blob/main/THIRD_PARTY.md">third-party notices</a>.</p>
 </main></body></html>

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0-beta.1 · private Linux review
+
+- Added three explicit local permission modes, a React journal experiment and a per-session in-memory service. Existing local connections keep GET-only interaction.
+- Record conditional decisions and response references. Verify trace completeness, visualize reached actions and re-evaluate configurable CLI policies.
+- Added an isolated outage and recovery experiment, a paired header control and cancellable browser UI.
+- Expanded model decision controls, retained deterministic behavior and added an offline installation doctor.
+- Keep v1 and earlier v2 capsules readable. New v2 fields require an updated reader. No database format change from 0.2.
+
 ## 0.2.0-alpha.1 · private review
 
 - Authorized GET-only local application bridge, disposable task and guide fixtures, v2 node editor and expanded ProofBench.

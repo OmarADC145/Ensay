@@ -12,13 +12,13 @@ The open-source pre-production intelligence platform
 
 </div>
 
-![ENSAY Mission Control with results from eight real, local runs of the Orbit Store demo](docs/screenshots/mission-control.png)
+![Evidence map linking a Daybook browser session to requests and assertions](docs/screenshots/observed.png)
 
 A checkout request returns **422**. Your patch turns the test green. Did the new test still place an order?
 
 ENSAY pairs the failed and repaired journeys. It checks whether the same browser, steps, inputs and assertions reached the order endpoint. Then it checks the response, receipt and cart state. You can inspect the exact step where the outcome changed and give another developer the evidence to repeat it.
 
-**v0.2.0-alpha.1** · Bring a local app. Give ENSAY a small, disposable build and a sequence of checks. A failed run keeps its evidence. After a change, ENSAY checks that the same assertion was reached and passed. No account, API key, telemetry or model required.
+**v0.3.0-beta.1** · Bring a local app. Give ENSAY a small, disposable build and a sequence of checks. A failed run keeps its evidence. After a change, ENSAY checks that the same assertion was reached and passed. No account, API key, telemetry or model required.
 
 ![A local task that disappears after reload is preserved in the second revision](docs/screenshots/local-compare.png)
 
@@ -29,7 +29,7 @@ ENSAY pairs the failed and repaired journeys. It checks whether the same browser
 Use Node.js **24.15 or newer** with npm, Git and a regular user account. The initial install needs an internet connection for packages and the Playwright browser. Linux requires the [Chromium system libraries](https://playwright.dev/docs/browsers#install-system-dependencies) and an operational browser sandbox.
 
 ```sh
-git clone https://github.com/OmarADC145/Ensay.git
+git clone --branch phase-ii/local-launch https://github.com/OmarADC145/Ensay.git
 cd Ensay
 node setup.mjs
 ```
@@ -46,6 +46,20 @@ Open **[127.0.0.1:3000](http://127.0.0.1:3000)**. The command builds the dashboa
 ![Editing the executable persistence scenario](docs/screenshots/local-studio.png)
 
 The [supported subset](docs/LOCAL_APPS.md) uses relative GET requests and data-testid. No authenticated or production sites. Load, fault and security experiments stay in the built-in lab. Run `npm run bench:local` to exercise both additional apps and negative controls.
+
+### When the API says yes but the screen says no
+
+The Daybook React app receives a successful edit response. Its original build keeps showing the old title. [Run the journal experiment](docs/LOCAL_APPS.md#permissions-and-the-daybook-fixture) and open **Evidence map**. Follow the simulated PATCH through the observed screen check, then run the corrected revision. Choose a required assertion under Release gate and download its policy for the CLI.
+
+| Try it | What runs |
+| --- | --- |
+| `npm run bench:daybook` | A new browser profile for each rehearsal, a local GET and disposable session writes held only in memory |
+| `npm run bench:recovery` | A private mock returns 503, recovers and restores a response header |
+| `npm run --silent cli -- validate examples/flows/daybook.json --scope disposable` | An offline program and permission check |
+
+![Real recovery experiment in a server-owned fixture](docs/screenshots/resilience.png)
+
+[Requirements and limits](docs/REQUIREMENTS.md) · [Release evidence](docs/releases/v0.3.0-beta.1/README.md) · [Resilience methodology](docs/RECOVERY.md)
 
 ### Your first experiment
 
@@ -102,8 +116,10 @@ flowchart LR
   API --> Jobs[One cancellable job]
   Jobs --> PW[Sandboxed Chromium]
   PW --> Bridge[Bounded GET bridge]
+  PW --> Mock[Opt-in synthetic session in memory]
   Bridge --> Owned[Authorized IPv4 loopback app]
   PW --> Store[Orbit Store on loopback]
+  API --> Recovery[Isolated recovery experiment]
   Jobs --> Stock[Bounded stock probes]
   Stock --> Store
   API --> Proof[.proof capsule]

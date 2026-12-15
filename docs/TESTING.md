@@ -1,6 +1,6 @@
 # Testing ENSAY
 
-After the checks below run `npm run bench:local` for [independent fixtures](PROOFBENCH.md). The local dashboard test builds on the production bundle and verifies a round trip through two project revisions, capsule inspection and mobile layout. The [CLI reference](CLI.md) covers local projects. See [measured results](releases/v0.2.0-alpha.1/README.md).
+After the checks below run `npm run bench:local` for [independent fixtures](PROOFBENCH.md). The local dashboard test builds on the production bundle and verifies a round trip through two project revisions, capsule inspection and mobile layout. The [CLI reference](CLI.md) covers local projects. See [measured results](releases/v0.3.0-beta.1/README.md).
 
 Use Node.js 24.15 or newer with npm. Run from the repository root as a regular user. Chromium needs a working sandbox and its [system dependencies](https://playwright.dev/docs/browsers#install-system-dependencies). Never disable the sandbox to make a test pass.
 
@@ -85,3 +85,17 @@ Open the dashboard and create a project. Run checkout, inspect the failing order
 ## Source release inventory
 
 With npm 11, `npm sbom --sbom-format=cyclonedx --omit=dev --package-lock-only` emits a CycloneDX JSON inventory of production npm components and workspaces. It excludes browser downloads and operating-system libraries. For build dependencies, consult the [full lock inventory](licenses/npm.md). Generate the independent file grammar with `node packages/cli/index.ts schema`. The reader performs additional checks beyond JSON Schema.
+
+## Integrated acceptance
+
+| Workflow | Evidence | What the check exercises |
+| --- | --- | --- |
+| A | tests/e2e.test.ts | First project, demo, capture, failure, replay and reviewed patch |
+| B | tests/local-e2e.test.ts and tests/cli.test.ts | Authorized local app, export, inspect, replay and comparison |
+| C | benchmarks/daybook.ts | Configured Returning user, bounded choices, synthetic session, response and screen assertions, action limit |
+| D | tests/recovery.test.ts and tests/lab-e2e.test.ts | Interruption, stop acknowledgment, cleanup and repeat |
+| E | npm run bench:recovery | Missing nosniff header on known JSON, passive comparison with corrected control |
+| F | tests/policy.test.ts and tests/cli.test.ts | Validation, machine-readable decisions, CLI reproduction and offline capsule verification |
+| G | tests/lab-e2e.test.ts | Low-resource run, navigation during execution, map, policy download and mobile checks |
+
+Use npm run bench:daybook and npm run bench:recovery after the first two benchmarks. The tests run serially. For local synthetic captures set ENSAY_CAPTURE to a private temporary directory. Keep .proof files out of version control. The reported navigation duration includes test-driver scheduling. It is a single observation.

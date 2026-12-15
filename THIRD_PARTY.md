@@ -1,5 +1,7 @@
 # Third-party software
 
+The 0.3 release retains the 0.2 external npm resolutions. Daybook uses the existing React and Vite packages. The distribution is source-only. Generated JavaScript, Python wheels, model weights, Chromium and installed dependencies are excluded. The static website embeds only the project assets and fonts listed below.
+
 The 0.2 workspace version change has no new npm dependency or external lockfile resolution. The static guide uses the same Inter and IBM Plex Mono fonts with their OFL notices under website/assets. The original wireframe, mark and screenshots of synthetic runs are included with this source. The reference [model experiment](docs/MODELS.md) distributes results and evaluation code only. No weights, Python runtimes or browser binaries are bundled. Apache-2.0 remains the project license. Preserve upstream notices when redistributing dependencies.
 
 ENSAY’s original code is available under [Apache-2.0](LICENSE). Dependencies and fonts retain their own terms. This review covers a source release that installs separate packages with npm. For a built dashboard, include the [dashboard notices](docs/licenses/dashboard.txt) alongside the assets. Keep browser binaries, the Node.js installation and dependency caches out of source release archives.

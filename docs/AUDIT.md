@@ -1,4 +1,20 @@
-# Independent audit · 0.2 alpha
+# Independent audit
+
+## Phase III delta · 0.3
+
+The isolated 0333159 checkout passed clean setup, compilation, lint, types, all 55 tests and both original benchmark commands. The prior positive reports reproduced. Its verification did not cover simulated writes, recovery job isolation or model abstention.
+
+| Impact | Finding and change | Evidence |
+| --- | --- | --- |
+| High | Unscoped application writes would cross the approved target boundary. Only reserved paths are intercepted by the volatile synthetic service. Real app transport remains GET-only. | Daybook counts any upstream write and rejects non-disposable use. |
+| High | Successful status could be inconsistent with evidence for newly introduced branch and response nodes. Enforce source links, scope, observed document responses and successful path completeness. | Negative controls in daybook.ts, proof.test.ts and local-editor.test.ts |
+| Medium | JS-free inspection stalled while running the JS-based accessibility audit. Unsupported combinations are now refused before launch. | Static browser test in local.test.ts |
+| Medium | Operator cancellation could leave the recovery form without a reliable acknowledgment. Use an experiment-specific identifier and await cleanup. | lab-e2e.test.ts stops, restarts and checks recovery. |
+| Medium | Valid structured output did not guarantee safe action selection. Keep model decisions disconnected from execution. | Expanded offline evaluation, four unsafe cases, zero safe abstentions for the constrained decoder. |
+
+See [current release records](releases/v0.3.0-beta.1/README.md). The following audit is the historical 0.2 report.
+
+## Historical 0.2 review
 
 The starting point was a clean detached checkout of main at 4f038a2. The authenticated personal account OmarADC145 had admin access to the private OmarADC145/Ensay repository. The existing prerelease v0.1.0-alpha resolves to 5975a4d. Publication remains an owner decision. No change to visibility was attempted.
 

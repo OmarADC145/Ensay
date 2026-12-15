@@ -7,7 +7,7 @@ function tour() {
   if (panels.some(panel => !panel)) return
 
   tabs.setAttribute('role', 'tablist')
-  tabs.setAttribute('aria-label', 'Recorded Orbit Store screenshots, version 0.1')
+  tabs.setAttribute('aria-label', 'Recorded local experiments')
   function select(index, focus = false) {
     links.forEach((link, i) => {
       link.tabIndex = i === index ? 0 : -1
@@ -16,6 +16,7 @@ function tour() {
     })
     if (focus) {
       links[index].focus({ preventScroll: true })
+      links[index].scrollIntoView({block:'nearest',inline:'nearest'})
       // Keep the controls visible when switching between screenshots.
       history.replaceState(null,'', links[index].hash)
     }

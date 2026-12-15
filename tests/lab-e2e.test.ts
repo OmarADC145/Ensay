@@ -8,7 +8,7 @@ import axe from 'axe-core'
 import { start } from '../apps/server/index.ts'
 import { startDaybook } from '../apps/fixtures/daybook.ts'
 import { LabClient } from '../packages/cli/client.ts'
-import { flowSchema, localScenario } from '../packages/protocol/index.ts'
+import { flowSchema } from '../packages/protocol/index.ts'
 import { verifyProof } from '../packages/evidence/index.ts'
 import { policySchema } from '../packages/protocol/policy.ts'
 

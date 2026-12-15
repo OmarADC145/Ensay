@@ -23,9 +23,39 @@ console.log(
   'ENSAY · ' + process.platform + ' / ' + process.arch + ' · Node ' + process.version + ' · npm',
 )
 npm('--version')
-if (!process.argv.includes('--check')) {
-  npm('ci')
+const mode = process.argv[2]
+if (
+  process.argv.length > 3 ||
+  (mode && !['--check', '--doctor', '--no-start', '--start'].includes(mode))
+) {
+  console.error('Usage: node setup.mjs [--check | --doctor | --no-start | --start]')
+  process.exit(1)
+}
+async function checkBrowser() {
+  let browser
+  try {
+    const { chromium } = await import('playwright')
+    browser = await chromium.launch({ chromiumSandbox: true, timeout: 12000 })
+    const context = await browser.newContext({ offline: true, serviceWorkers: 'block' })
+    const page = await context.newPage()
+    await page.setContent('<title>ENSAY</title>')
+    if ((await page.title()) !== 'ENSAY') throw Error()
+    console.log('Offline Chromium ' + browser.version() + ' started with sandbox requested.')
+  } catch {
+    console.error(
+      'Could not start sandboxed Chromium. Check npm ci, npm run browser and your OS libraries. See docs/INSTALL.md.',
+    )
+    process.exitCode = 1
+  } finally {
+    await browser?.close()
+  }
+}
+if (mode === '--doctor') await checkBrowser()
+else if (mode === '--start') npm('start')
+else if (mode !== '--check') {
+  npm('ci', '--no-audit', '--no-fund')
   npm('run', 'browser')
   npm('run', 'build')
-  if (!process.argv.includes('--no-start')) npm('start')
+  await checkBrowser()
+  if (!process.exitCode && mode !== '--no-start') npm('start')
 }

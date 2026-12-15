@@ -53,22 +53,35 @@
     </div>
 
     <section id="product" class="shell gallery" aria-label="Product tour">
-      <a href="assets/local-compare.png"><img src="assets/local-compare.png" width="1440" height="1000" style="width:100%;height:auto" loading="lazy" alt="Local task list comparison. The original lost a task after reload. The second revision retained it."></a>
-      <p class="caption">Field notes · v0.2 alpha · Two observed revisions of a local task app. Same scenario, different persistence result.</p>
       <div class="rail">
         <div class="views">
+          <a href="#evidence-map">Evidence map</a>
+          <a href="#resilience">Resilience lab</a>
+          <a href="#local-pair">Verify a fix</a>
           <a href="#mission">Mission Control</a>
           <a href="#studio">Scenario Studio</a>
           <a href="#time">Time Machine</a>
           <a href="#compare">Compare runs</a>
         </div>
-        <span class="tag">Orbit Store demo · v0.1</span>
+
+      </div>
+      <div class="frame" id="evidence-map">
+        <a href="assets/observed.png"><img src="assets/observed.png" width="1440" height="1000" alt="Daybook's recorded actions, requests and checks in the Evidence map."></a>
+        <div class="caption"><strong>What did the browser see?</strong> Follow a React journal edit from a synthetic request to the text on screen. Daybook · 0.3 beta.</div>
+      </div>
+      <div class="frame" id="resilience">
+        <a href="assets/resilience.png"><img src="assets/resilience.png" loading="lazy" width="1440" height="1000" alt="Measured error rates before, during and after a scripted outage."></a>
+        <div class="caption"><strong>Can the service recover?</strong> A disposable local service returns 503 errors, then resumes normal responses. This experiment never contacts your app. Stock fixture · 0.3 beta.</div>
+      </div>
+      <div class="frame" id="local-pair">
+        <a href="assets/local-compare.png"><img src="assets/local-compare.png" width="1440" height="1000" loading="lazy" alt="The original lost a task after reload. The second revision retained it."></a>
+        <div class="caption"><strong>Did the same check pass?</strong> Two local revisions and one persistence test. A shorter journey cannot stand in for a repair. Field notes · 0.2 alpha.</div>
       </div>
       <div class="frame" id="mission">
         <a href="assets/mission-control.png">
           <img src="assets/mission-control.png" width="1440" height="1024" alt="Mission Control showing eight recorded runs and the latest checkout failure. Open full size.">
         </a>
-        <div class="caption"><strong>Watch a journey unfold.</strong> Inspect actions, timings and findings as the browser works. This capture shows eight local demo runs.</div>
+        <div class="caption"><strong>Watch a journey unfold.</strong> Inspect actions, timings and findings as the browser works. This series of four screenshots shows the Orbit Store demo from 0.1 alpha.</div>
       </div>
       <div class="frame" id="studio">
         <a href="assets/studio.png">
@@ -148,6 +161,10 @@
         <details>
           <summary>What might I have missed?</summary>
           <p>The demo runner observes response headers and cookie policy, looks for layout overflow and runs optional accessibility checks. Treat these as leads for a human review. They cannot certify security or accessibility.</p>
+        </details>
+        <details>
+          <summary>Where does my data go?</summary>
+          <p>The dashboard talks to a local server. Test records stay in SQLite on your machine. Only authorized local GET requests reach your test build. The disposable API keeps simulated writes in memory. Screenshots can reveal private text, so review them before sharing.</p>
         </details>
         <details>
           <summary>Do I need an AI model?</summary>

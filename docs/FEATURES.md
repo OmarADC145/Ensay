@@ -1,4 +1,4 @@
-# Feature status · 0.2.0-alpha.1
+# Feature status · 0.3.0-beta.1
 
 **VERIFIED** has an observed result or executable check at the stated scope. **IMPLEMENTED** has working code with incomplete validation. **EXPERIMENTAL** identifies an intentionally narrow contract or limited evidence. **PLANNED** has no shipped implementation. **BLOCKED** identifies a concrete dependency. [Progress](../PROGRESS.md) records publication and test status.
 
@@ -11,11 +11,14 @@
 | Repair evidence | VERIFIED | Recorded versioned checks and matched trace prefixes. A passing but weakened flow cannot verify an earlier failure. |
 | Local app compatibility | EXPERIMENTAL | Effects of CSP, synthetic origin and network restrictions vary by build. |
 | Static website | VERIFIED | Locally rendered landing page and guide. Hosting is BLOCKED pending publication. |
-| Sandbox Factory | VERIFIED | Built-in Orbit Store only. Fresh Chromium process and context per journey. Fixed API contract and switchable payload. No VM isolation. |
-| Ghost Users | VERIFIED | Seeded desktop clicks, mobile taps and keyboard navigation. Fixed goal, expected cart state and bounded step list. No consumer opinions or model agents. |
+| Sandbox Factory | VERIFIED | Orbit Store, a fresh in-memory session in disposable mode and an isolated recovery mock. Fresh Chromium process and context per journey. Fixed API contract and switchable payload. No VM isolation. |
+| Ghost Users | VERIFIED | Seeded desktop clicks, mobile taps and keyboard navigation. Bounded flows, named presets, explicit visible choices and time budgets. No consumer opinions or model agents. |
 | Integrity and API contract | VERIFIED | Cart state after reload, order response, receipt, empty cart, runtime error events and negative tests. No generic OpenAPI or CRUD suite. |
 | Scenario Studio | VERIFIED | Orbit editor and local v2 conditional flows with bounded repetition, reorder, undo, custom scenarios, validated JSON exchange, CLI execution and maximum 16 steps |
 | Time Machine | VERIFIED | Discrete screenshot and event replay, filtering, seeking, playback and technical data. No runtime rewind or video recording. |
+| Evidence map | VERIFIED | Zoom, filter, response links, step reach counts, recorded control centers and distinct outcome sequences. No inference of internal services. |
+| Resilience lab | VERIFIED | Bounded scripted outage, recovery, passive header retest and JSON export. No traffic to the project. |
+| Scoped local mode | VERIFIED | Static JS-off inspection, interactive browser GET, disposable synthetic session and scoped in-memory CRUD. |
 | Failure DNA | EXPERIMENTAL | Interactive sequence of up to seven same-step observations in the preceding five seconds. No general root cause inference. |
 | Proof Capsule and privacy | VERIFIED | v1 reader and v2 JSON, bounded masked PNGs, redaction, SHA-256, offline verification, export, explicit reproduction and deletion. No signature or encryption. |
 | Parallel Universe | VERIFIED | Matched checkout and local scenario comparison, test completeness guard, finding changes, screenshot pairing, slider, side by side and RGBA diff |
@@ -27,10 +30,10 @@
 | Intelligence | VERIFIED | Deterministic questions with event references, CLI and browser, no model needed |
 | Optional Ollama | EXPERIMENTAL | Local-only model discovery and intent routing. Mock transport tested. No real-model accuracy claims. |
 | Real-model benchmark | VERIFIED | Separate CPU ONNX experiment. Navigation accuracy was insufficient for autonomous action. See [results](MODELS.md). |
-| CLI, release gates and ProofBench | VERIFIED | Orbit plus two independent apps and negative controls. Explicit exit-code gates and optional p95 budget. |
+| CLI, release gates and ProofBench | VERIFIED | Orbit plus three independent apps and negative controls. Explicit exit-code gates and optional p95 budget. |
 | MCP | EXPERIMENTAL | Bounded read-only resource over stdio. Protocol tests with a child process. No external agent integration test. |
 | Community | IMPLEMENTED | Public-format scenarios, CLI, issue and PR templates, internal engine interface and contribution instructions |
-| Additional features | PLANNED | Architecture Explorer, distributed traces, heatmaps, funnels, behavioral models, complex graphs, unrestricted app protocols, cross-browser matrix, dependency database, in-app SBOM export, signed proofs, extension runtime, hardware quotas and desktop packaging |
+| Additional features | PLANNED | Instrumented service topology, distributed traces, aggregate heatmaps, independent learned agents, complex graphs, unrestricted app protocols, cross-browser matrix, dependency database, in-app SBOM export, signed proofs, extension runtime, hardware quotas and desktop packaging |
 
 ## Interpreting data
 

@@ -55,3 +55,22 @@ The database uses a schema version in SQLite's user_version, strict tables, fore
 | Theme, density and motion | Dark, comfortable, full | Browser-local preferences. System reduced motion also applies. |
 
 Keep the default listener. Read the [threat model](THREAT_MODEL.md) before changing any network setting. API routes remain alpha and may change. Only the documented scenario and proof formats are intended as external file contracts.
+
+## 0.3 interfaces
+
+The operator selects permissions outside the scenario. The dashboard and CLI use the same flow validation, comparison and policy code. Original GET-only interaction remains the compatibility mode for records without scope. Daybook is a separately built React application. A synthetic session and notes service is created inside the local engine only for a disposable context. No connection to an upstream write endpoint exists.
+
+| HTTP operation | Input and scope | Result |
+| --- | --- | --- |
+| POST /api/projects/{id}/challenge | Empty object on an eligible project | Short-lived marker |
+| POST /api/projects/{id}/connect | port, revision, screenshots, optional scope | Authorized project and flow |
+| POST /api/projects/{id}/health | Empty object | Marker status |
+| PATCH /api/projects/{id} | Validated flow on a connected app | Updated project |
+| POST /api/runs | Project ID, engine, scenario, optional flow, expectedTarget and replay | Local run, followed by GET /api/runs/{id} |
+| POST /api/cancel | Empty object | Cancels the active regular run |
+| GET /api/runs/{id}/proof | Terminal run | Compact verified format |
+| POST /api/inspect-proof | Bounded application/octet-stream | Sanitized projection |
+| POST /api/recovery | Caller-generated UUID v4 id, requests and concurrency | Recovery report after completion |
+| POST /api/recovery/cancel | Matching id | Stops and waits for fixture cleanup |
+
+Follow apps/server/http.ts for host, origin and X-Ensay checks. Mutation bodies are JSON except for capsule inspection. Recovery reports are distinct from retained browser runs. Download the JSON before changing views. See [CLI](CLI.md), [models](MODELS.md) and [record structure](EVIDENCE_FORMAT.md).

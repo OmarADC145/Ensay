@@ -224,3 +224,5 @@ footer nav { font-size: .87rem; flex-wrap: wrap; gap: .6rem 1.6rem }
 .manual a { text-decoration: underline; color: var(--text) }
 .manual img { width: 100%; height: auto; margin-block: 1.25rem }
 .manual pre { white-space: pre-wrap; overflow-wrap: anywhere; border-left: 2px solid #b6ff45; padding-left: 1rem }
+.views{flex-wrap:wrap;row-gap:0}
+@media (min-width:721px){.views{column-gap:clamp(1rem,2.1vw,2rem)}}

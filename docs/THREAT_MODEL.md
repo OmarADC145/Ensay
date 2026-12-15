@@ -52,3 +52,17 @@ On a suspicious run, cancel it, close the server and inspect the selected scenar
 ## Review before expanding scope
 
 Expanding beyond the local GET subset or adding arbitrary plugins, remote inference or shared hosting changes the trust model. First define permission grants, isolated browser and worker identities, network-level destination enforcement, model data consent, per-user authentication, resource quotas and revocation. Include regression tests for every new boundary. Run `node --test tests/server.test.ts` for API and storage checks and `npm test` for the integrated suite.
+
+## 0.3 privilege separation
+
+| Mode | Authority | Data lifetime |
+| --- | --- | --- |
+| Static inspection | Same-origin GET bridge, application JS disabled. No form actions, response assertions or JS-based axe | New context per run |
+| Browser interaction | Approved application with scripting, GET bridge and structured actions | New context, cookies and storage discarded |
+| Disposable simulation | Browser interaction plus the exact in-memory /__ensay/ session and notes APIs | Maximum 24 synthetic operations. No upstream writes |
+| Resilience lab | Server-owned stock mock only. No host, file or port input | One bounded task. Cancellation scoped by job ID, disconnect or shutdown |
+| Defensive review | Existing Orbit checks and a paired passive header check on the recovery fixture | Local results. No active third-party assessment |
+
+Old local connections retain GET interaction behavior. Imported flows cannot upgrade target permissions. An explicit expected target is mandatory for disposable runs. The session fixture accepts a fixed synthetic alias and prescribed values. It demonstrates state transitions, without credential validation. Regular GET endpoints must have no state-changing side effects. Resource limits are cooperative. The localhost API assumes a trusted account and processes. Neither the ownership marker nor the experiment ID establishes OS identity.
+
+The expanded model challenge included unsafe choices. Models are excluded from the execution and policy paths. Rendering a model answer, web page, or imported capsule cannot authorize IO. Error messages with application content remain withheld. Review any exported scenario or screenshot before handing it to an external tool.

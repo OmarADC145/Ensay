@@ -466,7 +466,7 @@ function App() {
         <div className="version">
           <span className="dot" />
           <span>{online ? 'Local engine' : 'Reconnecting'}</span>
-          <small>v0.2 α</small>
+          <small>v0.3 β</small>
         </div>
       </aside>
       <div className="body">

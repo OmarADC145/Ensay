@@ -34,6 +34,7 @@ IDs refer to Phase III section numbers. Each row groups requirements sharing the
 | 26 P2 | Guided first run, help and onboarding · I7 II15 | VERIFIED | main.tsx, docs/INSTALL.md | Orbit E2E and owner quick start | Local account must support Chromium sandbox |
 | 27 P2 | Streaming, retention, budgets, reduced footprint, abort and cleanup · I9 II16 | IMPLEMENTED | apps/server, packages/runner | tests/server.test.ts and benchmark RSS | No hard OS quotas, paged history or full list virtualization. No physical i5 validation |
 | 28 P0 | Cross-platform source launcher, reinstall, backup and upgrade · II15 | VERIFIED | setup.mjs, docs/INSTALL.md | Linux clean archive test | Windows and macOS BLOCKED on native runner evidence. No signed binary or desktop wrapper |
+| 28b P2 | Offline Chromium doctor and Windows command wrapper | IMPLEMENTED | setup.mjs, Start-Ensay.cmd | Linux doctor and setup passed | Windows wrapper awaits native qualification |
 | 29 P3 | Public site and guide · II20 | IMPLEMENTED | website, .github/workflows/pages.yml | Local browser checks | Hosting BLOCKED pending publication. No custom domain |
 | 30 P3 | CLI, read-only MCP and extensibility · I10,16 II19 | IMPLEMENTED | packages/cli, docs/EXTENSIONS.md | CLI and proof tests | Community templates through Git. Dynamic third-party code excluded until sandboxed |
 | 31 P1 | Release policies and machine-readable gates · I6 II19 | VERIFIED | packages/protocol/policy.ts | CLI examples and policy tests | Explicit invocation only. Never blocks a deployment by default |
