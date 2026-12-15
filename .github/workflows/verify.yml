@@ -33,6 +33,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
+      - run: npm run check:site
       - run: npm run bench
       - run: npm run bench:local
       - run: npm run bench:daybook

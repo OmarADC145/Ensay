@@ -99,3 +99,7 @@ With npm 11, `npm sbom --sbom-format=cyclonedx --omit=dev --package-lock-only` e
 | G | tests/lab-e2e.test.ts | Low-resource run, navigation during execution, map, policy download and mobile checks |
 
 Use npm run bench:daybook and npm run bench:recovery after the first two benchmarks. The tests run serially. For local synthetic captures set ENSAY_CAPTURE to a private temporary directory. Keep .proof files out of version control. The reported navigation duration includes test-driver scheduling. It is a single observation.
+
+## Website before publication
+
+Run `npm run check:site` from the source root after installing Chromium. The checker maps the website directory to an offline Pages-style subdirectory in a fresh sandboxed browser. It verifies local destinations and anchors, the seven screenshot tabs, arrow-key wraparound, image decoding and document widths. The landing page and guide are checked at 1440, 390 and 320 CSS pixels with axe. The check does not visit GitHub or validate remote availability. Verify the public main ZIP link after merging and changing visibility. Run the same check in the public Verify workflow before deploying.

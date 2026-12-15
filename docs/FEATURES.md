@@ -1,6 +1,6 @@
 # Feature status · 0.3.0-beta.1
 
-**VERIFIED** has an observed result or executable check at the stated scope. **IMPLEMENTED** has working code with incomplete validation. **EXPERIMENTAL** identifies an intentionally narrow contract or limited evidence. **PLANNED** has no shipped implementation. **BLOCKED** identifies a concrete dependency. [Progress](../PROGRESS.md) records publication and test status.
+**VERIFIED** has an observed result or executable check at the stated scope. **IMPLEMENTED** has working code with incomplete validation. **EXPERIMENTAL** identifies an intentionally narrow contract or limited evidence. **PLANNED** has no shipped implementation. **BLOCKED** identifies a concrete dependency. **FAILED** records an unmet experimental criterion. [Progress](../PROGRESS.md) records publication and test status.
 
 | Area | Status | Scope and boundary |
 | --- | --- | --- |

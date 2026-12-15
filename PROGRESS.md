@@ -34,3 +34,7 @@ The first browser exercise could lose the Stop command while the form changed st
 ## Phase III · setup and public site
 
 The 0.3.0-beta.1 code was extracted from Git into an isolated directory. node setup.mjs --no-start installed pinned dependencies, built both apps and launched offline sandboxed Chromium 160.0.8195.19. The first lint found an unused test import, removed before rechecking lint and types. The local website and guide passed 320, 390 and 1440 px checks and the seven gallery tabs loaded actual captures. Windows launch remains unverified.
+
+## Phase III · private distribution follow-up
+
+The separate offline website check passed with both pages at three widths, seven image panels, internal anchors and keyboard navigation. Lint and TypeScript passed after adding this check to the public-only workflow. The review README links to the development source. The static deployment links to main, which requires merge before publishing. The source archive does not include dependency caches, weights or browser binaries.

@@ -1,4 +1,4 @@
-# Threat model · v0.2 alpha
+# Threat model · v0.3 beta candidate
 
 ENSAY is a single-user lab for Orbit Store and authorized disposable local apps. Run it as an unprivileged user on a trusted workstation. Keep secrets, customer data, private application URLs and production sessions out of the lab. The demo order identifier and shopping cart are synthetic.
 

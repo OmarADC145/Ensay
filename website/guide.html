@@ -11,7 +11,7 @@
 <h1>Did the fix hold<span>?</span></h1>
 <p>Try a small task app. It appears to save a reminder, but the reminder disappears on reload. You can prove this in Chromium and check the correction with exactly the same steps.</p>
 <h2 id="first">01 / Open a lab</h2>
-<p>Use Node.js 24.15 or newer as a regular user. Extract the source archive, open a terminal in the extracted folder and run <code>node setup.mjs</code>. The first install needs internet access for npm packages and Chromium. Visit <code>http://127.0.0.1:3000</code>.</p>
+<p>Use Node.js 24.15 or newer as a regular user. Extract the <a href="https://github.com/OmarADC145/Ensay/archive/refs/heads/main.zip">source archive</a>, open a terminal in the extracted folder and run <code>node setup.mjs</code>. The first install needs internet access for npm packages and Chromium. Visit <code>http://127.0.0.1:3000</code>.</p>
 <p>Choose the project menu, create a project named Field notes, then choose <strong>Connect local app</strong>. Generate a marker, keep it private and in a second terminal run the following from the same directory.</p>
 <pre><code>node apps/fixtures/index.ts tasks original 4173</code></pre>
 <p>Paste the marker at the terminal prompt. Enter <code>http://localhost:4173</code> and revision <code>original</code> in ENSAY. Confirm permission and connect. Screenshots are optional. Use synthetic content and inspect all evidence before sharing.</p>
@@ -23,7 +23,7 @@
 <p>Keep the port and capture setting, set the revision to <code>patched</code> and connect again. Repeat the saved scenario. Compare runs checks that the same assertion actually passed. This pair only covers the tested path.</p>
 <img src="assets/local-compare.png" alt="After the patch, Book a train survives reload in the second run." width="1440" height="1000">
 <h2>04 / Bring your app</h2>
-<p>Use an owned, disposable local build with synthetic inputs, same-origin GET assets and data-testid attributes. Serve the marker under <code>/.well-known/ensay</code> while testing. Redirects, credentials, writes, third-party resources and inline scripts are unsupported. Keep load and fault experiments inside Orbit Store.</p>
+<p>Use an owned, disposable local build with synthetic inputs, same-origin GET assets and data-testid attributes. Serve the marker under <code>/.well-known/ensay</code> while testing. Redirects, credentials, writes, third-party resources and inline scripts are unsupported. Keep load and fault experiments inside the bundled labs.</p>
 <p><a href="https://github.com/OmarADC145/Ensay/blob/main/docs/LOCAL_APPS.md">Read the scope and examples ↗</a> · <a href="https://github.com/OmarADC145/Ensay/blob/main/docs/INSTALL.md">Troubleshooting ↗</a></p>
 <h2>05 / Check a React application</h2>
 <p>Daybook shows how a successful response can leave an outdated title on screen. In a new project choose Disposable API simulation, generate a marker and use port 4175. Run the following command, paste the marker and import <code>examples/flows/daybook.json</code> in Scenario Studio.</p>

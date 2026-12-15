@@ -18,6 +18,7 @@ node setup.mjs --no-start
 npm run lint
 npm run typecheck
 npm test
+npm run check:site
 npm run bench
 npm run bench:local
 npm run bench:daybook
@@ -38,6 +39,7 @@ Setup installed locked dependencies, built the dashboard and Daybook, and launch
 | [Separate low-resource capture](low-resource.json) | 41 recorded events. One interaction while running took 261 ms via Playwright. Server RSS sample 165 MB. |
 | [Audit](npm-audit.json) and [inventory](sbom.cdx.json) | Zero advisories reported at query time. CycloneDX for production dependencies, excluding browser, OS and development tools. |
 | [Proof schema](capsule.schema.json) | Structural grammar only. Use the CLI verifier for references, hashes and trace consistency. |
+| [Website follow-up](site.json) | Offline Pages paths, seven screenshot tabs, arrow navigation, local links and six viewport checks. The site check was added after the integrated test run and executed separately. |
 
 The host exposed two execution slots on a Xeon Platinum 8573C. Resource samples omit separate browser processes where indicated. The stock service shares a process with the driver. Timings are descriptive. Compare neither these samples to public service capacity nor the fixture counts to general detection accuracy.
 

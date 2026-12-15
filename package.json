@@ -26,6 +26,7 @@
     "ask": "node packages/model-adapters/ask.ts",
     "bench:local": "node benchmarks/local.ts",
     "fixture": "node apps/fixtures/index.ts",
+    "check:site": "node benchmarks/site.ts",
     "bench:recovery": "node benchmarks/recovery.ts",
     "daybook": "node apps/fixtures/daybook.ts",
     "bench:daybook": "node benchmarks/daybook.ts"

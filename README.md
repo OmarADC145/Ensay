@@ -26,7 +26,7 @@ ENSAY pairs the failed and repaired journeys. It checks whether the same browser
 
 ## Get started
 
-Use Node.js **24.15 or newer** with npm, Git and a regular user account. The initial install needs an internet connection for packages and the Playwright browser. Linux requires the [Chromium system libraries](https://playwright.dev/docs/browsers#install-system-dependencies) and an operational browser sandbox.
+Use Node.js **24.15 or newer** with npm and a regular user account. For private review, [download the candidate ZIP](https://github.com/OmarADC145/Ensay/archive/refs/heads/phase-ii/local-launch.zip), extract it and run `node setup.mjs` inside the extracted folder. The clone option below requires Git. The initial install needs an internet connection for packages and the Playwright browser. Linux requires the [Chromium system libraries](https://playwright.dev/docs/browsers#install-system-dependencies) and an operational browser sandbox.
 
 ```sh
 git clone --branch phase-ii/local-launch https://github.com/OmarADC145/Ensay.git
