@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "engine": "journey",
+  "scenario": {
+    "version": 1,
+    "name": "Checkout flow",
+    "steps": ["visit", "add", "cart", "reload", "checkout", "submit", "confirm"],
+    "profile": "Desktop",
+    "network": "Online",
+    "seed": 42,
+    "accessibility": true
+  },
+  "assertions": ["orbit.v1.submit", "orbit.v1.confirm"],
+  "minSamples": 48,
+  "maxP95Ms": 1000,
+  "maxDurationMs": 45000,
+  "blockAt": "low",
+  "requireAccessibility": true,
+  "requireSecurity": true,
+  "requireRepair": true
+}

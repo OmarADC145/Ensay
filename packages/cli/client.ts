@@ -13,6 +13,7 @@ import {
 import { completedRunSchema, maxProofBytes, verifyProof } from '../evidence/index.ts'
 
 import { localChecksComplete } from '../protocol/compare.ts'
+import { sampleP95 } from '../protocol/policy.ts'
 
 const uuid = z.uuidv4()
 
@@ -106,6 +107,12 @@ export class LabClient {
     return result.data
   }
   async proof(id: string) {
+    return (await this.readProof(id)).data
+  }
+  async proofRun(id: string) {
+    return (await this.readProof(id)).run
+  }
+  private async readProof(id: string) {
     const res = await this.request('runs/' + uuid.parse(id) + '/proof')
     const chunks: Uint8Array[] = []
     let length = 0
@@ -116,15 +123,14 @@ export class LabClient {
       chunks.push(chunk)
     }
     const data = Buffer.concat(chunks)
-    if (verifyProof(data).manifest.run.id !== id)
-      throw new Error('Proof belongs to a different run')
-    return data
+    const { run } = verifyProof(data).manifest
+    if (run.id !== id) throw new Error('Proof belongs to a different run')
+    return { data, run }
   }
 }
 
 export function gate(run: Run, budget?: number, required: readonly string[] = []) {
-  const samples = run.samples.map((s) => s.latency).sort((a, b) => a - b)
-  const p95 = samples[Math.ceil(samples.length * 0.95) - 1] ?? null
+  const p95 = sampleP95(run)
   const violations = []
   if (run.status !== 'passed') violations.push('Run did not pass')
   if (run.engine === 'local' && !localChecksComplete(run))

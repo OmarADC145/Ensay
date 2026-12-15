@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "engine": "load",
+  "minSamples": 24,
+  "maxP95Ms": 1000,
+  "maxDurationMs": 15000,
+  "blockAt": "medium"
+}

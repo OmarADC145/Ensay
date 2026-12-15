@@ -3,11 +3,14 @@ import { open, writeFile } from 'node:fs/promises'
 import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { z } from 'zod'
 import { compareRuns, sameFlow } from '../protocol/compare.ts'
+import { evaluatePolicy, policySchema } from '../protocol/policy.ts'
 import {
   checkout,
   flowSchema,
   localScenario,
+  outsideScope,
   scenarioSchema,
+  targetSchema,
   type Run,
   type RunInput,
 } from '../protocol/index.ts'
@@ -23,10 +26,13 @@ npm run cli -- <command>
   connect ID --port N --revision R   Connect your local app. --screenshots opts in
   health ID                          Recheck the local ownership marker
   save ID FLOW.json                  Replace the saved local program
+  validate FILE.json [--scope S]     Check an Orbit scenario or local flow offline
+  validate-policy FILE.json          Check a release policy offline
   list [--project ID]                List run summaries
   inspect RUN_ID                     Inspect one terminal run
   compare A B [--gate]               Compare retained runs and verify a repair
   gate RUN_ID [--require ID]         Require a passed run and selected assertions
+  gate RUN_ID --policy FILE.json     Evaluate a release policy (0 allow, 2 block, 3 inconclusive)
   run [--scenario PATH] [--load]     Wait for a new simulation
   replay RUN_ID                      Repeat with original saved settings
   reproduce FILE.proof               Repeat checked scenario in a matching project
@@ -39,11 +45,13 @@ npm run cli -- <command>
 
 Options
   --project ID      Project for run, reproduce, fix and revert
+  --scope S         Local scope for connect or validate (inspect, interact, disposable)
+  --baseline ID     Original failed run for a policy requiring repair
   --gate            Exit 2 if run, replay or reproduce fails release rules
   --require ID      Require a named assertion to pass. May be repeated.
   --p95-ms NUMBER   Add latency budget to --gate
 
-Use ENSAY_PORT for a different loopback port. Run npm start first except for verify, handoff and schema.`
+Use ENSAY_PORT for a different loopback port. Validation, verify, handoff and schema work offline.`
 
 export async function boundedFile(path: string, max: number) {
   const file = await open(path, constants.O_RDONLY | constants.O_NONBLOCK)
@@ -60,12 +68,12 @@ export async function boundedFile(path: string, max: number) {
   }
 }
 
-async function readScenario(path: string) {
+async function readJson(path: string, kind = 'scenario') {
   const bytes = await boundedFile(path, 16 * 1024)
   try {
     return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown
   } catch {
-    throw new Error('Invalid scenario JSON')
+    throw new Error('Invalid ' + kind + ' JSON')
   }
 }
 
@@ -87,8 +95,10 @@ async function main() {
   const {
     positionals: [command, ...args],
     values: flags,
+    tokens,
   } = parseArgs({
     allowPositionals: true,
+    tokens: true,
     options: {
       project: { type: 'string' },
       scenario: { type: 'string' },
@@ -96,6 +106,9 @@ async function main() {
       gate: { type: 'boolean' },
       'p95-ms': { type: 'string' },
       require: { type: 'string', multiple: true },
+      policy: { type: 'string' },
+      baseline: { type: 'string' },
+      scope: { type: 'string' },
       port: { type: 'string' },
       revision: { type: 'string' },
       screenshots: { type: 'boolean' },
@@ -103,6 +116,10 @@ async function main() {
     },
   })
   if (!command || flags.help || command === 'help') return console.log(usage)
+  for (const name of ['scope', 'policy', 'baseline']) {
+    if (tokens.filter((t) => t.kind === 'option' && t.name === name).length > 1)
+      throw new Error('Supply --' + name + ' only once')
+  }
   const gateOptions = ['p95-ms', 'require']
   function expect(count: number, ...allowed: string[]) {
     if (args.length !== count || Object.keys(flags).some((key) => !allowed.includes(key)))
@@ -112,6 +129,34 @@ async function main() {
   if (command === 'schema') {
     expect(0)
     return print(proofSchema())
+  }
+  if (command === 'validate-policy') {
+    expect(1)
+    const policy = policySchema.parse(await readJson(args[0], 'policy'))
+    return print({ valid: true, version: policy.version, engine: policy.engine })
+  }
+  if (command === 'validate') {
+    expect(1, 'scope')
+    const value = await readJson(args[0])
+    const scenario = z.discriminatedUnion('version', [scenarioSchema, flowSchema]).parse(value)
+    if (scenario.version === 1) {
+      expect(1)
+      return print({ valid: true, version: 1, engine: 'journey', steps: scenario.steps.length })
+    }
+    const scope = targetSchema.shape.scope.parse(flags.scope)
+    const compatibleScopes = targetSchema.shape.scope
+      .unwrap()
+      .options.filter((mode) => !outsideScope(scenario, { scope: mode }))
+    if (!compatibleScopes.length) throw new Error('Flow exceeds all supported scopes')
+    if (scope && !compatibleScopes.includes(scope)) throw new Error('Flow exceeds selected scope')
+    return print({
+      valid: true,
+      version: 2,
+      engine: 'local',
+      steps: scenario.nodes.length,
+      scope,
+      compatibleScopes,
+    })
   }
   if (command === 'verify' || command === 'handoff') {
     expect(1)
@@ -150,7 +195,7 @@ async function main() {
       expect(1)
       return print(await client.challenge(args[0]))
     case 'connect': {
-      expect(1, 'port', 'revision', 'screenshots')
+      expect(1, 'port', 'revision', 'screenshots', 'scope')
       if (!flags.port || !/^\d{4,5}$/.test(flags.port) || !flags.revision)
         throw new Error('Specify --port NUMBER and --revision NAME')
       return print(
@@ -158,6 +203,7 @@ async function main() {
           port: Number(flags.port),
           revision: flags.revision,
           screenshots: !!flags.screenshots,
+          scope: targetSchema.shape.scope.parse(flags.scope),
         }),
       )
     }
@@ -166,7 +212,7 @@ async function main() {
       return print(await client.health(args[0]))
     case 'save':
       expect(2)
-      return print(await client.save(args[0], flowSchema.parse(await readScenario(args[1]))))
+      return print(await client.save(args[0], flowSchema.parse(await readJson(args[1]))))
     case 'list':
       expect(0, 'project')
       return print(
@@ -178,6 +224,19 @@ async function main() {
       expect(1)
       return print(await client.inspect(args[0]))
     case 'gate': {
+      if (flags.policy !== undefined) {
+        expect(1, 'policy', 'baseline')
+        const policy = policySchema.parse(await readJson(flags.policy, 'policy'))
+        if (flags.baseline !== undefined && !policy.requireRepair)
+          throw new Error('Use --baseline only with requireRepair')
+        // Compare the exact trace whose PNG bytes passed the capsule reader.
+        const read = (id: string) => (policy.visual ? client.proofRun(id) : client.inspect(id))
+        const run = await read(args[0])
+        const original = flags.baseline === undefined ? undefined : await read(flags.baseline)
+        const report = evaluatePolicy(run, policy, original)
+        if (report.decision !== 'allowed') process.exitCode = report.decision === 'blocked' ? 2 : 3
+        return print(report)
+      }
       expect(1, ...gateOptions)
       const verdict = gate(await client.inspect(args[0]), budget, required)
       if (!verdict.passed) process.exitCode = 2
@@ -248,12 +307,14 @@ async function main() {
         'Review and save the exact local scenario on the selected project before reproduction',
       )
     if (expected && !isDeepStrictEqual(project.target, expected.target))
-      throw new Error('The local port, revision and capture consent must match the recorded target')
+      throw new Error(
+        'The local port, revision, scope and capture consent must match the recorded target',
+      )
     // Never use imported target authority or imported actions. Reproduction
     // runs the matching saved program with the selected project's consent.
     const flow = flowSchema.parse(
       flags.scenario !== undefined
-        ? await readScenario(flags.scenario)
+        ? await readJson(flags.scenario)
         : command === 'replay'
           ? expected?.flow
           : project.flow,
@@ -288,7 +349,7 @@ async function main() {
       scenario:
         flags.scenario === undefined
           ? checkout
-          : scenarioSchema.parse(await readScenario(flags.scenario)),
+          : scenarioSchema.parse(await readJson(flags.scenario)),
     }
   }
   const run = await client.run(input)
@@ -305,8 +366,12 @@ async function main() {
 }
 if (import.meta.main)
   main().catch((err: unknown) => {
-    const detail =
-      err instanceof Error && !(err instanceof z.ZodError) ? err.message : 'Invalid argument'
+    const issue = err instanceof z.ZodError ? err.issues[0] : undefined
+    const detail = issue
+      ? 'Invalid input at ' + (issue.path.join('.') || 'root') + ' (' + issue.code + ')'
+      : err instanceof Error
+        ? err.message
+        : 'Invalid argument'
     console.error(JSON.stringify({ error: detail }))
     process.exitCode = 1
   })

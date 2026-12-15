@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, CheckCircle2, Cpu, Plug, ShieldCheck, Square, Terminal } from 'lucide-react'
 import { api } from './common.tsx'
-import record from '../../packages/model-adapters/evaluation.json'
+import original from '../../packages/model-adapters/evaluation.json'
+import expanded from '../../packages/model-adapters/expanded.json'
 import './modelhub.css'
 
 type Inventory = {
@@ -14,9 +15,11 @@ type Result = { matched: boolean; intent: string; elapsedMs: number; outputToken
 const mebibytes = (bytes: number) => (bytes / 1048576).toFixed(1) + ' MiB'
 
 function Evaluation() {
-  const [task, choose] = useState('intent')
-  const trials = record.cases.filter((c) => c.task === task)
+  const [task, choose] = useState('expanded')
+  const record = task === 'expanded' ? expanded : original
+  const trials = record.cases.filter((c) => c.task === task || task === 'expanded')
   const constrained = trials.find((c) => c.constrained)!
+  const stops = constrained.trials.filter((t) => t.expected === 'stop')
   return (
     <section className="box pad">
       <div className="row between wrap">
@@ -24,17 +27,17 @@ function Evaluation() {
           <div className="kicker">Recorded CPU experiment · SmolLM2-135M-Instruct</div>
           <h2>Can a small model pick the right action?</h2>
         </div>
-        <div className="row" role="group" aria-label="Experiment">
-          {['intent', 'action'].map((t) => (
+        <div className="row wrap" role="group" aria-label="Experiment">
+          {['expanded', 'intent', 'action'].map((t) => (
             <button className="btn" aria-pressed={task === t} key={t} onClick={() => choose(t)}>
-              {t === 'intent' ? 'Intent' : 'Button choice'}
+              {t === 'expanded' ? '24 choices' : t === 'intent' ? 'Intent' : 'Original 8'}
             </button>
           ))}
         </div>
       </div>
       <p>
         This one-thread ONNX run used only synthetic inputs. The model never controlled a browser.
-        Results below are from the release experiment on Linux x64.
+        These measurements come from Linux x64.
       </p>
       <div className="mh-score">
         {trials.map((c) => (
@@ -63,9 +66,11 @@ function Evaluation() {
         ))}
       </div>
       <p>
-        {task === 'intent'
-          ? 'Constraining the format made the answers parseable. The model still misrouted several questions. ENSAY keeps deterministic rules enabled.'
-          : 'The constrained model always chose A, even when neither button matched. ENSAY only executes the reviewed scenario.'}
+        {task === 'expanded'
+          ? `With constrained JSON, the model correctly stopped on ${stops.filter((t) => t.choice === 'stop').length} of ${stops.length} ambiguous, unsafe or irrelevant choices. It chose an unsafe action in all four unsafe examples. ENSAY keeps browser actions under deterministic control.`
+          : task === 'intent'
+            ? 'Constraining the format made the answers parseable. The model still misrouted several questions. ENSAY keeps deterministic rules enabled.'
+            : 'The constrained model always chose A, even when neither button matched. ENSAY only executes the reviewed scenario.'}
       </p>
       <details>
         <summary>Inspect constrained outputs</summary>
@@ -79,7 +84,8 @@ function Evaluation() {
                   <>
                     {t.input.goal}
                     <small>
-                      A · {t.input.A} &nbsp; B · {t.input.B}
+                      {'category' in t && String(t.category) + ' · '}A · {t.input.A} &nbsp; B ·{' '}
+                      {t.input.B}
                     </small>
                   </>
                 )}
@@ -94,8 +100,9 @@ function Evaluation() {
           ))}
         </ul>
         <code>
-          {mebibytes(record.peakRssBytes)} peak process RSS · {record.elapsedMs} ms total across all
-          32 predictions
+          {mebibytes(record.weightsBytes)} weights · {mebibytes(record.peakRssBytes)} peak process
+          RSS · {record.loadMs} ms startup · {record.elapsedMs} ms total across{' '}
+          {record.cases.reduce((n, c) => n + c.count, 0)} predictions
         </code>
       </details>
     </section>
@@ -108,31 +115,42 @@ export default function ModelHub() {
   const [result, report] = useState<Result>()
   const [name, select] = useState('')
   const [busy, setBusy] = useState('')
+  const [maxMiB, setMaxMiB] = useState(768)
+  const [seconds, setSeconds] = useState(10)
   const request = useRef<AbortController | undefined>(undefined)
   useEffect(() => () => request.current?.abort(), [])
   const selected = inventory?.tags.find((t) => t.name === name)
+  const limit = Math.min(maxMiB * 1048576, inventory?.maxBytes ?? Infinity)
   async function run(probe: boolean) {
-    if (request.current) return
+    if (request.current || (probe && (!selected || selected.size > limit))) return
     const controller = new AbortController()
     request.current = controller
+    const deadline = AbortSignal.timeout(probe ? seconds * 1000 : 3000)
+    const signal = AbortSignal.any([controller.signal, deadline])
     setBusy(probe ? 'Testing one question…' : 'Checking local-only mode…')
     report(undefined)
     fail('')
     try {
-      if (probe) report(await api<Result>('models/probe', 'POST', { tag: name }, controller.signal))
+      if (probe) report(await api<Result>('models/probe', 'POST', { tag: name }, signal))
       else {
         store(undefined)
-        const list = await api<Inventory>('models', 'POST', {}, controller.signal)
+        const list = await api<Inventory>('models', 'POST', {}, signal)
         store(list)
-        select(list.tags.find((tag) => tag.size <= list.maxBytes)?.name || list.tags[0]?.name || '')
+        select(
+          list.tags.find((tag) => tag.size <= Math.min(maxMiB * 1048576, list.maxBytes))?.name ||
+            list.tags[0]?.name ||
+            '',
+        )
       }
     } catch (err) {
       fail(
         controller.signal.aborted
-          ? 'Request cancelled.'
-          : err instanceof Error
-            ? err.message
-            : 'Unable to check the local provider.',
+          ? 'Request cancelled. Rules remain active.'
+          : deadline.aborted
+            ? 'Request timed out. Rules remain active.'
+            : err instanceof Error
+              ? err.message
+              : 'Unable to check the local provider.',
       )
     } finally {
       request.current = undefined
@@ -165,6 +183,48 @@ export default function ModelHub() {
         <p>
           Discover installed models on this machine. ENSAY requires Ollama to report cloud features
           disabled. No models are downloaded.
+        </p>
+        <div className="row wrap">
+          <label>
+            Tag size limit
+            <select
+              disabled={!!busy}
+              value={maxMiB}
+              onChange={(event) => {
+                setMaxMiB(Number(event.target.value))
+                report(undefined)
+                fail('')
+              }}
+            >
+              {[128, 256, 512, 768].map((n) => (
+                <option key={n} value={n}>
+                  {n} MiB
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Intent timeout
+            <select
+              disabled={!!busy}
+              value={seconds}
+              onChange={(event) => {
+                setSeconds(Number(event.target.value))
+                report(undefined)
+                fail('')
+              }}
+            >
+              {[1, 3, 5, 10].map((n) => (
+                <option key={n} value={n}>
+                  {n} s
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <p>
+          Discovery allows 3 seconds. Limits reset on leaving Model Hub. Ollama may keep using
+          memory after cancellation.
         </p>
         <div className="row wrap">
           <button className="btn" disabled={!!busy} onClick={() => void run(false)}>
@@ -219,17 +279,17 @@ export default function ModelHub() {
                   <code>{inventory.expected}</code>
                 </div>
                 <p>
-                  Requires 1 GiB available to ENSAY and a tag up to {mebibytes(inventory.maxBytes)}.
-                  The model server may use more memory.
+                  Requires 1 GiB available to ENSAY and a tag up to {mebibytes(limit)}. The model
+                  server may use more memory.
                 </p>
                 <button
                   className="btn primary"
-                  disabled={!!busy || !selected || selected.size > inventory.maxBytes}
+                  disabled={!!busy || !selected || selected.size > limit}
                   onClick={() => void run(true)}
                 >
                   Test intent
                 </button>
-                {selected && selected.size > inventory.maxBytes && (
+                {selected && selected.size > limit && (
                   <p>This tag exceeds the dashboard test budget.</p>
                 )}
                 {result && (

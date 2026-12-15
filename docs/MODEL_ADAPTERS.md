@@ -24,7 +24,7 @@ The rules recognize common English and Spanish keywords and return English guida
 
 ## Optional local language routing
 
-**EXPERIMENTAL.** The transport and output validation are tested against a local fixture. This release has no measured accuracy result from a real model. Specific models and hardware remain unverified. There is no model bundled, downloaded or purchased by ENSAY.
+**EXPERIMENTAL.** The transport and output validation are tested against a local fixture. Live Ollama accuracy remains unverified. See MODELS.md for the separate ONNX measurements. There is no model bundled, downloaded or purchased by ENSAY.
 
 1. Use an existing Ollama installation and an already installed model whose license, resource requirements and provenance you have reviewed.
 2. [Disable Ollama cloud features](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features) with `OLLAMA_NO_CLOUD=1` on the Ollama service and restart it. Use a service that reports `cloud.disabled: true` at `/api/status`. The adapter refuses older or incompatible responses.
