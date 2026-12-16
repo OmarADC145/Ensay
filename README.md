@@ -111,6 +111,8 @@ The twelve controls cover administrative access, object-level authorization, API
 
 ## Confidence and limits
 
+[Linux verification of the 2967806 ZIP](docs/reviews/v1/README.md) · [Machine-readable evidence](docs/reviews/v1/verification.json)
+
 A public review can show a broken sample link or an accessibility issue. It cannot prove a successful purchase. For that question, rehearse an authorized disposable build and verify the same assertions after a change. A missing-language edit applies only to an approved copy of your own HTML file. Provider reads are experimental and grant no source or deployment access.
 
 ENSAY Intelligence uses recorded observations and rule-based explanations. The latest [CPU evidence trial](docs/MODELS.md) scored 5/20 with constrained output and 0/5 refusals. Model output cannot authorize an action or pass a gate. No weights, hosted AI subscriptions or paid certificates are required.

@@ -1,5 +1,13 @@
 # Independent audit
 
+## V1 private source review · 2967806
+
+The review started at fc7fc55 on PR 1. It found an HTTP 200 access page could receive a normal static report, and a recheck could compare results after a change in measurement coverage. Both could mislead users about a repair. The new controls stop at recognized access gates and empty shells, label sparse results and withhold comparisons when sampled conditions differ. The link and TLS fixtures exercised denial, timed out reads and private destinations. UI tests cover cancellation and same-rule comparisons. [Scope and exclusions](V1.md).
+
+The prior installation fast path relied on the existence of files before the sandbox test had succeeded. The new installation marker follows that check. Reopening runs the sandbox check again. An actual ZIP trial on Debian preserved a synthetic project across restart. A Windows wrapper and written steps cannot qualify native Windows behavior.
+
+Gitleaks scanned the four new commits and the extracted tracked source separately. It reported one generic key match in the delta and four matches in the source. Each was the public tokenizer SHA-256, verified by hashing the local file and comparing the exact flagged lines. No credentials were detected in this scope. Package manifests, lockfile, licenses and GitHub workflows did not change. This was a scoped review without an independent security certification.
+
 ## Connect boundary review · 74a3043
 
 | Priority | Observation | Resolution and evidence |

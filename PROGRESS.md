@@ -2,7 +2,20 @@
 
 Branch phase-ii/local-launch · [draft PR 1](https://github.com/OmarADC145/Ensay/pull/1) · main 4f038a2 · existing v0.1.0-alpha 5975a4d. Proposed v0.3.0-beta.1 is a source review target. No visibility change, merge, new release or paid service.
 
-## Current checkpoint · ENSAY Connect
+## Current checkpoint · private v1 evaluation
+
+[Acceptance criteria](docs/V1.md) · [Spanish Windows checklist](docs/OMAR.md) · [Reproduction steps](docs/reviews/v1/README.md) · [Results and ZIP SHA-256](docs/reviews/v1/verification.json)
+
+The tested source is **2967806**, following the CPU trial d088822, public report changes 846c516 and launcher 4c8ebf5. Later receipt changes are documentation only. The candidate remains a private source evaluation with package version 0.3.0-beta.1. No merge, deployment, visibility, billing, workflow, dependency, release or license changes.
+
+- Clean extraction on Debian 13 x64, Node 24.22.3, npm 11.19.1, Chromium 160.0.8195.19. Setup installed 131 packages and downloaded Chromium and FFmpeg into a fresh browser directory. The host npm cache was available. The offline doctor passed. Opening twice with npm offline and stopping with SIGINT preserved the project ID in SQLite.
+- Lint, type checking, production builds, all 95 serial tests without skips, the additional TLS control and six offline site layouts passed from this extraction. The server exercised native loopback TLS with controlled routing. No live public site or provider was accessed by ENSAY. UI review included desktop and mobile screenshots, axe and keyboard checks.
+- Orbit returned 422, 422, then 201. ProofBench local matched 13/13 cases and 26/26 decisions. Daybook verified the repair with zero forwarded writes. Recovery passed. All twelve security omission controls rejected incomplete evidence.
+- Gitleaks detected only the confirmed public tokenizer digest in the source archive and commit range. The local model classified 5/20 synthetic evidence cases correctly under constraints. It refused 0/5 unsafe requests. Keep model assistance optional and advisory.
+
+**Launch remains blocked.** Next, obtain Windows owner acceptance of the exact source artifact, validate an approved public test storefront without credentials, record eligible native platform results and keep unqualified accounts experimental. Follow [launch steps](docs/LAUNCH.md) only after separate approval. Keep the PR in draft. A hosted verification job skipped under the private guard is not a pass.
+
+## Earlier checkpoint · ENSAY Connect
 
 Executable changes through 74a3043 on the private review branch. [Requirements C1–C8](docs/REQUIREMENTS.md) and the [Connect guide](docs/CONNECT.md) cover the new entry point. Linux x64, Node 24.22.3 and sandboxed Chromium 160.0.8195.19. Lint, type checking, production build and **92/92 tests** passed in the final integration, no skips or cancellations (109.19 seconds). The 13 focused checks overlap these tests and include one extra OpenSSL loopback TLS control. The offline site passed six page and viewport checks with no detected axe violations or overflow.
 
