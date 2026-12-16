@@ -213,7 +213,14 @@ export function pageTransport(signal: AbortSignal) {
         if (![301, 302, 303, 307, 308].includes(reply.status)) return { url, reply, redirects: hop }
         if (!reply.location || hop === 2)
           throw new InspectionError('Redirect limit reached. Paste the final public address.')
-        const next = website(new URL(reply.location, url).href)
+        let next: URL
+        try {
+          next = website(new URL(reply.location, url).href)
+        } catch {
+          throw new InspectionError(
+            'Redirect blocked. The destination may require a password, sign-in or unsupported address. Paste the final public HTTPS page.',
+          )
+        }
         if (next.hostname !== base && next.hostname !== 'www.' + base)
           throw new InspectionError(
             'Redirect to another domain stopped. Open the site yourself and paste its final public URL.',

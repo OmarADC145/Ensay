@@ -1,4 +1,5 @@
 export type WebsiteMode = 'page' | 'links' | 'json'
+export type InspectionProgress = { stage: string; elapsedMs: number }
 export type ViewportObservation = { width: number; contentWidth: number; overflow: number }
 export type PageReport = {
   version: 1
@@ -25,6 +26,11 @@ export type PageReport = {
   incomplete?: number
   links?: { path: string; status: number | null }[]
   styles?: number
+  declaredStyles?: number
+  limited?: boolean
+  linkStop?: number
+  scriptsExcluded?: boolean
+  evaluatedRules?: number
 }
 export type DomainRecord = { host: string; name: string; value: string; expires: number }
 
@@ -35,7 +41,14 @@ export function recheck(previous: PageReport, next: PageReport): PageReport {
     !!previous.pageId &&
     previous.pageId === next.pageId &&
     previous.domain === next.domain &&
-    previous.mode === next.mode
+    previous.mode === next.mode &&
+    !previous.limited &&
+    !next.limited &&
+    previous.styles === next.styles &&
+    previous.declaredStyles === next.declaredStyles &&
+    previous.scriptsExcluded === next.scriptsExcluded &&
+    previous.redirects === next.redirects &&
+    previous.layout?.map((v) => v.width).join() === next.layout?.map((v) => v.width).join()
   return {
     ...next,
     comparison: {

@@ -18,10 +18,12 @@ import { api } from './common.tsx'
 import Terrain from './Terrain.tsx'
 import {
   recheck,
+  type InspectionProgress,
   type DomainRecord,
   type PageReport,
   type WebsiteMode,
 } from '../../packages/protocol/connect.ts'
+import { NextStep, RuleAdvice } from './PageAdvice.tsx'
 import './Website.css'
 
 const Providers = lazy(() => import('./Providers.tsx'))
@@ -151,6 +153,33 @@ function Dns({ url }: { url: string }) {
     </div>
   )
 }
+function Progress({ id }: { id: string }) {
+  const [step, update] = useState<InspectionProgress>()
+  useEffect(() => {
+    const ctrl = new AbortController()
+    let timer: ReturnType<typeof setTimeout>
+    async function poll() {
+      try {
+        const value = await api<InspectionProgress>('connect/progress', 'POST', { id }, ctrl.signal)
+        if (!ctrl.signal.aborted) update(value)
+      } catch {
+        /* The inspection may finish before its status request. */
+      }
+      if (!ctrl.signal.aborted) timer = setTimeout(poll, 850)
+    }
+    timer = setTimeout(poll, 350)
+    return () => {
+      clearTimeout(timer)
+      ctrl.abort()
+    }
+  }, [id])
+  return (
+    <div className="cx-progress row wrap">
+      <span role="status">{step?.stage ?? 'Starting inspection…'}</span>
+      {step && <code>{Math.floor(step.elapsedMs / 1000)} s elapsed · 30 s budget</code>}
+    </div>
+  )
+}
 function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
   const broken = r.links?.filter((l) => l.status === 404 || l.status === 410).length ?? 0
   const overflow = r.layout?.filter((l) => l.overflow > 0).length ?? 0
@@ -164,12 +193,14 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
             {r.domain} · HTTP {r.status}
             {r.platform ? ' · ' + r.platform + ' signals' : ''}
           </div>
-          <h2>
+          <h2 aria-live="polite">
             {r.json
               ? 'Valid JSON response'
               : count
                 ? count + ' item' + (count === 1 ? '' : 's') + ' to review'
-                : 'No issues found in completed checks'}
+                : r.limited || r.incomplete || r.links?.some((l) => !l.status || l.status >= 300)
+                  ? 'Some checks need manual review'
+                  : 'No findings in this static sample'}
           </h2>
         </div>
         <a
@@ -183,12 +214,13 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
           Save report
         </a>
       </div>
+      {!r.json && <NextStep report={r} />}
       <dl className="cx-stats">
         {[
           ['First headers', r.headersMs + ' ms'],
           ['Document', r.durationMs + ' ms'],
           ['Response', (r.bytes / 1024).toFixed(1) + ' KiB'],
-          ['Requests', r.requests],
+          ['Request attempts', r.requests],
         ].map(([label, value]) => (
           <div key={label}>
             <dt>{label}</dt>
@@ -197,8 +229,9 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
         ))}
       </dl>
       <p>
-        One fetch from this computer, including DNS and TLS for the final response. {r.redirects}{' '}
-        redirects. Timings exclude page rendering.
+        Measured at {new Date(r.created).toLocaleTimeString()} · {r.redirects}{' '}
+        {r.redirects === 1 ? 'redirect' : 'redirects'}. Both times include DNS and TLS for the final
+        response. Rendering is excluded.
       </p>
       {r.json ? (
         <p>
@@ -219,7 +252,7 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
               <p>
                 {r.comparison.comparable
                   ? 'Only an explicit pass on the same page counts. This cannot establish which change caused the result.'
-                  : 'The final page or inspection context changed. Results cannot be compared.'}
+                  : 'The page, coverage or inspection conditions no longer match. The earlier checks remain unconfirmed.'}
               </p>
             </section>
           )}
@@ -227,20 +260,28 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
             <div>
               <h3>Layout</h3>
               {r.layout?.map(({ width, contentWidth, overflow }) => (
-                <div className="cx-width" key={width}>
-                  <div className="row wrap">
-                    {width < 500 ? <Smartphone size={16} /> : <Monitor size={16} />}
-                    <code>{width} px</code>
-                    <span className={overflow ? 'danger' : 'green'}>
-                      {overflow ? overflow + ' px overflow' : 'Fits width'}
+                <details className="cx-width" key={width}>
+                  <summary>
+                    <span className="row wrap">
+                      {width < 500 ? <Smartphone size={16} /> : <Monitor size={16} />}
+                      <code>{width} px</code>
+                      <span className={overflow ? 'danger' : 'green'}>
+                        {overflow ? overflow + ' px overflow' : 'Fits width'}
+                      </span>
                     </span>
-                  </div>
-                  <div className="cx-track" title={'Content width ' + contentWidth + ' px'}>
-                    <div style={{ width: Math.min(100, (width / contentWidth) * 100) + '%' }} />
-                  </div>
-                </div>
+                    <span className="cx-track" title={'Content width ' + contentWidth + ' px'}>
+                      <span style={{ width: Math.min(100, (width / contentWidth) * 100) + '%' }} />
+                    </span>
+                  </summary>
+                  <p>
+                    {contentWidth} px of content in a {width} px viewport.{' '}
+                    {overflow
+                      ? 'Check rigid widths and text wrapping. Omitted styles can affect this measurement.'
+                      : 'No horizontal overflow measured. Check for clipped content separately.'}
+                  </p>
+                </details>
               ))}
-              {overflow > 0 && <p>Check fixed widths and long text on the affected viewport.</p>}
+              <p>Select a width to inspect the measurement.</p>
             </div>
             <div>
               <h3>Accessibility</h3>
@@ -250,8 +291,7 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
                   <summary>
                     {v.help} · {v.nodes}
                   </summary>
-                  <p>{v.impact}</p>
-                  <code>{v.id}</code>
+                  <RuleAdvice issue={v} />
                   {v.id === 'html-has-lang' && (
                     <button className="btn" onClick={fix}>
                       Review a local copy
@@ -260,14 +300,20 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
                 </details>
               ))}
               <p>
-                10 selected axe rules at 1280 px · {r.incomplete} inconclusive. Manual review is
-                still needed.
+                {r.evaluatedRules} of 10 rules returned a pass or finding at 1280 px ·{' '}
+                {r.incomplete} inconclusive. Other rules may not apply. Manual review is still
+                needed.
               </p>
             </div>
           </div>
           {r.links && (
             <div className="cx-links">
               <h3>Same-site links</h3>
+              {r.linkStop && (
+                <p role="status">
+                  Stopped sampling after HTTP {r.linkStop}. Respect the site’s access limits.
+                </p>
+              )}
               {!r.links.length && <p>No eligible links were checked.</p>}
               {r.links.map((l) => (
                 <div className="row between" key={l.path}>
@@ -286,9 +332,9 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
             </div>
           )}
           <p>
-            Static HTML preview with {r.styles} additional stylesheets. Scripts, external assets and
-            images were blocked. Check layout and accessibility in a live browser before changing
-            code.
+            Static HTML · {r.styles} of {r.declaredStyles} linked stylesheets included. Scripts,
+            external assets and images were blocked. Recheck compares previous accessibility
+            findings only. Save your report before leaving.
           </p>
         </>
       )}
@@ -352,7 +398,8 @@ export default function Website({
         { id: job.id, url, mode },
         job.controller.signal,
       )
-      if (!job.controller.signal.aborted) set(report ? recheck(report, data) : data)
+      if (!job.controller.signal.aborted)
+        set(report && !report.limited ? recheck(report, data) : data)
     } catch (e) {
       notify(job.controller.signal.aborted ? 'Inspection stopped.' : (e as Error).message)
     } finally {
@@ -376,7 +423,7 @@ export default function Website({
         </div>
         <h2>Check a website</h2>
         <p>
-          Paste a public URL, including a Shopify storefront. No setup or domain verification
+          Paste a public HTTPS address. Start with one page. No account or domain verification
           needed.
         </p>
         <form
@@ -429,7 +476,12 @@ export default function Website({
               type="submit"
               disabled={busy || needsCleaning}
             >
-              {report ? 'Recheck' : 'Start inspection'} <ArrowRight />
+              {report
+                ? report.json || !report.issues?.length || report.limited
+                  ? 'Run again'
+                  : 'Recheck'
+                : 'Start inspection'}{' '}
+              <ArrowRight />
             </button>
           )}
         </form>
@@ -449,15 +501,15 @@ export default function Website({
         )}
         <div className="cx-note">
           <LockKeyhole size={14} />
-          <span>
+          <span aria-live="polite">
             {mode === 'json'
-              ? 'One public GET. Check JSON syntax and shape without keeping values.'
-              : 'Read-only · Layout, accessibility and response times.' +
-                (mode === 'links' ? ' Also checks up to four same-site links.' : '')}{' '}
-            No cookies or sign-in.
+              ? 'Read a public JSON response and measure timing. Check syntax and shape only. No credentials or stored values.'
+              : 'Read the HTML and up to two same-site stylesheets for layout, accessibility and timing.' +
+                (mode === 'links' ? ' Check up to four same-site links with HEAD.' : '') +
+                ' No scripts, sign-in or checkout.'}
           </span>
         </div>
-        {pending && <p role="status">Inspecting the public response…</p>}
+        {pending && ref.current && <Progress id={ref.current.id} />}
         {message && (
           <p className="danger" role="alert">
             {message}

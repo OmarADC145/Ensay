@@ -78,3 +78,7 @@ Recheck compares the previous inspection with a fresh read. It requires the same
 ## V1 · scope and CPU evidence checkpoint
 
 Private PR 1, branch and local HEAD agreed on fc7fc55 before changes. [V1 acceptance criteria](docs/V1.md) record the starting discrepancies. A new offline run with the previously verified SmolLM2 files achieved 5/20 constrained and 0/20 greedy evidence classifications. No correct refusals. Retain rules and the isolated opt-in intent adapter. Production build, benchmark scoring and two Model Hub checks passed. Provider and copy review panels now disclose incomplete live support and exact write limits.
+
+## V1 · website boundary and report
+
+The new access and empty-state controls passed six Connect tests and the native HTTPS control. A separate TLS server on loopback served a page, CSS and link responses. The offline browser found a 100 px overflow and missing image description. A password form stopped before following links. The fixture also checked a timeout and a certificate mismatch. Browser review caught a misplaced suggestion covering the sidebar and verified the correction at 1440 and 390 px, with the access warning at 320 px. The report now names excluded resources, next actions and limits. It withholds a match when sampled conditions change.

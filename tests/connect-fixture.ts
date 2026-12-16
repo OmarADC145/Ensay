@@ -42,22 +42,26 @@ export function publicFixture(t: TestContext) {
           return
         }
         const location =
-          path === '/leave'
-            ? 'https://another.example.org/'
-            : path === '/loop'
-              ? '/loop'
-              : path === '/canonical'
-                ? 'https://www.store.example.org/'
-                : undefined
+          path === '/gated'
+            ? '/password'
+            : path === '/leave'
+              ? 'https://another.example.org/'
+              : path === '/loop'
+                ? '/loop'
+                : path === '/canonical'
+                  ? 'https://www.store.example.org/'
+                  : undefined
         const status = location
           ? 302
           : path === '/products/archived'
             ? 404
-            : path === '/locked'
-              ? 403
-              : path === '/contact'
-                ? 405
-                : 200
+            : path === '/limited'
+              ? 429
+              : path === '/locked'
+                ? 403
+                : path === '/contact'
+                  ? 405
+                  : 200
         const style = path === '/theme.css?v=1',
           json = path === '/wp-json/' || path === '/repos/example/demo'
         const body =

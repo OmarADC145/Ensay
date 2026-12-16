@@ -123,6 +123,10 @@ test('Connect: JSON metadata only, cancellation, DNS TXT scope, one-time challen
   const pending = post('inspect', inspect)
   await t.waitFor(() => assert.equal(f.calls.at(-1)?.path, '/slow'))
   assert.equal((await post('inspect', inspect)).status, 409)
+  assert.equal((await post('progress', { id: randomUUID() })).status, 409)
+  const progress = await (await post('progress', { id })).json()
+  assert.match(progress.stage, /public response/)
+  assert.ok(progress.elapsedMs >= 0)
   assert.equal((await post('stop', { id: randomUUID() })).status, 409)
   assert.equal((await post('stop', { id })).status, 200)
   assert.equal((await pending).status, 408)
@@ -141,9 +145,13 @@ test('Connect: JSON metadata only, cancellation, DNS TXT scope, one-time challen
 
 test('Recheck needs the same final page, mode and explicit pass for a previously failing rule', async (t) => {
   const f = publicFixture(t)
+  const original = f.html
   const before = await inspectWebsite(url, 'page', t.signal)
   f.html =
     '<!doctype html><html lang="en"><head><title>Test</title></head><body><h1>Heading</h1></body></html>'
+  const changedResources = await inspectWebsite(url, 'page', t.signal)
+  assert.equal(recheck(before, changedResources).comparison?.comparable, false)
+  f.html = original.replace('<html>', '<html lang="en">').replace('<img src="/private.jpg">', '')
   const after = await inspectWebsite(url, 'page', t.signal)
   const result = recheck(before, after)
   assert.equal(
@@ -155,9 +163,38 @@ test('Recheck needs the same final page, mode and explicit pass for a previously
   const other = await inspectWebsite(url + '/pages/different', 'page', t.signal)
   for (const changed of [
     other,
+    { ...after, limited: true },
+    { ...after, redirects: 1 },
+    { ...after, layout: [] },
+    { ...after, styles: 0 },
     { ...after, mode: 'links' as const },
     { ...after, passed: undefined },
   ]) {
     assert.ok(recheck(before, changed).comparison?.rules.every((r) => r.outcome === 'Unconfirmed'))
   }
+})
+
+test('HTTP 200 gates and script shells cannot return an ordinary report or trigger link checks', async (t) => {
+  const site = publicFixture(t)
+  for (const [path, pattern] of [
+    ['/gated', /Redirect blocked/],
+    ['/limited', /429/],
+    ['/locked', /403/],
+  ] as const) {
+    await assert.rejects(inspectWebsite(url + path, 'page', t.signal), pattern)
+  }
+  for (const [html, pattern] of [
+    ['<form><input type="password"></form><a href="/help">Help</a>', /password/],
+    ['<title>Access denied</title><a href="/docs">Docs</a>', /challenge/],
+    ['<div id="app"></div><script src="/app.js"></script>', /No readable/],
+    ['<main>Loading…</main>', /No readable/],
+  ] as const) {
+    site.html = html
+    await assert.rejects(inspectWebsite(url, 'links', t.signal), pattern)
+  }
+  assert.equal(site.calls.length, 7)
+  site.html = '<script>0</script><h1>Welcome</h1>'
+  const partial = await inspectWebsite(url, 'page', t.signal)
+  assert.equal(partial.limited, true)
+  assert.equal(recheck(partial, partial).comparison?.comparable, false)
 })

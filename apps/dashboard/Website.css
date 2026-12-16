@@ -170,10 +170,6 @@
   background: var(--red);
   overflow: hidden;
 }
-.cx-track div {
-  background: var(--green);
-  height: 100%;
-}
 .cx-grid details,
 .cx-links .row {
   border-top: 1px solid var(--line);
@@ -251,5 +247,84 @@
   }
   .cx-tools .end {
     margin: 0;
+  }
+}
+.cx-note {
+  max-width: 84ch;
+  line-height: 1.6;
+}
+.cx-advice {
+  margin: 18px 0;
+  padding: 3px 0 3px 15px;
+  border-inline-start: 2px solid var(--accent);
+}
+.cx-advice strong {
+  font-size: 14px;
+}
+.cx-advice p {
+  margin: 4px 0 0;
+}
+.cx-advice code {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.cx-progress {
+  margin-top: 14px;
+  font-size: 14px;
+}
+.cx-progress code {
+  font-size: 12px;
+  color: var(--muted);
+}
+.cx-first .cx-progress code {
+  color: inherit;
+}
+.cx-width summary {
+  list-style: none;
+}
+.cx-width summary::marker {
+  content: '';
+}
+.cx-width .cx-track,
+.cx-width .cx-track > span {
+  display: block;
+}
+.cx-width .cx-track > span {
+  background: var(--green);
+  height: 100%;
+}
+.cx-width .row:after {
+  content: '+';
+  color: var(--muted);
+}
+.cx-width[open] .row:after {
+  content: '−';
+}
+.cx-grid summary:hover {
+  color: var(--accent);
+}
+.cx-grid summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.cx-grid code {
+  overflow-wrap: anywhere;
+}
+.cx-results {
+  animation: cx-show 0.18s ease-out;
+}
+@keyframes cx-show {
+  from {
+    opacity: 0.3;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cx-results {
+    animation: none;
   }
 }

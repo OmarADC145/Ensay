@@ -30,6 +30,22 @@ test('Website first run, link evidence, approved offline correction, DNS, cancel
   const check = async (name: string, width: number) => {
     await p.setViewportSize({ width, height: width < 500 ? 850 : 1000 })
     await p.evaluate(() => document.fonts.ready.then(() => true))
+    if (name.includes('report')) {
+      const note = p.getByRole('note', { name: 'Next step' })
+      assert.ok(await note.isVisible())
+      assert.ok(
+        await note.evaluate((n) => {
+          const box = n.getBoundingClientRect()
+          const panel = n.closest('.cx-results')!.getBoundingClientRect()
+          return (
+            box.left >= panel.left &&
+            box.right <= panel.right &&
+            box.top >= panel.top &&
+            box.bottom <= panel.bottom
+          )
+        }),
+      )
+    }
     if (process.env.ENSAY_CAPTURE)
       await p.screenshot({
         path: join(process.env.ENSAY_CAPTURE, name + '.png'),
@@ -60,6 +76,11 @@ test('Website first run, link evidence, approved offline correction, DNS, cancel
   assert.equal(site.calls.length, 6)
   await check('connect-report-mobile', 390)
   await check('connect-report', 1440)
+  const width = p.locator('.cx-width summary').first()
+  await width.focus()
+  await p.keyboard.press('Enter')
+  await p.getByText(/550 px of content in a 390 px viewport/).waitFor()
+  await p.keyboard.press('Enter')
   const [download] = await Promise.all([
     p.waitForEvent('download'),
     p.getByRole('link', { name: 'Save report' }).click(),
@@ -107,6 +128,7 @@ test('Website first run, link evidence, approved offline correction, DNS, cancel
   await input.fill('store.example.org/slow')
   await button('Start inspection').click()
   await t.waitFor(() => assert.equal(site.calls.at(-1)?.path, '/slow'))
+  await p.getByText(/Checking the address and reading/).waitFor()
   await button('Stop').click()
   await p.getByText('Inspection stopped.').waitFor()
   assert.equal(site.calls.filter((request) => request.path === '/slow').length, 1)
@@ -116,5 +138,12 @@ test('Website first run, link evidence, approved offline correction, DNS, cancel
   await p.getByText('Valid JSON response').waitFor()
   await button('Clear inspection').click()
   assert.equal(await input.inputValue(), '')
+  await input.fill('store.example.org')
+  await p.getByLabel('Inspection mode').selectOption('page')
+  site.html = '<form><input type="password"></form>'
+  await button('Start inspection').click()
+  await p.getByText(/Possible password/).waitFor()
+  assert.equal(await p.getByRole('region', { name: 'Inspection report' }).count(), 0)
+  await check('access-restricted', 320)
   assert.deepEqual(errors, [])
 })

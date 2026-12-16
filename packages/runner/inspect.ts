@@ -26,7 +26,9 @@ export async function inspectWebsite(
   input: string,
   mode: WebsiteMode,
   signal: AbortSignal,
+  stage?: (value: string) => void,
 ): Promise<PageReport> {
+  stage?.('Checking the address and reading the public response')
   const transport = pageTransport(signal)
   const { url, reply, redirects } = await transport.document(input, mode === 'json')
   const { status, body, type, bytes, headersMs, durationMs } = reply
@@ -58,6 +60,7 @@ export async function inspectWebsite(
       throw new InspectionError(
         'Expected a public JSON endpoint. Choose Page review for a storefront.',
       )
+    stage?.('Validating the JSON response')
     let value: unknown
     try {
       value = JSON.parse(body)
@@ -93,6 +96,7 @@ export async function inspectWebsite(
   if ((body.match(/</g)?.length ?? 0) > 38000)
     throw new InspectionError('The page is too complex for this inspection budget.')
   signal.throwIfAborted()
+  stage?.('Opening an isolated offline browser')
   const browser = await chromium.launch({
     chromiumSandbox: true,
     timeout: 10000,
@@ -123,6 +127,18 @@ export async function inspectWebsite(
     )
     const candidates = await page.evaluate((html) => {
       const doc = new DOMParser().parseFromString(html, 'text/html')
+      const password = !!doc.querySelector(
+        'input[type="password" i],input[autocomplete~="current-password" i],form[action*="/password" i]',
+      )
+      const gated =
+        /^(?:access denied|forbidden|just a moment|attention required|verify (?:you are|you're) human|password protected|enter (?:store |your )?password|sign in to continue|iniciar sesión para continuar|acceso denegado|introduce la contraseña)\b/i
+      const gate = [doc.title, doc.querySelector('h1')?.textContent ?? ''].some((v) =>
+        gated.test(v.trim()),
+      )
+      const scripts = !!doc.querySelector(
+        'script:not([type]),script[type="module"],script[type*="javascript" i]',
+      )
+      const declared = doc.querySelectorAll('link[rel~="stylesheet" i][href]').length
       const hasBase = !!doc.querySelector('base[href]')
       const hrefs = (selector: string) =>
         hasBase
@@ -170,8 +186,15 @@ export async function inspectWebsite(
       for (const style of doc.head.querySelectorAll('style'))
         document.head.appendChild(document.importNode(style, true))
       document.body.replaceWith(document.importNode(doc.body, true))
-      return { links, styles }
+      return { links, styles, password, gate, scripts, declared }
     }, body)
+    if (candidates.password || candidates.gate)
+      throw new InspectionError(
+        'HTTP 200 · Possible password, sign-in or access challenge. Stopped before checking styles or links. Use a public page that opens without signing in.',
+      )
+    report.scriptsExcluded = candidates.scripts
+    report.declaredStyles = candidates.declared
+    stage?.('Measuring the static page at two widths')
     let throttled = false
     report.styles = 0
     const styles = [...new Set(candidates.styles)]
@@ -188,6 +211,7 @@ export async function inspectWebsite(
       signal.throwIfAborted()
       const css = await transport.asset(url, path, 'style').catch(() => null)
       if (css && [401, 403, 429, 503].includes(css.status)) {
+        report.linkStop = css.status
         throttled = true
         break
       }
@@ -200,6 +224,27 @@ export async function inspectWebsite(
         report.styles++
       }
     }
+    // Inspect only the visible static text. Never return the text to the host.
+    const visibility = await page.evaluate(() => {
+      const text = document.body.innerText.trim().replace(/\s+/g, ' ')
+      if (
+        !text ||
+        getComputedStyle(document.body).display === 'none' ||
+        /^(?:loading(?:[ .…!]*)|please (?:enable|turn on) javascript.*|javascript (?:is )?required.*|cargando[ .…!]*)$/i.test(
+          text,
+        )
+      )
+        return 'empty'
+      return text.length < 40 ? 'sparse' : 'readable'
+    })
+    if (visibility === 'empty')
+      throw new InspectionError(
+        'HTTP 200 · No readable static content. This page may need JavaScript. Check it manually in your browser or use an authorized local build.',
+      )
+    report.limited =
+      throttled ||
+      (visibility === 'sparse' && candidates.scripts) ||
+      styles.length !== report.styles
     report.layout = []
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 900 })
@@ -208,6 +253,7 @@ export async function inspectWebsite(
       )
       report.layout.push({ width, contentWidth, overflow: Math.max(0, contentWidth - width) })
     }
+    stage?.('Running accessibility checks on the static copy')
     const { default: axe } = await import('axe-core')
     await page.evaluate(axe.source)
     const counts = await page.evaluate(async () => {
@@ -245,6 +291,8 @@ export async function inspectWebsite(
     })
     report.passed = counts.passed.filter((id) => rules.some((rule) => rule.ruleId === id))
     report.incomplete = counts.incomplete
+    report.evaluatedRules = new Set([...report.passed, ...report.issues.map((v) => v.id)]).size
+    if (!report.evaluatedRules) report.limited = true
     if (mode === 'links') {
       report.links = []
       const paths = [...new Set(candidates.links.map((v) => pageLink(v, url)))]
@@ -253,9 +301,13 @@ export async function inspectWebsite(
       for (const path of paths) {
         if (throttled) break
         signal.throwIfAborted()
+        stage?.('Checking same-site link ' + (report.links.length + 1) + ' of ' + paths.length)
         const response = await transport.asset(url, path, 'link').catch(() => null)
         report.links.push({ path, status: response?.status ?? null })
-        if (response && [401, 403, 429, 503].includes(response.status)) break
+        if (response && [401, 403, 429, 503].includes(response.status)) {
+          report.linkStop = response.status
+          break
+        }
       }
     }
     signal.throwIfAborted()

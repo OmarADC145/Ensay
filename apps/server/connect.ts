@@ -15,6 +15,8 @@ const domain = z.strictObject({ url: z.string().trim().min(1).max(1024) })
 const stop = z.strictObject({ id: z.uuidv4() })
 export function createConnect(occupied: () => boolean) {
   let job: { id: string; controller: AbortController; finished: Promise<unknown> } | undefined
+  let progress = ''
+  let started = 0
   let record: DomainRecord | undefined
   let closed = false
   const attempts: { time: number; id?: string }[] = []
@@ -30,6 +32,11 @@ export function createConnect(occupied: () => boolean) {
     },
     async handle(path: string, req: IncomingMessage, res: ServerResponse) {
       if (req.method !== 'POST') throw new RequestError(405, 'POST required.')
+      if (path === '/api/connect/progress') {
+        const { id } = await parse(req, stop)
+        if (!job || job.id !== id) throw new RequestError(409, 'No matching inspection.')
+        return respond(res, { stage: progress, elapsedMs: Math.round(performance.now() - started) })
+      }
       if (path === '/api/connect/stop') {
         const { id } = await parse(req, stop)
         if (!job || job.id !== id) throw new RequestError(409, 'No matching inspection.')
@@ -90,9 +97,12 @@ export function createConnect(occupied: () => boolean) {
           (!active || active.host !== host || Date.now() >= active.expires)
         )
           throw new RequestError(400, 'Request a fresh TXT record for this exact domain.')
+        started = performance.now()
         const finished =
           details.kind === 'inspect'
-            ? inspectWebsite(details.url, details.mode, signal)
+            ? inspectWebsite(details.url, details.mode, signal, (value) => {
+                progress = value
+              })
             : verifyText(host, active!.value, signal)
         job = { id: details.kind === 'inspect' ? details.id : 'dns', controller, finished }
         const result = await finished

@@ -9,6 +9,7 @@ import type { IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import { inspectWebsite } from '../packages/runner/inspect.ts'
 import { pageTransport } from '../packages/runner/public-https.ts'
 
 test('Connect preserves TLS identity on a pinned socket and rejects a mismatched certificate', async (t) => {
@@ -45,7 +46,22 @@ test('Connect preserves TLS identity on a pinned socket and rejects a mismatched
       assert.equal(req.headers.cookie, undefined)
       assert.equal(req.headers.authorization, undefined)
       seen.push(req.method + ' ' + req.url)
-      if (req.url === '/') {
+      if (req.url === '/static') {
+        res.writeHead(200, { 'Content-Type': 'text/html' })
+        res.write(
+          '<!doctype html><html lang="en"><head><title>Library</title><link rel="stylesheet" href="/layout.css"></head><body><main><h1>Reading list</h1><a href="/help">Help for readers</a><a href="/about">About this library</a><img src="/ignored"></main></body></html>',
+        )
+      } else if (req.url === '/layout.css') {
+        res.writeHead(200, { 'Content-Type': 'text/css' })
+        res.write('body { margin:0 } main {min-width:490px}')
+      } else if (req.url === '/help') {
+        res.writeHead(410)
+      } else if (req.url === '/gate') {
+        res.writeHead(200, { 'Content-Type': 'text/html' })
+        res.write('<form><input type="password"></form><a href="/help">Help</a>')
+      } else if (req.url === '/delay') {
+        return
+      } else if (req.url === '/') {
         res.writeHead(302, { Location: '/pages/sample', 'Set-Cookie': 'demo=1' })
       } else {
         res.writeHead(200, { 'Content-Type': 'text/html' })
@@ -84,4 +100,29 @@ test('Connect preserves TLS identity on a pinned socket and rejects a mismatched
     code: 'ERR_TLS_CERT_ALTNAME_INVALID',
   })
   assert.deepEqual(seen, ['GET /', 'GET /pages/sample', 'HEAD /about'])
+  const page = await inspectWebsite(host + '/static', 'links', t.signal)
+  assert.deepEqual(page.links, [
+    { path: '/help', status: 410 },
+    { path: '/about', status: 200 },
+  ])
+  assert.deepEqual(
+    page.layout?.map((v) => v.overflow),
+    [100, 0],
+  )
+  assert.deepEqual(
+    page.issues?.map((issue) => issue.id),
+    ['image-alt'],
+  )
+  await assert.rejects(inspectWebsite(host + '/gate', 'links', t.signal), /password/)
+  await assert.rejects(inspectWebsite(host + '/delay', 'page', AbortSignal.timeout(500)), {
+    name: 'AbortError',
+  })
+  assert.deepEqual(seen.slice(3), [
+    'GET /static',
+    'GET /layout.css',
+    'HEAD /help',
+    'HEAD /about',
+    'GET /gate',
+    'GET /delay',
+  ])
 })
