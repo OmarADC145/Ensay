@@ -1,5 +1,7 @@
 # Publication checklist
 
+V1 review starts with [scope and open gates](V1.md) and the [Windows owner trial](OMAR.md). Keep the draft private while native Windows, public test storefront and applicable OS qualifications are open. Qualify provider sandboxes separately or keep those readers experimental and off by default. Check private history, release archive and license notices before approving visibility. Each remote action below is a separate owner decision.
+
 This branch is for private evaluation. Budget for additional services is zero. No website, hosted test result or public release is implied by the files in this repository.
 
 1. Review the source diff and run the [installation procedure](INSTALL.md) in a fresh directory. Run [Security lab](SECURITY_LAB.md) and review all three columns. Repeat [Tasks and Guide](LOCAL_APPS.md) and the original Orbit Store case. Confirm capsule inspection and that changing a required check invalidates repair verification.

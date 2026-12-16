@@ -10,9 +10,9 @@
 
 Local-first software testing, reproducible evidence and verified repairs.
 
-**Apache-2.0** · **Free to use** · **No required AI or account** · **v0.3.0-beta.1 — private review**
+**Apache-2.0** · **Free to use** · **No required AI or account** · **Private v1 evaluation · package 0.3.0-beta.1**
 
-[Quick start](#get-started) · [What ENSAY solves](#what-ensay-solves) · [Product tour](#product-tour) · [Engineering evidence](#engineering-evidence) · [Contribute](CONTRIBUTING.md)
+[Quick start](#get-started) · [What ENSAY solves](#what-ensay-solves) · [Product tour](#product-tour) · [Engineering evidence](#earlier-engineering-evidence) · [Contribute](CONTRIBUTING.md)
 
 </div>
 
@@ -42,21 +42,11 @@ A green test can hide a broken application. A patch can appear successful becaus
 
 **New here? Download the [current review ZIP](https://github.com/OmarADC145/Ensay/archive/refs/heads/phase-ii/local-launch.zip).** Git is not required for ZIP installation. While the repository is private, sign in to an authorized GitHub account.
 
-1. Install [Node.js 24 LTS](https://nodejs.org/en/download), version 24.15 or newer, with npm.
-2. Extract the ZIP into a short local writable path, such as `C:\Ensay` on Windows. Review the included setup script before running it.
-3. Open Command Prompt (Windows) or Terminal (Linux/macOS) in the extracted directory containing `setup.mjs`.
-4. Run the following as a regular user:
+1. Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm, version 24.15 or newer. Extract the whole ZIP to a writable folder and open the folder containing `setup.mjs`.
+2. Review the source. Run **`node setup.mjs`** in Command Prompt or Terminal as a regular user. Windows also has an experimental double-click launcher, **Start-Ensay.cmd**. Keep OS protections enabled.
+3. Wait for the four setup steps. Open the displayed address, normally **[http://127.0.0.1:3000](http://127.0.0.1:3000)**. Press **Ctrl+C** in the terminal to stop. Use the same command or launcher to reopen.
 
-```sh
-node setup.mjs --check
-node setup.mjs
-```
-
-5. Open **[http://127.0.0.1:3000](http://127.0.0.1:3000)** in your browser. Keep the terminal open; Ctrl+C stops ENSAY.
-
-Setup installs pinned packages and Playwright Chromium, builds the app and checks browser startup. An internet connection is needed initially. No model download or API key is required. Later runs can use `npm start` offline.
-
-On Windows, the included **Start-Ensay.cmd** is an experimental alternative; do not bypass operating-system protections if it fails. Linux may require [Chromium system libraries](https://playwright.dev/docs/browsers#install-system-dependencies) and working sandbox support.
+The first setup downloads pinned packages and Chromium. It tests the sandboxed browser before saving a local setup marker. The demo works offline after installation. Public reviews need a network connection. Use `node setup.mjs --doctor` to check the browser and `node setup.mjs --repair` for a fresh setup. See [Windows acceptance in Spanish](docs/OMAR.md) and [the v1 review criteria](docs/V1.md).
 
 <details>
 <summary>Prefer Git? Clone the actual review branch</summary>
@@ -81,7 +71,11 @@ node setup.mjs
 
 In **Mission Control**, paste the public website address, select **Page review** and press **Start inspection**. For a storefront, use the address customers see. You can skip DNS, Shopify CLI, code editors and local test servers. The site must serve public HTTPS content. Password gates and authenticated checkouts are excluded.
 
-Select **Page + links** for up to four same-origin link checks or **Public JSON** for a read-only API response. **Save report** before leaving. After an authorized change, **Recheck** repeats the inspection. A missing rule cannot confirm a fix.
+Select **Page + links** for up to four same-origin link checks or **Public JSON** for a read-only API response. **Save report** before leaving. When an accessibility rule fails on a comparable page, **Recheck** repeats the inspection. A missing rule cannot confirm a fix. **Run again** makes a fresh observation when comparison is unavailable.
+
+![Static website report with measured overflow and a link to investigate](docs/screenshots/connect-report.png)
+
+Real browser capture using controlled responses. [Mobile report](docs/screenshots/connect-report-mobile.png) · [Password warning](docs/screenshots/access-restricted.png)
 
 [Connect guide and sample results](docs/CONNECT.md) · [Optional Shopify and GitHub metadata](docs/PROVIDERS.md) · [Review an HTML copy](docs/DIRECT_FIX.md)
 
@@ -115,7 +109,13 @@ The twelve controls cover administrative access, object-level authorization, API
 
 [Security Lab guide](docs/SECURITY_LAB.md) · [Threat model](docs/THREAT_MODEL.md)
 
-## Engineering evidence
+## Confidence and limits
+
+A public review can show a broken sample link or an accessibility issue. It cannot prove a successful purchase. For that question, rehearse an authorized disposable build and verify the same assertions after a change. A missing-language edit applies only to an approved copy of your own HTML file. Provider reads are experimental and grant no source or deployment access.
+
+ENSAY Intelligence uses recorded observations and rule-based explanations. The latest [CPU evidence trial](docs/MODELS.md) scored 5/20 with constrained output and 0/5 refusals. Model output cannot authorize an action or pass a gate. No weights, hosted AI subscriptions or paid certificates are required.
+
+## Earlier engineering evidence
 
 ![Automated test count by development milestone](docs/screenshots/engineering-progress.svg)
 
@@ -218,6 +218,8 @@ flowchart LR
   UI[React dashboard] <-->|HTTP + SSE| API[Local Node server]
   CLI[CLI] <--> API
   API <--> DB[(SQLite)]
+  API --> Public[Pinned public HTTPS read]
+  Public --> Static[Offline static review and transient report]
   API --> Jobs[One cancellable job]
   Jobs --> PW[Sandboxed Chromium]
   PW --> Bridge[Bounded GET bridge]

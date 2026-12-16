@@ -2,6 +2,8 @@
 
 ## Connect · private review
 
+The dashboard polls POST /api/connect/progress only during a pending inspection. The body contains its UUID. The server returns its own stage label and elapsed milliseconds. Public review has no persistent database record. Earlier reports can only be compared within the current inspection context.
+
 [Website](../apps/dashboard/Website.tsx) uses the loopback API. POST /api/connect/inspect accepts a fresh v4 UUID, URL and mode. The scheduler shares exclusion with local runs. [Transport](../packages/runner/public-https.ts) validates and pins requests. [Inspection](../packages/runner/inspect.ts) measures an inert copy in a new offline browser or counts top-level JSON entries. POST /api/connect/stop cancels the matching ID. Disconnect and shutdown also signal cancellation.
 
 The dashboard holds the result until the operator changes context. No run, SQLite row, raw response, model prompt or proof is created. A keyed digest of the final URL binds rechecks to this server lifetime. [Comparison](../packages/protocol/connect.ts) requires matching page identity, domain, mode and explicit axe results. A comparison reports an observation with no causal attribution.

@@ -1,5 +1,9 @@
 # ENSAY requirements and verification ledger
 
+## V1 evaluation
+
+See [acceptance and capability status](V1.md) and [the latest checkpoint](../PROGRESS.md). The earlier Connect and Phase III entries describe verification at their original scopes. The release gates require a clean archive trial, usable restricted-page handling, matching evidence, documented provider limits, a native Windows trial and an approved public test storefront. A private CI skip does not qualify any platform.
+
 ## ENSAY Connect · founder acceptance
 
 | ID · priority | Requirement | Status | Evidence | Remaining boundary |

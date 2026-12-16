@@ -7,7 +7,9 @@ node setup.mjs --check
 node setup.mjs
 ```
 
-The check prints platform and runtime versions. Use --doctor for a real browser check after installation. Setup runs npm ci, installs the pinned Playwright headless Chromium shell, builds the dashboard and starts the server. Use --no-start to stop after building. The first installation needs network access. Later use `npm start` offline from the same directory. Open http://127.0.0.1:3000 and stop with Ctrl+C. No model is installed.
+The first command checks prerequisites without downloading anything. The second installs npm packages and the Playwright headless shell, builds the apps, checks Chromium offline and starts the loopback server. Windows users can instead double-click **Start-Ensay.cmd** after reviewing the extracted source. This experimental source launcher needs Node and npm. There is no signed native installer. [Spanish Windows guide](OMAR.md).
+
+Open the printed address, normally http://127.0.0.1:3000. Press Ctrl+C to stop. Reopen from the same folder with the same command. After a successful setup, reopening checks the installed browser and skips downloads. If you replace source files, run `node setup.mjs --repair` to rebuild. The local installation marker tracks the lockfile, OS, architecture and Node major version. It is not a signature. Use `--doctor` to check the browser, `--no-start` for fresh installation without launching, or `--start` to require an existing setup. No model is installed.
 
 | Platform | Status | What to check |
 | --- | --- | --- |
@@ -18,7 +20,7 @@ The check prints platform and runtime versions. Use --doctor for a real browser 
 
 ## First inspection
 
-Open Mission Control, paste a public storefront domain and choose **Page review → Start inspection**. Try **Save report** and **Recheck**. The [website guide](CONNECT.md) explains the network limits. No marker is required. For an offline first run choose **Run checkout flow** under the demo instead.
+Open Mission Control, paste a public storefront domain and choose **Page review → Start inspection**. Try **Save report** and, when available, **Recheck**. The [website guide](CONNECT.md) explains the network limits. No marker is required. For an offline first run choose **Run checkout flow** under the demo instead.
 
 For Windows acceptance, extract the updated source into a new folder. Close any older running instance first. Run the two setup commands in Command Prompt and open the displayed address. Confirm the website field appears before the demo. Check an approved public test page, then try cancellation and saving an inspection. Record Windows, Node, browser and revision, plus the exact status or redacted error. Keep credentials out of reports.
 

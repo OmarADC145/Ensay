@@ -8,6 +8,10 @@ For a Shopify storefront use the final public customer-facing URL. This path nee
 
 ## Pick a question
 
+During a review the local server reports the active stage and elapsed time. The 30-second budget is a deadline. It does not estimate remaining time. A 200 response can still be a password gate or a JavaScript shell. ENSAY stops on common access prompts, empty static content and known loading screens. These text and markup heuristics can miss custom prompts or reject a public page containing a login form. A limited result needs manual review. No interactions are attempted.
+
+Expand a width to see the measured viewport and document sizes. Expand a rule to read the reason, count, rule ID and next step. A static finding may reflect missing styles or scripts. **Run again** starts another measurement without declaring a repair.
+
 | Mode | What gets measured | What remains unknown |
 | --- | --- | --- |
 | Page review | HTTP status, bytes, first headers, transfer time, horizontal overflow at 390 and 1280 px, ten selected axe rules at 1280 px | JavaScript behavior, external assets, actual device experience, full accessibility, Core Web Vitals |
@@ -18,7 +22,7 @@ First headers and document time each start before DNS and TLS for the final requ
 
 **Save report** exports version 1 JSON with the final domain, time, mode, response metrics and applicable rule counts, layout widths and sampled paths. Review paths for private information before sharing. The original page and JSON values are excluded. The inspection is transient. Save before changing modes, navigating away or clearing it. This report cannot authorize a project, verify a deployment or satisfy a Release Gate.
 
-After a change you reviewed and applied separately, **Recheck** repeats the current mode. Previous accessibility rules can pass only if the same final page explicitly passes that rule. A removed image can make a rule inapplicable. That outcome stays unconfirmed. A different final URL or server restart also prevents confirmation. The report uses a process-keyed identifier for the page and includes only the previous observation time and rule outcomes for the comparison. A pass cannot prove what caused the change.
+After a change you reviewed and applied separately, **Recheck** repeats the current mode. Previous accessibility rules can pass only if the same final page explicitly passes that rule. A removed image can make a rule inapplicable. That outcome stays unconfirmed. A different final URL, redirect count, mode, script presence, stylesheet counts, viewport set or server restart also prevents confirmation. Limited results are ineligible. The rule-level comparison cannot identify an individual DOM element or prove identical page content. The report uses a process-keyed identifier for the page and includes only the previous observation time and rule outcomes for the comparison. A pass cannot prove what caused the change.
 
 **Controlled example** · Real Chromium rendering of a synthetic document and substituted DNS and HTTPS responses. The fixture has a 550 px minimum width, a missing language and image description, and one archived link. The 405 response stays unconfirmed.
 

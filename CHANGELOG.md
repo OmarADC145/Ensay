@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · v1 evaluation
+
+- Stop on common sign-in gates and empty static pages. Show progress from the runner, explain rule evidence and withhold mismatched rechecks.
+- Improve first installation, offline reopen, repair instructions and Windows owner acceptance. The source launcher remains experimental on Windows.
+- Add 20 synthetic evidence claims to the CPU trial. Optional model routing remains isolated. No automatic code or provider changes.
+
 ## Unreleased · ENSAY Connect
 
 - Start with a public URL. Measure static layout and selected accessibility rules, sample eligible links and inspect a public JSON response. Save a report and recheck previously failing rules.
