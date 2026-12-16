@@ -46,7 +46,8 @@ export function staticSite(b: Buffer) {
         !key.length ||
         key.length > 240 ||
         path !== path.normalize() ||
-        /[\\:\x00-\x1f]/u.test(path) ||
+        /[\\:]/u.test(path) ||
+        Array.from(path).some((ch) => ch.charCodeAt(0) < 32) ||
         path
           .replace(/\/$/, '')
           .split('/')
