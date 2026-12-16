@@ -54,3 +54,7 @@ The final integration passed lint, type checking, production builds, 80 serial t
 ## Connect · public read boundary
 
 Synced the three README changes through 4aa1a7c before implementing the founder's Windows feedback. The owner reports successful Windows installation and launch. The original Shopify connection failed. Public review now uses separate HTTPS and optional TXT endpoints. It never creates a local project authorization. Fixed-destination metadata reads for Shopify and GitHub are opt-in. Ten targeted fixture tests passed across Connect, providers and the local repair helper. The public test substitutes DNS and HTTPS and uses real isolated Chromium. No live Shopify shop, production checkout or DNS record was touched. Continue with Mission Control integration and native Windows qualification.
+
+## Connect · first-run review
+
+Mission Control now starts with a public URL, mode and inspection button. The optional tools include manual TXT, one-shot metadata reads and a reviewed HTML copy. A Chromium acceptance test exposed duplicate delivery of one cancelled inspection. The server now refuses an already-started ID in the bounded request window. The browser test observes one outbound attempt and a subsequent successful JSON inspection. Desktop and mobile screenshots and axe checks passed using controlled responses. A separate loopback TLS test validated redirects, cookie isolation, hostname mismatch rejection and a HEAD request with native HTTPS. No real provider or Windows qualification is implied.

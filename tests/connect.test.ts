@@ -112,7 +112,7 @@ test('Connect: JSON metadata only, cancellation, DNS TXT scope, one-time challen
       body: JSON.stringify(data),
     })
   const id = randomUUID()
-  const api = await post('inspect', { id, url: url + '/wp-json/', mode: 'json' })
+  const api = await post('inspect', { id: randomUUID(), url: url + '/wp-json/', mode: 'json' })
   const result = await api.json()
   assert.deepEqual(result.json, { entries: 2, shape: 'object' })
   assert.equal(result.platform, 'WordPress')
@@ -125,6 +125,8 @@ test('Connect: JSON metadata only, cancellation, DNS TXT scope, one-time challen
   assert.equal((await post('stop', { id: randomUUID() })).status, 409)
   assert.equal((await post('stop', { id })).status, 200)
   assert.equal((await pending).status, 408)
+  assert.equal((await post('inspect', inspect)).status, 409)
+  assert.equal(f.calls.filter((request) => request.path === '/slow').length, 1)
   const record = await (await post('challenge', { url })).json()
   assert.equal(record.name, '_ensay.store.example.org')
   assert.equal((await post('verify', { url: 'else.example.org' })).status, 400)

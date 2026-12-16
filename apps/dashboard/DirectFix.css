@@ -1,0 +1,51 @@
+.direct-fix {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.direct-fix p {
+  color: var(--muted);
+  max-width: 72ch;
+}
+.direct-fix .row {
+  align-items: end;
+  max-width: 100%;
+}
+.direct-fix label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.direct-fix input[type='file'] {
+  height: auto;
+  padding: 6px 8px;
+}
+.direct-fix input::file-selector-button {
+  margin-right: 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--elev);
+  border: 1px solid var(--strong);
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 4px 9px;
+}
+.direct-fix pre {
+  width: 100%;
+  line-height: 1.8;
+  font-family: var(--mono);
+}
+.direct-fix [role='status'] .green {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.direct-fix [role='status']:empty {
+  display: none;
+}
+.direct-fix .btn {
+  max-width: 100%;
+  white-space: normal;
+}

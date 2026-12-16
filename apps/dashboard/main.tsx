@@ -4,7 +4,6 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import {
   Activity,
   Cpu,
-  Cable,
   ShieldCheck,
   ArrowRight,
   ArrowUpRight,
@@ -72,6 +71,7 @@ import {
   proof,
 } from './common.tsx'
 import Terrain from './Terrain.tsx'
+import Website from './Website.tsx'
 import { Stats, Latency, Stream } from './Charts.tsx'
 import Inspect from './Inspect.tsx'
 const Security = lazy(() => import('./Security.tsx'))
@@ -546,12 +546,6 @@ function App() {
             <div className="pagehead">
               <h1>{page}</h1>
               <div className="row wrap">
-                {isHome && !project.target && (
-                  <button className="btn" onClick={connect}>
-                    <Cable />
-                    Connect local app
-                  </button>
-                )}
                 {isHome && (
                   <button className="btn" onClick={openLab}>
                     <FlaskConical />
@@ -578,7 +572,7 @@ function App() {
                   page,
                 ) && (
                   <button
-                    className="btn primary"
+                    className={isHome && !latest ? 'btn' : 'btn primary'}
                     onClick={startDialog}
                     disabled={!!active || !online}
                   >
@@ -633,105 +627,96 @@ function App() {
               <ModelHub />
             ) : isHome ? (
               <div className="stack">
-                <section className="hero box">
-                  <Terrain />
-                  <div className="herotext">
-                    {latest ? (
-                      <>
-                        <div className="row kicker">
-                          {latest.target ? 'Revision ' + latest.target.revision : 'Latest run'}{' '}
-                          <b>/</b> <code>{short(latest.id)}</code>
-                        </div>
-                        <div className="row heroName">
-                          <h2>{nameOf(latest)}</h2>
-                          <StatusPill status={latest.status} />
-                        </div>
-                        <div className="row meta">
-                          {latest.securityRevision ? (
-                            <>
-                              <ShieldCheck />
-                              {latest.securityRevision}
-                              <i />
-                            </>
-                          ) : latest.engine !== 'load' ? (
-                            <>
-                              <Monitor />
-                              {latest.scenario.profile}
-                              <i />
-                            </>
-                          ) : (
-                            <>
-                              <Activity />
-                              Load
-                              <i />
-                            </>
-                          )}
-                          <Timer />
-                          {seconds(latest.duration)}
-                          <i />
-                          <Clock />
-                          {ago(latest.started)}
-                          <i />
-                          <TriangleAlert />
-                          {latest.findings.length} finding{latest.findings.length !== 1 ? 's' : ''}
-                        </div>
-                        <div className="row heroBtns">
-                          <button className="btn" onClick={() => inspect(latest)}>
-                            {latest.status === 'running' ? 'Watch live' : 'View results'}
-                            <ArrowUpRight />
-                          </button>
-                          <button
-                            className="btn quiet"
-                            disabled={!!active}
-                            onClick={() => start(latest.scenario, latest.engine, latest)}
-                          >
-                            <RotateCcw />
-                            Re-run
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        {project.flow && project.target ? (
-                          <>
-                            <div className="row kicker">
-                              Local app · :{project.target.port} / {project.target.revision}
-                            </div>
-                            <h2>{project.flow.name}</h2>
-                            <p>
-                              {project.flow.nodes.length} nodes · {project.flow.profile} ·{' '}
-                              {project.target.screenshots
-                                ? 'Masked screenshots'
-                                : 'Snapshots disabled'}
-                            </p>
-                            <button className="btn primary" onClick={() => go('Scenario Studio')}>
-                              <Workflow />
-                              Edit scenario
+                <Website
+                  key={project.id}
+                  first={!latest && !project.target}
+                  busy={busy || !!active || !online}
+                  local={connect}
+                />
+                {(latest || project.target) && (
+                  <section className="hero box">
+                    <Terrain />
+                    <div className="herotext">
+                      {latest ? (
+                        <>
+                          <div className="row kicker">
+                            {latest.target ? 'Revision ' + latest.target.revision : 'Latest run'}{' '}
+                            <b>/</b> <code>{short(latest.id)}</code>
+                          </div>
+                          <div className="row heroName">
+                            <h2>{nameOf(latest)}</h2>
+                            <StatusPill status={latest.status} />
+                          </div>
+                          <div className="row meta">
+                            {latest.securityRevision ? (
+                              <>
+                                <ShieldCheck />
+                                {latest.securityRevision}
+                                <i />
+                              </>
+                            ) : latest.engine !== 'load' ? (
+                              <>
+                                <Monitor />
+                                {latest.scenario.profile}
+                                <i />
+                              </>
+                            ) : (
+                              <>
+                                <Activity />
+                                Load
+                                <i />
+                              </>
+                            )}
+                            <Timer />
+                            {seconds(latest.duration)}
+                            <i />
+                            <Clock />
+                            {ago(latest.started)}
+                            <i />
+                            <TriangleAlert />
+                            {latest.findings.length} finding
+                            {latest.findings.length !== 1 ? 's' : ''}
+                          </div>
+                          <div className="row heroBtns">
+                            <button className="btn" onClick={() => inspect(latest)}>
+                              {latest.status === 'running' ? 'Watch live' : 'View results'}
+                              <ArrowUpRight />
                             </button>
-                          </>
-                        ) : (
-                          <>
-                            <div className="row kicker">Orbit Store · Local demo</div>
-                            <h2>Rehearse reality.</h2>
-                            <p>
-                              Catch a broken checkout in a real browser.
-                              <br />
-                              Inspect the failure, then test the fix.
-                            </p>
                             <button
-                              className="btn primary"
+                              className="btn quiet"
                               disabled={!!active}
-                              onClick={() => start(checkout)}
+                              onClick={() => start(latest.scenario, latest.engine, latest)}
                             >
-                              <Play />
-                              Run checkout flow
+                              <RotateCcw />
+                              Re-run
                             </button>
-                          </>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </section>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          {project.flow && project.target ? (
+                            <>
+                              <div className="row kicker">
+                                Local app · :{project.target.port} / {project.target.revision}
+                              </div>
+                              <h2>{project.flow.name}</h2>
+                              <p>
+                                {project.flow.nodes.length} nodes · {project.flow.profile} ·{' '}
+                                {project.target.screenshots
+                                  ? 'Masked screenshots'
+                                  : 'Snapshots disabled'}
+                              </p>
+                              <button className="btn primary" onClick={() => go('Scenario Studio')}>
+                                <Workflow />
+                                Edit scenario
+                              </button>
+                            </>
+                          ) : null}
+                        </>
+                      )}
+                    </div>
+                  </section>
+                )}
                 {latest ? (
                   <>
                     {latest.target && (
@@ -799,7 +784,16 @@ function App() {
                   </div>
                 ) : (
                   <section className="intro box">
-                    <h3>First experiment</h3>
+                    <div className="row between wrap" style={{ margin: 0, padding: 0, border: 0 }}>
+                      <div>
+                        <h3>Try the offline demo</h3>
+                        <p>Orbit Store · Reproduce a broken checkout and verify the repair.</p>
+                      </div>
+                      <button className="btn" disabled={!!active} onClick={() => start(checkout)}>
+                        <Play />
+                        Run checkout flow
+                      </button>
+                    </div>
                     {[
                       [
                         '01',
@@ -1301,6 +1295,11 @@ function App() {
           {dialog === 'help' && (
             <>
               <h3>Don’t hope it works. Prove it.</h3>
+              <p>
+                In Mission Control, paste a public website address, choose Page review and select
+                Start inspection. Save the report before leaving. Use Connect local app only for
+                interactive scenarios on a disposable build.
+              </p>
               <p>
                 {project.target ? (
                   'Edit the scenario to use your app’s test IDs. Run and export the result. After your change, choose Edit connection and repeat with a new revision and marker.'

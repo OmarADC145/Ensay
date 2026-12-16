@@ -17,7 +17,7 @@ export function createConnect(occupied: () => boolean) {
   let job: { id: string; controller: AbortController; finished: Promise<unknown> } | undefined
   let record: DomainRecord | undefined
   let closed = false
-  const attempts: number[] = []
+  const attempts: { time: number; id?: string }[] = []
   return {
     get busy() {
       return !!job
@@ -70,13 +70,20 @@ export function createConnect(occupied: () => boolean) {
           }
           return respond(res, record)
         }
-        while (attempts.length && attempts[0] <= Date.now() - 60000) attempts.shift()
+        while (attempts.length && attempts[0].time <= Date.now() - 60000) attempts.shift()
         if (attempts.length >= 6)
           throw new RequestError(
             429,
             'Six connection checks per minute. Please wait before trying again.',
           )
-        attempts.push(Date.now())
+        // A transport retry after disconnect must never restart the cancelled outbound work.
+        const id = details.kind === 'inspect' ? details.id : undefined
+        if (id && attempts.some((attempt) => attempt.id === id))
+          throw new RequestError(
+            409,
+            'This inspection was already started. Start a new inspection.',
+          )
+        attempts.push({ time: Date.now(), id })
         const active = record
         if (
           details.kind !== 'inspect' &&

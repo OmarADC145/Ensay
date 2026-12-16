@@ -59,14 +59,17 @@ export function publicFixture(t: TestContext) {
                 ? 405
                 : 200
         const style = path === '/theme.css?v=1',
-          json = path === '/wp-json/'
-        const body = style
-          ? 'body{margin:0} main{min-width:550px}'
-          : json
-            ? '{"namespaces":["wp/v2"],"title":"private-canary"}'
-            : path === '/large'
-              ? 'x'.repeat(2097153)
-              : fixture.html
+          json = path === '/wp-json/' || path === '/repos/example/demo'
+        const body =
+          path === '/repos/example/demo'
+            ? '{"full_name":"example/demo","private":false,"archived":false}'
+            : style
+              ? 'body{margin:0} main{min-width:550px}'
+              : json
+                ? '{"namespaces":["wp/v2"],"title":"private-canary"}'
+                : path === '/large'
+                  ? 'x'.repeat(2097153)
+                  : fixture.html
         cb(
           Object.assign(Readable.from([Buffer.from(body)]), {
             statusCode: status,

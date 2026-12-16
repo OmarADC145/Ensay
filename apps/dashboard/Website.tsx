@@ -1,0 +1,516 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import {
+  ArrowRight,
+  Cable,
+  Copy,
+  Download,
+  FileCode2,
+  Globe2,
+  Link2,
+  LockKeyhole,
+  Monitor,
+  ShieldCheck,
+  Smartphone,
+  Square,
+  X,
+} from 'lucide-react'
+import { api } from './common.tsx'
+import Terrain from './Terrain.tsx'
+import type { DomainRecord, PageReport, WebsiteMode } from '../../packages/protocol/connect.ts'
+import './Website.css'
+
+const Providers = lazy(() => import('./Providers.tsx'))
+const DirectFix = lazy(() => import('./DirectFix.tsx'))
+type Tool = 'providers' | 'dns' | 'fix'
+const titles = { providers: 'Shopify & GitHub', dns: 'Verify domain', fix: 'Review a fix' }
+function CopyValue({ name, value }: { name: string; value: string }) {
+  const [note, notify] = useState('')
+  return (
+    <div className="cx-copy">
+      <span>{name}</span>
+      <code>{value}</code>
+      <button
+        className="btn"
+        aria-label={'Copy ' + name}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value)
+            notify('Copied')
+          } catch {
+            notify('Select the text to copy')
+          }
+        }}
+      >
+        <Copy />
+        {note || 'Copy'}
+      </button>
+    </div>
+  )
+}
+function Dns({ url }: { url: string }) {
+  const [record, set] = useState<DomainRecord>()
+  const [status, show] = useState('')
+  const [verified, mark] = useState(false)
+  const [pending, lock] = useState(false)
+  async function act(command: 'challenge' | 'verify' | 'forget') {
+    if (!url.trim() && command !== 'forget') {
+      show('Enter the website above first.')
+      return
+    }
+    lock(true)
+    show('')
+    try {
+      if (command === 'challenge') {
+        set(await api<DomainRecord>('connect/challenge', 'POST', { url }))
+        mark(false)
+      }
+      if (command === 'forget') {
+        await api('connect/forget', 'POST', {})
+        set(undefined)
+        mark(false)
+      }
+      if (command === 'verify') {
+        const { verified } = await api<{ verified: boolean }>('connect/verify', 'POST', { url })
+        mark(verified)
+        show(
+          verified
+            ? 'Record matched at ' +
+                new Date().toLocaleTimeString() +
+                '. You can remove the TXT record.'
+            : 'No matching record yet. Check the host and allow time for DNS propagation.',
+        )
+      }
+    } catch (e) {
+      show((e as Error).message)
+    } finally {
+      lock(false)
+    }
+  }
+  return (
+    <div className="cx-dns">
+      <p>
+        Optional proof of DNS control for the exact hostname. This grants no access to code,
+        accounts or additional testing.
+      </p>
+      {record && (
+        <>
+          <p>
+            Open DNS records at your provider. Add a TXT record, paste the name and value below,
+            keep the default TTL and save. ENSAY never edits DNS.
+          </p>
+          <CopyValue key={record.name} name="Record name" value={record.name} />
+          <CopyValue key={record.value} name="TXT value" value={record.value} />
+          <p>
+            If the provider appends the zone, enter only the part before it. For example, use{' '}
+            <code>_ensay.www</code> for www.example.com in the example.com zone. Check before{' '}
+            {new Date(record.expires).toLocaleTimeString()}.
+          </p>
+          <div className="row wrap">
+            {[
+              ['GoDaddy', 'https://www.godaddy.com/help/add-a-txt-record-19232'],
+              [
+                'Cloudflare',
+                'https://developers.cloudflare.com/dns/manage-dns-records/how-to/create-dns-records/',
+              ],
+              [
+                'Shopify',
+                'https://help.shopify.com/en/manual/domains/managing-domains/edit-dns-settings',
+              ],
+            ].map(([label, href]) => (
+              <a key={label} href={href} target="_blank" rel="noreferrer">
+                {label} instructions ↗
+              </a>
+            ))}
+          </div>
+        </>
+      )}
+      <div className="row wrap">
+        {!record ? (
+          <button className="btn" disabled={pending} onClick={() => void act('challenge')}>
+            Create TXT instructions
+          </button>
+        ) : (
+          <>
+            {!verified && (
+              <button className="btn primary" disabled={pending} onClick={() => void act('verify')}>
+                Check TXT record
+              </button>
+            )}
+            <button className="btn" disabled={pending} onClick={() => void act('forget')}>
+              Forget record
+            </button>
+          </>
+        )}
+      </div>
+      <span role="status">{pending ? 'Checking…' : status}</span>
+    </div>
+  )
+}
+function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
+  const broken = r.links?.filter((l) => l.status === 404 || l.status === 410).length ?? 0
+  const overflow = r.layout?.filter((l) => l.overflow > 0).length ?? 0
+  const issues = r.issues?.length ?? 0
+  const count = issues + overflow + broken
+  return (
+    <section className="cx-results" aria-label="Inspection report">
+      <div className="row between wrap">
+        <div>
+          <div className="kicker">
+            {r.domain} · HTTP {r.status}
+            {r.platform ? ' · ' + r.platform + ' signals' : ''}
+          </div>
+          <h2>
+            {r.json
+              ? 'Valid JSON response'
+              : count
+                ? count + ' item' + (count === 1 ? '' : 's') + ' to review'
+                : 'No issues found in completed checks'}
+          </h2>
+        </div>
+        <a
+          className="btn"
+          href={
+            'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(r, null, 2))
+          }
+          download="ensay-inspection.json"
+        >
+          <Download />
+          Save report
+        </a>
+      </div>
+      <dl className="cx-stats">
+        {[
+          ['First headers', r.headersMs + ' ms'],
+          ['Document', r.durationMs + ' ms'],
+          ['Response', (r.bytes / 1024).toFixed(1) + ' KiB'],
+          ['Requests', r.requests],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        One fetch from this computer, including DNS and TLS for the final response. {r.redirects}{' '}
+        redirects. Timings exclude page rendering.
+      </p>
+      {r.json ? (
+        <p>
+          Top-level {r.json.shape} · {r.json.entries} entries. Response values are discarded. This
+          checks syntax only.
+        </p>
+      ) : (
+        <>
+          <div className="cx-grid">
+            <div>
+              <h3>Layout</h3>
+              {r.layout?.map(({ width, contentWidth, overflow }) => (
+                <div className="cx-width" key={width}>
+                  <div className="row wrap">
+                    {width < 500 ? <Smartphone size={16} /> : <Monitor size={16} />}
+                    <code>{width} px</code>
+                    <span className={overflow ? 'danger' : 'green'}>
+                      {overflow ? overflow + ' px overflow' : 'Fits width'}
+                    </span>
+                  </div>
+                  <div className="cx-track" title={'Content width ' + contentWidth + ' px'}>
+                    <div style={{ width: Math.min(100, (width / contentWidth) * 100) + '%' }} />
+                  </div>
+                </div>
+              ))}
+              {overflow > 0 && <p>Check fixed widths and long text on the affected viewport.</p>}
+            </div>
+            <div>
+              <h3>Accessibility</h3>
+              {!issues && <p>No violations observed in this subset.</p>}
+              {r.issues?.map((v) => (
+                <details key={v.id}>
+                  <summary>
+                    {v.help} · {v.nodes}
+                  </summary>
+                  <p>{v.impact}</p>
+                  <code>{v.id}</code>
+                  {v.id === 'html-has-lang' && (
+                    <button className="btn" onClick={fix}>
+                      Review a local copy
+                    </button>
+                  )}
+                </details>
+              ))}
+              <p>
+                10 selected axe rules at 1280 px · {r.incomplete} inconclusive. Manual review is
+                still needed.
+              </p>
+            </div>
+          </div>
+          {r.links && (
+            <div className="cx-links">
+              <h3>Same-site links</h3>
+              {!r.links.length && <p>No eligible links were checked.</p>}
+              {r.links.map((l) => (
+                <div className="row between" key={l.path}>
+                  <code>{l.path}</code>
+                  <span className={l.status === 404 || l.status === 410 ? 'danger' : ''}>
+                    {l.status ?? '—'} ·{' '}
+                    {l.status === 404 || l.status === 410
+                      ? 'Broken'
+                      : l.status && l.status >= 200 && l.status < 300
+                        ? 'Responded'
+                        : 'Unconfirmed'}
+                  </span>
+                </div>
+              ))}
+              <p>HEAD requests only. Redirects and unsupported responses remain unconfirmed.</p>
+            </div>
+          )}
+          <p>
+            Static HTML preview with {r.styles} additional stylesheets. Scripts, external assets and
+            images were blocked. Check layout and accessibility in a live browser before changing
+            code.
+          </p>
+        </>
+      )}
+    </section>
+  )
+}
+export default function Website({
+  busy,
+  local,
+  first,
+}: {
+  busy: boolean
+  local: () => void
+  first: boolean
+}) {
+  const [url, type] = useState('')
+  const cleanAddress = url.split(/[?#]/, 1)[0]
+  const needsCleaning = cleanAddress !== url
+  const [mode, choose] = useState<WebsiteMode>('page')
+  const [tool, open] = useState<Tool>()
+  const [message, notify] = useState('')
+  const [pending, lock] = useState(false)
+  const [report, set] = useState<PageReport>()
+  const ref = useRef<{ id: string; controller: AbortController } | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const extra = useRef<HTMLDivElement>(null)
+  useEffect(
+    () => () => {
+      ref.current?.controller.abort()
+    },
+    [],
+  )
+  function clear() {
+    set(undefined)
+    notify('')
+  }
+  function edit(v: string) {
+    type(v)
+    clear()
+  }
+  function panel(next?: Tool) {
+    open(next)
+    if (next) requestAnimationFrame(() => extra.current?.scrollIntoView({ block: 'nearest' }))
+  }
+  async function run() {
+    if (ref.current || needsCleaning) return
+    if (!url.trim()) {
+      notify('Enter the public website address.')
+      input.current?.focus()
+      return
+    }
+    const job = { id: crypto.randomUUID(), controller: new AbortController() }
+    ref.current = job
+    lock(true)
+    clear()
+    open(undefined)
+    try {
+      const data = await api<PageReport>(
+        'connect/inspect',
+        'POST',
+        { id: job.id, url, mode },
+        job.controller.signal,
+      )
+      if (!job.controller.signal.aborted) set(data)
+    } catch (e) {
+      notify(job.controller.signal.aborted ? 'Inspection stopped.' : (e as Error).message)
+    } finally {
+      lock(false)
+      ref.current = null
+    }
+  }
+  function stop(event: React.MouseEvent) {
+    event.preventDefault()
+    const job = ref.current
+    if (!job) return
+    job.controller.abort()
+    void api('connect/stop', 'POST', { id: job.id }).catch(() => {})
+  }
+  return (
+    <section className="box cx" aria-label="ENSAY Connect">
+      <div className={'cx-head' + (first ? ' cx-first' : '')}>
+        {first && <Terrain />}
+        <div className="kicker row">
+          <Globe2 size={16} /> ENSAY Connect
+        </div>
+        <h2>Check a website</h2>
+        <p>
+          Paste a public URL, including a Shopify storefront. No setup or domain verification
+          needed.
+        </p>
+        <form
+          className="cx-start"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void run()
+          }}
+        >
+          <label>
+            Website URL
+            <input
+              ref={input}
+              value={url}
+              type="text"
+              inputMode="url"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={1024}
+              disabled={pending}
+              onChange={(e) => edit(e.target.value)}
+              placeholder="https://your-store.com"
+            />
+          </label>
+          <label>
+            Inspection mode
+            <select
+              value={mode}
+              disabled={pending}
+              onChange={(e) => {
+                choose(e.target.value as WebsiteMode)
+                clear()
+              }}
+            >
+              <option value="page">Page review</option>
+              <option value="links">Page + links</option>
+              <option value="json">Public JSON</option>
+            </select>
+          </label>
+          {pending ? (
+            <button key="stop" type="button" className="btn danger" onClick={stop}>
+              <Square />
+              Stop
+            </button>
+          ) : (
+            <button
+              key="start"
+              className="btn primary"
+              type="submit"
+              disabled={busy || needsCleaning}
+            >
+              Start inspection <ArrowRight />
+            </button>
+          )}
+        </form>
+        {needsCleaning && (
+          <div className="row wrap" role="status">
+            <p>Remove query parameters and fragments before sharing this address.</p>
+            <button
+              className="btn"
+              onClick={() => {
+                edit(cleanAddress)
+                input.current?.focus()
+              }}
+            >
+              Use clean URL
+            </button>
+          </div>
+        )}
+        <div className="cx-note">
+          <LockKeyhole size={14} />
+          <span>
+            {mode === 'json'
+              ? 'One public GET. Check JSON syntax and shape without keeping values.'
+              : 'Read-only · Layout, accessibility and response times.' +
+                (mode === 'links' ? ' Also checks up to four same-site links.' : '')}{' '}
+            No cookies or sign-in.
+          </span>
+        </div>
+        {pending && <p role="status">Inspecting the public response…</p>}
+        {message && (
+          <p className="danger" role="alert">
+            {message}
+          </p>
+        )}
+      </div>
+      {report && <Report report={report} fix={() => panel('fix')} />}
+      <div className="cx-tools">
+        {(
+          [
+            ['providers', Link2],
+            ['dns', ShieldCheck],
+            ['fix', FileCode2],
+          ] as const
+        ).map(([key, Icon]) => (
+          <button
+            className="textbtn"
+            key={key}
+            aria-expanded={tool === key}
+            disabled={pending}
+            onClick={() => panel(tool === key ? undefined : key)}
+          >
+            <Icon size={15} />
+            {titles[key]}
+          </button>
+        ))}
+        <button
+          className="textbtn"
+          title="Advanced · Authorize a local development server"
+          disabled={pending}
+          onClick={local}
+        >
+          <Cable size={15} />
+          Connect local app
+        </button>
+        {report && (
+          <button
+            className="textbtn end"
+            onClick={() => {
+              edit('')
+              open(undefined)
+              input.current?.focus()
+            }}
+          >
+            Clear inspection
+          </button>
+        )}
+      </div>
+      {tool && (
+        <div className="cx-extra" ref={extra}>
+          <div className="row between">
+            <h2>{titles[tool]}</h2>
+            <button className="icon" aria-label="Close connection options" onClick={() => panel()}>
+              <X />
+            </button>
+          </div>
+          <Suspense fallback={<p>Opening…</p>}>
+            {tool === 'dns' ? (
+              <Dns key={cleanAddress} url={cleanAddress} />
+            ) : tool === 'fix' ? (
+              <DirectFix />
+            ) : (
+              <Providers
+                onSite={(v) => {
+                  edit(v)
+                  choose('page')
+                  open(undefined)
+                  input.current?.focus()
+                }}
+              />
+            )}
+          </Suspense>
+        </div>
+      )}
+    </section>
+  )
+}

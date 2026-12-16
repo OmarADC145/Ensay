@@ -118,6 +118,7 @@ export async function api<T>(
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
+  const timeout = path === 'connect/inspect' ? 35000 : 12000
   const result = await fetch('/api/' + path, {
     method,
     headers: {
@@ -126,8 +127,8 @@ export async function api<T>(
     },
     body: JSON.stringify(body),
     signal: signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(12000)])
-      : AbortSignal.timeout(12000),
+      ? AbortSignal.any([signal, AbortSignal.timeout(timeout)])
+      : AbortSignal.timeout(timeout),
   })
   const data = await result.json()
   if (!result.ok) throw new Error(data.error || 'Could not complete request')

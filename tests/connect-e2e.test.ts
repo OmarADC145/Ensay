@@ -1,0 +1,112 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { chromium } from 'playwright'
+import axe from 'axe-core'
+import { start } from '../apps/server/index.ts'
+import { publicFixture } from './connect-fixture.ts'
+
+test('Website first run, link evidence, approved offline correction, DNS, cancellation and disconnect', async (t) => {
+  const site = publicFixture(t)
+  const dir = await mkdtemp(join(tmpdir(), 'ensay-public-'))
+  const app = await start(0, dir)
+  t.after(async () => {
+    await app.close()
+    await rm(dir, { recursive: true, force: true })
+  })
+  const browser = await chromium.launch({ chromiumSandbox: true })
+  t.after(() => browser.close())
+  const p = await browser.newPage({
+    viewport: { width: 1440, height: 1000 },
+    reducedMotion: 'reduce',
+  })
+  p.setDefaultTimeout(10000)
+  const errors: string[] = []
+  p.on('pageerror', (e) => errors.push(e.name))
+  const button = (name: string) => p.getByRole('button', { name, exact: true })
+  const input = p.getByLabel('Website URL')
+  const check = async (name: string, width: number) => {
+    await p.setViewportSize({ width, height: width < 500 ? 850 : 1000 })
+    await p.evaluate(() => document.fonts.ready.then(() => true))
+    if (process.env.ENSAY_CAPTURE)
+      await p.screenshot({
+        path: join(process.env.ENSAY_CAPTURE, name + '.png'),
+        animations: 'disabled',
+        fullPage: true,
+      })
+    await p.evaluate(axe.source)
+    const state = await p.evaluate(async () => ({
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      issues: (await axe.run()).violations.map((v) => [v.id, v.nodes[0].target]),
+    }))
+    assert.deepEqual(state, { overflow: 0, issues: [] }, name + JSON.stringify(state))
+  }
+  await p.goto(app.url)
+  await input.waitFor()
+  assert.equal(site.calls.length, 0)
+  await check('connect', 1440)
+  await check('connect-mobile', 390)
+  await input.fill('store.example.org?tracking=discard#fragment')
+  assert.ok(await button('Start inspection').isDisabled())
+  await button('Use clean URL').click()
+  assert.equal(await input.inputValue(), 'store.example.org')
+  assert.equal(site.calls.length, 0)
+  await p.getByLabel('Inspection mode').selectOption('links')
+  await button('Start inspection').click()
+  await p.getByText('404 · Broken').waitFor()
+  await p.getByText('405 · Unconfirmed').waitFor()
+  assert.equal(site.calls.length, 6)
+  await check('connect-report-mobile', 390)
+  await check('connect-report', 1440)
+  const [download] = await Promise.all([
+    p.waitForEvent('download'),
+    p.getByRole('link', { name: 'Save report' }).click(),
+  ])
+  const raw = await readFile(await download.path(), 'utf8')
+  assert.ok(!raw.includes('private-canary'))
+  assert.equal(JSON.parse(raw).domain, 'store.example.org')
+  await p.locator('.cx-grid summary').filter({ hasText: /lang/i }).first().click()
+  await button('Review a local copy').click()
+  await p.getByLabel('Static HTML file').setInputFiles({
+    name: 'page.html',
+    mimeType: 'text/html',
+    buffer: Buffer.from('<html><body><p>Hello</p></body></html>'),
+  })
+  await p.getByLabel('Page language').fill('en')
+  await button('Preview change').click()
+  await button('Approve and verify copy').click()
+  await p.getByText(/Verified on the copy/).waitFor()
+  assert.equal(site.calls.length, 6)
+  await button('Verify domain').click()
+  await button('Create TXT instructions').click()
+  await p.getByText('_ensay.store.example.org', { exact: true }).waitFor()
+  site.txt = [[await p.locator('.cx-copy code').last().innerText()]]
+  await button('Check TXT record').click()
+  await p.getByText(/Record matched/).waitFor()
+  await button('Forget record').click()
+  await button('Shopify & GitHub').click()
+  await p.getByLabel('Permanent shop domain').waitFor()
+  await p.getByRole('combobox', { name: 'Provider' }).selectOption('github')
+  await p.getByPlaceholder('owner/repository').fill('example/demo')
+  await button('Read repository metadata').click()
+  await p.getByText('Metadata received').waitFor()
+  await button('Disconnect').click()
+  assert.equal(await p.getByPlaceholder('owner/repository').inputValue(), '')
+  assert.equal(await p.getByText('Metadata received').count(), 0)
+  await button('Close connection options').click()
+  await input.fill('store.example.org/slow')
+  await button('Start inspection').click()
+  await t.waitFor(() => assert.equal(site.calls.at(-1)?.path, '/slow'))
+  await button('Stop').click()
+  await p.getByText('Inspection stopped.').waitFor()
+  assert.equal(site.calls.filter((request) => request.path === '/slow').length, 1)
+  await input.fill('store.example.org/wp-json/')
+  await p.getByLabel('Inspection mode').selectOption('json')
+  await button('Start inspection').click()
+  await p.getByText('Valid JSON response').waitFor()
+  await button('Clear inspection').click()
+  assert.equal(await input.inputValue(), '')
+  assert.deepEqual(errors, [])
+})
