@@ -1,0 +1,260 @@
+import { chromium } from 'playwright'
+import type { PageReport, WebsiteMode } from '../protocol/connect.ts'
+import { InspectionError, pageTransport, website } from './public-https.ts'
+
+function pageLink(raw: string, site: URL) {
+  try {
+    if (raw.length > 180 || raw.startsWith('#') || /[?#%\\@]/.test(raw)) return
+    const url = website(new URL(raw, site).href)
+    if (
+      url.origin === site.origin &&
+      url.pathname !== site.pathname &&
+      /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:products?|collections?|pages?|blogs?|articles?|about|contact|news|shop|docs|faq|help|policies|category|post|posts)(?:\/[\w-]+){0,4}\/?$/i.test(
+        url.pathname,
+      )
+    )
+      return url.pathname
+  } catch {
+    /* A blocked link is not an observed error. */
+  }
+}
+
+export async function inspectWebsite(
+  input: string,
+  mode: WebsiteMode,
+  signal: AbortSignal,
+): Promise<PageReport> {
+  const transport = pageTransport(signal)
+  const { url, reply, redirects } = await transport.document(input, mode === 'json')
+  const { status, body, type, bytes, headersMs, durationMs } = reply
+  if (status !== 200) {
+    if ([401, 403, 429].includes(status))
+      throw new InspectionError(
+        'HTTP ' +
+          status +
+          ' · Access restricted. ENSAY stopped. Use a publicly visible page without a password or sign-in.',
+      )
+    throw new InspectionError(
+      'HTTP ' + status + ' · The page was unavailable. Check the address before trying again.',
+    )
+  }
+  const report: PageReport = {
+    version: 1,
+    mode,
+    domain: url.hostname,
+    status,
+    created: Date.now(),
+    bytes,
+    headersMs,
+    durationMs,
+    redirects,
+    requests: transport.calls,
+  }
+  if (mode === 'json') {
+    if (type !== 'application/json' && !/^application\/[a-z0-9.-]+\+json$/.test(type))
+      throw new InspectionError(
+        'Expected a public JSON endpoint. Choose Page review for a storefront.',
+      )
+    let value: unknown
+    try {
+      value = JSON.parse(body)
+    } catch {
+      throw new InspectionError('The server returned invalid JSON.')
+    }
+    report.json = Array.isArray(value)
+      ? { shape: 'array', entries: value.length }
+      : value !== null && typeof value === 'object'
+        ? { shape: 'object', entries: Object.keys(value).length }
+        : { shape: 'scalar', entries: 1 }
+    if (
+      value &&
+      typeof value === 'object' &&
+      'namespaces' in value &&
+      Array.isArray(value.namespaces) &&
+      value.namespaces.includes('wp/v2')
+    )
+      report.platform = 'WordPress'
+    return report
+  }
+  if (type !== 'text/html' || !body.trim())
+    throw new InspectionError(
+      'Expected a public HTML page. For a JSON endpoint choose Public JSON.',
+    )
+  if (
+    /(?:cdn\.shopify\.com|shopify-section|\/cdn\/shop\/)/i.test(body) ||
+    url.hostname.endsWith('.myshopify.com')
+  )
+    report.platform = 'Shopify'
+  else if (/\/(?:wp-content|wp-includes)\//i.test(body)) report.platform = 'WordPress'
+  if ((body.match(/</g)?.length ?? 0) > 38000)
+    throw new InspectionError('The page is too complex for this inspection budget.')
+  signal.throwIfAborted()
+  const browser = await chromium.launch({
+    chromiumSandbox: true,
+    timeout: 10000,
+    args: [
+      '--host-resolver-rules=MAP * ~NOTFOUND',
+      '--disable-background-networking',
+      '--disable-quic',
+    ],
+  })
+  const stop = () => void browser.close().catch(() => {})
+  signal.addEventListener('abort', stop, { once: true })
+  try {
+    signal.throwIfAborted()
+    const context = await browser.newContext({
+      offline: true,
+      acceptDownloads: false,
+      serviceWorkers: 'block',
+      permissions: [],
+      reducedMotion: 'reduce',
+      viewport: { width: 1280, height: 900 },
+    })
+    await context.route('**/*', (route) => route.abort())
+    await context.routeWebSocket('**/*', (socket) => socket.close())
+    const page = await context.newPage()
+    // Only the trusted shell and axe execute. Never navigate the browser to the URL.
+    await page.setContent(
+      `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-src 'none'"><title></title><body></body>`,
+    )
+    const candidates = await page.evaluate((html) => {
+      const doc = new DOMParser().parseFromString(html, 'text/html')
+      const hasBase = !!doc.querySelector('base[href]')
+      const hrefs = (selector: string) =>
+        hasBase
+          ? []
+          : Array.from(doc.querySelectorAll(selector))
+              .slice(0, 100)
+              .map((el) => el.getAttribute('href') || '')
+              .filter((v) => v.length > 0 && v.length <= 200)
+      const links = hrefs('a[href]:not([download])')
+      const styles = hrefs('link[rel~="stylesheet"][href]')
+      const tags = doc.querySelectorAll('*')
+      if (tags.length > 12000) throw Error()
+      const lang = doc.documentElement.getAttribute('lang')
+      if (lang !== null) document.documentElement.setAttribute('lang', lang)
+      document.title = doc.title
+      // Remove executable, nested and navigable content before importing any nodes.
+      for (const el of doc.querySelectorAll(
+        'script,noscript,base,meta,link,template,iframe,frame,frameset,object,embed,svg,math,portal,audio,video,source',
+      ))
+        el.remove()
+      for (const el of doc.querySelectorAll('*')) {
+        for (const attr of [...el.attributes]) {
+          const n = attr.name.toLowerCase()
+          if (n === 'href' && el.localName === 'a') el.setAttribute('href', '#')
+          else if (
+            n.startsWith('on') ||
+            [
+              'src',
+              'srcset',
+              'srcdoc',
+              'action',
+              'formaction',
+              'ping',
+              'href',
+              'is',
+              'autofocus',
+              'background',
+              'poster',
+              'nonce',
+            ].includes(n)
+          )
+            el.removeAttribute(attr.name)
+        }
+      }
+      for (const style of doc.head.querySelectorAll('style'))
+        document.head.appendChild(document.importNode(style, true))
+      document.body.replaceWith(document.importNode(doc.body, true))
+      return { links, styles }
+    }, body)
+    let throttled = false
+    report.styles = 0
+    const styles = [...new Set(candidates.styles)]
+      .filter((path) => {
+        try {
+          const u = new URL(path, url)
+          return u.origin === url.origin && /\.css$/i.test(u.pathname)
+        } catch {
+          return false
+        }
+      })
+      .slice(0, 2)
+    for (const path of styles) {
+      signal.throwIfAborted()
+      const css = await transport.asset(url, path, 'style').catch(() => null)
+      if (css && [401, 403, 429, 503].includes(css.status)) {
+        throttled = true
+        break
+      }
+      if (css?.status === 200 && css.type === 'text/css') {
+        await page.evaluate((text) => {
+          const style = document.createElement('style')
+          style.textContent = text
+          document.head.appendChild(style)
+        }, css.body)
+        report.styles++
+      }
+    }
+    report.layout = []
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      const contentWidth = await page.evaluate(() =>
+        Math.max(document.body.scrollWidth, document.documentElement.scrollWidth),
+      )
+      report.layout.push({ width, contentWidth, overflow: Math.max(0, contentWidth - width) })
+    }
+    const { default: axe } = await import('axe-core')
+    await page.evaluate(axe.source)
+    const counts = await page.evaluate(async () => {
+      const result = await axe.run(document, {
+        resultTypes: ['violations'],
+        runOnly: {
+          type: 'rule',
+          values: [
+            'html-has-lang',
+            'html-lang-valid',
+            'document-title',
+            'image-alt',
+            'button-name',
+            'link-name',
+            'label',
+            'heading-order',
+            'page-has-heading-one',
+            'duplicate-id-aria',
+          ],
+        },
+      })
+      return {
+        issues: result.violations.map((v) => ({ id: v.id, nodes: v.nodes.length })),
+        incomplete: result.incomplete.length,
+      }
+    })
+    const rules = axe.getRules()
+    report.issues = counts.issues.map(({ id, nodes }) => {
+      const rule = rules.find((r) => r.ruleId === id)
+      if (!rule || !Number.isSafeInteger(nodes) || nodes < 1 || nodes > 12000) throw Error()
+      return { id, nodes, help: rule.help, impact: rule.description }
+    })
+    report.incomplete = counts.incomplete
+    if (mode === 'links') {
+      report.links = []
+      const paths = [...new Set(candidates.links.map((v) => pageLink(v, url)))]
+        .filter((v): v is string => !!v)
+        .slice(0, 4)
+      for (const path of paths) {
+        if (throttled) break
+        signal.throwIfAborted()
+        const response = await transport.asset(url, path, 'link').catch(() => null)
+        report.links.push({ path, status: response?.status ?? null })
+        if (response && [401, 403, 429, 503].includes(response.status)) break
+      }
+    }
+    signal.throwIfAborted()
+    report.requests = transport.calls
+    return report
+  } finally {
+    signal.removeEventListener('abort', stop)
+    await browser.close()
+  }
+}

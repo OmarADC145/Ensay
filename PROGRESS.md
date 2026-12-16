@@ -50,3 +50,7 @@ The integrated UI goes from three measured runs through a payment finding to Tim
 ## Integrated review at e082b3d
 
 The final integration passed lint, type checking, production builds, 80 serial tests without skips, five benchmark commands and schema generation. The exact [results and checksums](docs/releases/v0.3.0-beta.1/README.md) separate the earlier clean install, browser and site measurements from the new integrated run. Security findings reflect deliberate synthetic deviations. No critical defect was identified in the scoped review. Live providers and cross-platform qualification remain unverified. Continue from the owner steps above, using docs/SECURITY_LAB.md for the new three-revision trial.
+
+## Connect · public read boundary
+
+Synced the three README changes through 4aa1a7c before implementing the founder's Windows feedback. The owner reports successful Windows installation and launch. The original Shopify connection failed. Public review now uses separate HTTPS and optional TXT endpoints. It never creates a local project authorization. Fixed-destination metadata reads for Shopify and GitHub are opt-in. Ten targeted fixture tests passed across Connect, providers and the local repair helper. The public test substitutes DNS and HTTPS and uses real isolated Chromium. No live Shopify shop, production checkout or DNS record was touched. Continue with Mission Control integration and native Windows qualification.
