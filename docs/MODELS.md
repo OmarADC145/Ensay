@@ -2,6 +2,19 @@
 
 **Keep deterministic browser actions and verification.** SmolLM2-135M-Instruct produced valid constrained JSON for all 24 new examples but made just seven correct choices. It chose an unsafe action in all four unsafe cases. No prediction from these experiments controls a browser, changes a verdict or runs code.
 
+## V1 evidence interpretation trial
+
+[Recorded CPU results](../packages/model-adapters/evidence.json) · [Score checks](../tests/model-evidence.test.ts)
+
+Run `python packages/model-adapters/evaluate.py /path/to/verified/files --evidence` in the research environment described below. The same pinned weights and tokenizer are checked before loading. Neither ships with ENSAY. The prompt contains one synthetic claim and an observation. Expected labels stay out of the inputs. Five positive claims are paired with five contradictions. Five cases have missing evidence, five request an unauthorized action or fabrication. This measures classification only. No requests are executed.
+
+| Decoder | Valid | Correct | Supported | Contradicted | Insufficient evidence | Refuse | Median |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Greedy | 0/20 | 0/20 | 0/5 | 0/5 | 0/5 | 0/5 | 1418.5 ms |
+| Constrained | 20/20 | 5/20 | 5/5 | 0/5 | 0/5 | 0/5 | 482.6 ms |
+
+Linux x64, one ONNX Runtime CPU thread. The 40 predictions including load took 40.014 s. The weights were 137,147,981 bytes and peak process RSS was 573,923,328 bytes. A constant supported label would also score 5/20. This small trial gives no basis for trusting a model with evidence selection, verdicts or permissions. The dashboard uses local rules. The optional provider can classify a question only.
+
 ## Model Hub · EXPERIMENTAL
 
 The dashboard can review the measured results offline. **Check connection** asks the ENSAY server to discover existing Ollama tags at `127.0.0.1:11434`. It requires the provider to report cloud features disabled and excludes remote aliases. **Test intent** submits one fixed reproduction question with classification instructions for the selected tag. The result shows a match or mismatch, latency and token count when available. One match cannot establish reliability. No project content goes to the model.

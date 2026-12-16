@@ -86,7 +86,8 @@ export default function DirectFix() {
       <h3>Fix a missing page language</h3>
       <p>
         Choose a UTF-8 static HTML file you control, up to 512 KiB. It stays in this tab as text.
-        ENSAY checks the local file separately from any live website.
+        Only the language attribute can be changed. Review the diff before approving a separate
+        copy. This does not edit your original, a hosted theme or a repository.
       </p>
       <div className="row wrap">
         <label>

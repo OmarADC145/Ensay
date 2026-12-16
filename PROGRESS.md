@@ -74,3 +74,7 @@ Mission Control now starts with a public URL, mode and inspection button. The op
 ## Connect · matched recheck
 
 Recheck compares the previous inspection with a fresh read. It requires the same final page identity, server, mode and explicit axe pass for each earlier violation. The controlled Chromium trial passed the restored language and left the removed image unconfirmed. A different final path or mode also stays unconfirmed. Thirteen focused checks passed including the separate native TLS control. No public storefront, live DNS or provider credential was used.
+
+## V1 · scope and CPU evidence checkpoint
+
+Private PR 1, branch and local HEAD agreed on fc7fc55 before changes. [V1 acceptance criteria](docs/V1.md) record the starting discrepancies. A new offline run with the previously verified SmolLM2 files achieved 5/20 constrained and 0/20 greedy evidence classifications. No correct refusals. Retain rules and the isolated opt-in intent adapter. Production build, benchmark scoring and two Model Hub checks passed. Provider and copy review panels now disclose incomplete live support and exact write limits.

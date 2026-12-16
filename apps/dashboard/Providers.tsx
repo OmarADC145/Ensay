@@ -77,12 +77,13 @@ export default function Providers({ onSite }: { onSite?: (url: string) => void }
   }
   return (
     <section className="ensay-providers" aria-label="Provider access">
-      <div className="kicker">Optional · Read-only metadata</div>
+      <div className="kicker">Experimental · Read-only metadata</div>
       {!info ? (
         <>
           <p>
             Inspect a public storefront above with no account. Use this one-time connection only to
-            confirm provider information.
+            confirm provider information. Live accounts have not been qualified. This cannot read
+            source files, edit a theme or publish changes.
           </p>
           <label>
             Provider

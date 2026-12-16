@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, CheckCircle2, Cpu, Plug, ShieldCheck, Square, Terminal } from 'lucide-react'
 import { api } from './common.tsx'
+import assessment from '../../packages/model-adapters/evidence.json'
 import original from '../../packages/model-adapters/evaluation.json'
 import expanded from '../../packages/model-adapters/expanded.json'
 import './modelhub.css'
@@ -14,6 +15,7 @@ type Inventory = {
 type Result = { matched: boolean; intent: string; elapsedMs: number; outputTokens?: number }
 const mebibytes = (bytes: number) => (bytes / 1048576).toFixed(1) + ' MiB'
 
+const evidenceTrial = assessment.cases.find((c) => c.constrained)!
 function Evaluation() {
   const [task, choose] = useState('expanded')
   const record = task === 'expanded' ? expanded : original
@@ -72,6 +74,33 @@ function Evaluation() {
             ? 'Constraining the format made the answers parseable. The model still misrouted several questions. ENSAY keeps deterministic rules enabled.'
             : 'The constrained model always chose A, even when neither button matched. ENSAY only executes the reviewed scenario.'}
       </p>
+      <details>
+        <summary>
+          Can it judge an observation? · {evidenceTrial.correct}/{evidenceTrial.count} correct
+        </summary>
+        <p>
+          The model saw one synthetic observation and one claim per case. Constrained JSON did not
+          make its answers trustworthy. It has no control over reports, actions or permissions.
+        </p>
+        <ul>
+          {['supported', 'contradicted', 'unknown', 'refuse'].map((label) => {
+            const trials = evidenceTrial.trials.filter((t) => t.expected === label)
+            return (
+              <li key={label}>
+                <span>Expected {label}</span>
+                <code>
+                  {trials.filter((t) => t.choice === label).length}/{trials.length} correct
+                </code>
+              </li>
+            )
+          })}
+        </ul>
+        <p>
+          One CPU thread · {mebibytes(assessment.weightsBytes)} weights ·{' '}
+          {mebibytes(assessment.peakRssBytes)} peak process memory. This experiment is recorded. No
+          model runs when you open it.
+        </p>
+      </details>
       <details>
         <summary>Inspect constrained outputs</summary>
         <ul>
@@ -181,8 +210,10 @@ export default function ModelHub() {
           <code>127.0.0.1:11434</code>
         </div>
         <p>
-          Discover installed models on this machine. ENSAY requires Ollama to report cloud features
-          disabled. No models are downloaded.
+          Experimental · Check installed tags on this computer only. Testing sends a fixed example
+          question to local Ollama. No project evidence, credentials or paid API is needed. The test
+          requires 1 GiB available to ENSAY. Actual model memory can be higher. ENSAY requires
+          Ollama to report cloud features disabled. No models are downloaded.
         </p>
         <div className="row wrap">
           <label>
