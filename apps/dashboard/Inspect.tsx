@@ -1,3 +1,4 @@
+import { Explain } from './Intelligence.tsx'
 import { useEffect, useRef, useState } from 'react'
 import {
   Activity,
@@ -144,6 +145,10 @@ function Graph({
         </p>
         <h2 className="minor">How to test it</h2>
         <p>{f.advice}</p>
+        <Explain
+          target={{ kind: 'run', run: run.id, index: run.findings.indexOf(f) }}
+          jump={() => inspect(f.event)}
+        />
         {f.id === 'checkout-contract' && (
           <p>
             An incompatible API or a malformed payload could explain a rejection. Keep the API fixed
@@ -335,6 +340,12 @@ export default function Inspect({
               <p>
                 {f.detail} {f.advice}
               </p>
+              {!live && (
+                <Explain
+                  target={{ kind: 'run', run: run.id, index: run.findings.indexOf(f) }}
+                  jump={() => jump(f.event)}
+                />
+              )}
             </div>
             <button className="btn end" onClick={graph}>
               <Dna />

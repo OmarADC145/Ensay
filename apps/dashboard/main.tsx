@@ -1,3 +1,4 @@
+import { AISettings, Explain } from './Intelligence.tsx'
 import { securityScenario } from '../../packages/protocol/security.ts'
 import { createRoot } from 'react-dom/client'
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
@@ -632,6 +633,7 @@ function App() {
                   first={!latest && !project.target}
                   busy={busy || !!active || !online}
                   local={connect}
+                  demo={project.target ? undefined : () => start(checkout)}
                 />
                 {(latest || project.target) && (
                   <section className="hero box">
@@ -896,7 +898,11 @@ function App() {
                       <p>
                         {nameOf(r)} · {f.engine} · {f.detail}
                       </p>
-                      <div className="row">
+                      <div className="row wrap">
+                        <Explain
+                          target={{ kind: 'run', run: r.id, index: r.findings.indexOf(f) }}
+                          jump={() => inspect(r, f.event)}
+                        />
                         <button className="btn" onClick={() => inspect(r, f.event)}>
                           <ScanLine />
                           Inspect evidence
@@ -1213,6 +1219,10 @@ function App() {
           )}
           {dialog === 'settings' && (
             <>
+              <details className="ai-detail">
+                <summary>AI · Local or API</summary>
+                <AISettings />
+              </details>
               {settings.map(([label, value, set, options]) => (
                 <label key={label}>
                   {label}

@@ -1,3 +1,4 @@
+import { Explain } from './Intelligence.tsx'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -259,7 +260,7 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
           <div className="cx-grid">
             <div>
               <h3>Layout</h3>
-              {r.layout?.map(({ width, contentWidth, overflow }) => (
+              {r.layout?.map(({ width, contentWidth, overflow }, index) => (
                 <details className="cx-width" key={width}>
                   <summary>
                     <span className="row wrap">
@@ -279,6 +280,11 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
                       ? 'Check rigid widths and text wrapping. Omitted styles can affect this measurement.'
                       : 'No horizontal overflow measured. Check for clipped content separately.'}
                   </p>
+                  {overflow > 0 && r.inspectionId && (
+                    <Explain
+                      target={{ kind: 'page', report: r.inspectionId, group: 'layout', index }}
+                    />
+                  )}
                 </details>
               ))}
               <p>Select a width to inspect the measurement.</p>
@@ -286,12 +292,17 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
             <div>
               <h3>Accessibility</h3>
               {!issues && <p>No violations observed in this subset.</p>}
-              {r.issues?.map((v) => (
+              {r.issues?.map((v, index) => (
                 <details key={v.id}>
                   <summary>
                     {v.help} · {v.nodes}
                   </summary>
                   <RuleAdvice issue={v} />
+                  {r.inspectionId && (
+                    <Explain
+                      target={{ kind: 'page', report: r.inspectionId, group: 'issues', index }}
+                    />
+                  )}
                   {v.id === 'html-has-lang' && (
                     <button className="btn" onClick={fix}>
                       Review a local copy
@@ -315,7 +326,7 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
                 </p>
               )}
               {!r.links.length && <p>No eligible links were checked.</p>}
-              {r.links.map((l) => (
+              {r.links.map((l, index) => (
                 <div className="row between" key={l.path}>
                   <code>{l.path}</code>
                   <span className={l.status === 404 || l.status === 410 ? 'danger' : ''}>
@@ -326,6 +337,11 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
                         ? 'Responded'
                         : 'Unconfirmed'}
                   </span>
+                  {(l.status === 404 || l.status === 410) && r.inspectionId && (
+                    <Explain
+                      target={{ kind: 'page', report: r.inspectionId, group: 'links', index }}
+                    />
+                  )}
                 </div>
               ))}
               <p>HEAD requests only. Redirects and unsupported responses remain unconfirmed.</p>
@@ -344,10 +360,12 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
 export default function Website({
   busy,
   local,
+  demo,
   first,
 }: {
   busy: boolean
   local: () => void
+  demo?: () => void
   first: boolean
 }) {
   const [url, type] = useState('')
@@ -509,6 +527,11 @@ export default function Website({
                 ' No scripts, sign-in or checkout.'}
           </span>
         </div>
+        {demo && (
+          <button className="btn" disabled={busy || pending} onClick={demo}>
+            Try demo
+          </button>
+        )}
         {pending && ref.current && <Progress id={ref.current.id} />}
         {message && (
           <p className="danger" role="alert">

@@ -1,3 +1,4 @@
+import { intelligence } from './intelligence.ts'
 import { createConnect } from './connect.ts'
 import { createProviders } from './providers.ts'
 import { rehearse } from '../../packages/runner/recovery.ts'
@@ -56,7 +57,7 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
     { id: string; cancel: AbortController; task: ReturnType<typeof rehearse> } | undefined
   let inspecting = false
   const providers = createProviders()
-  const externalBusy = (): boolean => providers.busy || connect.busy
+  const externalBusy = (): boolean => providers.busy || connect.busy || ai.busy
   const auth = authorization(
     store,
     lab.url,
@@ -64,16 +65,23 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
   )
   const occupied = (): boolean =>
     runner.busy || modelBusy() || !!recovery || auth.busy || inspecting
-  const connect = createConnect(() => occupied() || providers.busy)
+  const connect = createConnect((): boolean => occupied() || providers.busy || ai.busy)
+  const ai = intelligence(
+    dir,
+    () => store.runs,
+    () => connect.last(),
+    (): boolean => occupied() || providers.busy || connect.busy,
+  )
   let closing = false
   async function handle(req: IncomingMessage, res: ServerResponse) {
     const path = protect(req, res, port, preview)
     const method = req.method
     if (closing) throw new RequestError(503, 'Server shutting down.')
     if (!path.startsWith('/api/') && method === 'GET') return serveUI(res, path)
+    if (path.startsWith('/api/ai/')) return ai.handle(path, req, res)
     if (path.startsWith('/api/connect/')) return connect.handle(path, req, res)
     if (path.startsWith('/api/providers/')) {
-      if (occupied() || connect.busy)
+      if (occupied() || connect.busy || ai.busy)
         throw new RequestError(409, 'Wait for the active task to finish.')
       return providers.handle(path, req, res)
     }
@@ -310,6 +318,7 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
     if (closing) return
     closing = true
     auth.close()
+    ai.close()
     providers.close()
     await connect.close()
     clearInterval(ping)

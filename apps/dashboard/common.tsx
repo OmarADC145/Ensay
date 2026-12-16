@@ -118,7 +118,14 @@ export async function api<T>(
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
-  const timeout = path === 'connect/inspect' ? 35000 : 12000
+  const timeout =
+    path === 'ai/prepare'
+      ? 185000
+      : path === 'ai/explain' || path === 'ai/test'
+        ? 30000
+        : path === 'connect/inspect'
+          ? 35000
+          : 12000
   const result = await fetch('/api/' + path, {
     method,
     headers: {

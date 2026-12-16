@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { z } from 'zod'
-import type { DomainRecord } from '../../packages/protocol/connect.ts'
+import type { DomainRecord, PageReport } from '../../packages/protocol/connect.ts'
 import { InspectionError, website, verifyText } from '../../packages/runner/public-https.ts'
 import { inspectWebsite } from '../../packages/runner/inspect.ts'
 import { parse, respond, RequestError } from './http.ts'
@@ -15,12 +15,14 @@ const domain = z.strictObject({ url: z.string().trim().min(1).max(1024) })
 const stop = z.strictObject({ id: z.uuidv4() })
 export function createConnect(occupied: () => boolean) {
   let job: { id: string; controller: AbortController; finished: Promise<unknown> } | undefined
+  let last: PageReport | undefined
   let progress = ''
   let started = 0
   let record: DomainRecord | undefined
   let closed = false
   const attempts: { time: number; id?: string }[] = []
   return {
+    last: () => last,
     get busy() {
       return !!job
     },
@@ -112,6 +114,9 @@ export function createConnect(occupied: () => boolean) {
           if (verified) record = undefined
           return respond(res, { verified, host })
         }
+        if (typeof result === 'boolean' || details.kind !== 'inspect') throw Error()
+        result.inspectionId = details.id
+        last = { ...result, domain: '', links: result.links?.map((l) => ({ ...l, path: '' })) }
         return respond(res, result)
       } catch (err) {
         if (err instanceof RequestError) throw err

@@ -3,6 +3,8 @@ export type InspectionProgress = { stage: string; elapsedMs: number }
 export type ViewportObservation = { width: number; contentWidth: number; overflow: number }
 export type PageReport = {
   version: 1
+  inspectionId?: string
+  source?: 'archive'
   mode: WebsiteMode
   domain: string
   status: number

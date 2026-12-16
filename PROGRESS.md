@@ -2,7 +2,11 @@
 
 Branch phase-ii/local-launch · [draft PR 1](https://github.com/OmarADC145/Ensay/pull/1) · main 4f038a2 · existing v0.1.0-alpha 5975a4d. Proposed v0.3.0-beta.1 is a source review target. No visibility change, merge, new release or paid service.
 
-## Current checkpoint · private v1 evaluation
+## Current checkpoint · desktop review in progress
+
+The two new explanation paths rank curated text with embeddings. No model selects actions or owns the verdict. Debian x64 with sandboxed Chromium exercised preparation, a rejected key, consent and both explanations of the very same demo event. See [measured samples](docs/records/intelligence.jsonl). OpenAI remains unverified. The loopback llama.cpp API was real. Three targeted AI boundary tests passed. Next verify archive handling, desktop packaging, restart and native platform behavior before any launch decision.
+
+## Previous checkpoint · private v1 evaluation
 
 [Acceptance criteria](docs/V1.md) · [Spanish Windows checklist](docs/OMAR.md) · [Reproduction steps](docs/reviews/v1/README.md) · [Results and ZIP SHA-256](docs/reviews/v1/verification.json)
 
