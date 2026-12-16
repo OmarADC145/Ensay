@@ -1,5 +1,13 @@
 # Architecture
 
+## Connect · private review
+
+[Website](../apps/dashboard/Website.tsx) uses the loopback API. POST /api/connect/inspect accepts a fresh v4 UUID, URL and mode. The scheduler shares exclusion with local runs. [Transport](../packages/runner/public-https.ts) validates and pins requests. [Inspection](../packages/runner/inspect.ts) measures an inert copy in a new offline browser or counts top-level JSON entries. POST /api/connect/stop cancels the matching ID. Disconnect and shutdown also signal cancellation.
+
+The dashboard holds the result until the operator changes context. No run, SQLite row, raw response, model prompt or proof is created. A keyed digest of the final URL binds rechecks to this server lifetime. [Comparison](../packages/protocol/connect.ts) requires matching page identity, domain, mode and explicit axe results. A comparison reports an observation with no causal attribution.
+
+POST /api/connect/challenge, /verify and /forget operate on one in-memory TXT challenge. POST /api/providers/read is a separate fixed-operation reader. [Provider controls](PROVIDERS.md) and [local file review](DIRECT_FIX.md) are lazy-loaded on demand. Neither grants a project permission.
+
 ## Local application path · 0.2
 
 [Local flows](LOCAL_APPS.md) are separate from the Orbit v1 recipe below. The server issues a random marker, verifies a fixed GET on the selected port and stores a digest in SQLite schema 2. Each local run rechecks the marker. Local execution takes the validated flow as authoritative. A v1 scenario summary preserves project history and chart compatibility. The local runner launches fresh sandboxed Chromium offline, mediates resources at a synthetic origin and never schedules stock probes. The target process belongs to the operator.

@@ -1,6 +1,13 @@
 # Threat model · v0.3 beta candidate
 
-ENSAY is a single-user lab for Orbit Store and authorized disposable local apps. Run it as an unprivileged user on a trusted workstation. Keep secrets, customer data, private application URLs and production sessions out of the lab. The demo order identifier and shopping cart are synthetic.
+ENSAY is a single-user lab for Orbit Store, authorized disposable local apps and optional read-only public inspection. Run it as an unprivileged user on a trusted workstation. Keep secrets, customer data, private application URLs and production sessions out of the lab. The demo order identifier and shopping cart are synthetic.
+
+## Connect network and file boundaries
+
+- Only explicit operations from the loopback API can initiate a public read. The [transport](../packages/runner/public-https.ts) accepts a plain HTTPS domain and constrained path, resolves A records for every request, rejects mixed or reserved answers, and dials a validated numeric address on port 443. The TLS server name and Host remain the approved hostname. No cookies, automatic redirects, proxies, URL credentials, auth headers, client scripts or browser navigation. Two checked document redirects at most between a host and its www counterpart. Same-origin CSS and HEAD do not follow redirects.
+- One inspection at a time. Six inspection or verification attempts per minute. Duplicate inspection IDs in this window cannot restart a cancelled job. Nine requests maximum per inspection. HTML 2 MiB, JSON 512 KiB, each stylesheet 256 KiB, headers 16 KiB. Identity transfer only. The browser has an offline context, blocked routes, restricted DNS, strict shell CSP and Chromium sandbox. The runner strips active document content. Raw HTML, CSS and JSON are transient. The JSON download can disclose the host and sampled public paths. Only review safe public content.
+- DNS challenges are random, exact-host, short-lived and single-use. DNS is observable and resolver trust matters. A match never changes permissions. Provider reads use only approved HTTPS hosts with separate single-request credentials and allowlisted return fields. [Revocation and device risks](PROVIDERS.md) still apply. A reviewed HTML copy stays local and unexecuted. Its contents remain untrusted.
+- DNS resolvers and remote sites can record requests. A public address may still route through a private enterprise network. GET and HEAD rely on the site respecting safe HTTP semantics. Avoid sensitive networks, action URLs and private data. A malicious document can still consume resources or exercise browser parser defects. No OS egress firewall or hard memory partition is installed. User-initiated inspections do not authorize scanning, load, fault injection, state changes, authentication bypass or automatic code modification.
 
 ## What needs protection
 

@@ -1,5 +1,20 @@
 # ENSAY requirements and verification ledger
 
+## ENSAY Connect · founder acceptance
+
+| ID · priority | Requirement | Status | Evidence | Remaining boundary |
+| --- | --- | --- | --- | --- |
+| C1 P0 | Open Mission Control → paste public HTTPS URL → select mode → inspect → save | VERIFIED | tests/connect-e2e.test.ts, [real UI captures](CONNECT.md) | Linux Chromium, synthetic site. Static DOM only. No customer or live Shopify acceptance |
+| C2 P0 | Scoped GET, sampled HEAD, public JSON, SSRF controls, timeouts and cancellation | VERIFIED | tests/connect.test.ts, tests/connect-e2e.test.ts, benchmarks/connect-tls.ts | Controlled DNS and transport plus real local TLS. IPv4 only. [Residual risks](THREAT_MODEL.md) |
+| C3 P0 | Optional exact-host DNS proof | VERIFIED | One-time TXT positive, negative and scope controls in tests/connect.test.ts | Fixture DNS. GoDaddy, Cloudflare and Shopify instructions. No writes or new permissions |
+| C4 P0 | Direct Shopify and GitHub reads | EXPERIMENTAL | tests/providers.test.ts and UI disconnect. [Access scope](PROVIDERS.md) | Identity metadata only. Live provider verification BLOCKED pending authorized development accounts |
+| C5 P0 | WordPress and custom APIs | IMPLEMENTED | tests/connect.test.ts and UI JSON trial | Public markup and JSON shape, synthetic wp/v2. No WordPress admin or authenticated API |
+| C6 P0 | Approved HTML diff, local copy, same source assertion and public recheck | VERIFIED | tests/direct-fix.test.ts, tests/connect-e2e.test.ts, tests/connect.test.ts | Missing language only. Independent optional page recheck. No writes to original, deployment, theme editing or branch creation |
+| C7 P0 | Native Windows storefront acceptance | BLOCKED | Owner launched previous build and reported the marker failure. [Windows instructions](INSTALL.md) | Requires Windows and an approved public test storefront. Keep repository private and PR in draft |
+| C8 P1 | Managed DNS, repository changes and development theme workflows | PLANNED | [Integration choices](CONNECT.md) | Need separate scoped grants, sandbox accounts and review. No elevated permissions requested |
+
+## Phase III ledger
+
 IDs refer to Phase III section numbers. Each row groups requirements sharing the same implementation and evidence. I and II identify founding and public-launch directive sections with equivalent scope. Priority follows III §39. Status applies only to the scope named. The final column identifies dependencies, missing evidence and exclusions. Verification is local unless explicitly qualified. Paths are repository-relative or filenames under apps/dashboard. Reproduce records using docs/TESTING.md. This ledger and PROGRESS.md are the continuation entry points.
 
 | ID · priority | Requirement and earlier coverage | Status | Implementation | Verification and evidence | Dependency or remaining limit |

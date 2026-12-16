@@ -1,5 +1,21 @@
 # Testing ENSAY
 
+## Connect acceptance
+
+Build the dashboard first. Use a regular account with the installed sandboxed browser. Run these checks from the project root.
+
+```sh
+npm run build
+node --test --test-concurrency=1 tests/connect.test.ts tests/providers.test.ts tests/direct-fix.test.ts tests/connect-e2e.test.ts
+node --test benchmarks/connect-tls.ts
+```
+
+The last command is an additional TLS test requiring OpenSSL with req -addext support. It creates a temporary self-signed identity, trusts that certificate only for a loopback fixture in the test process, exercises real Node HTTPS and rejects a different hostname. No machine trust store changes. The standard tests replace DNS and provider transports, run the actual loopback server and use real Chromium to measure the inert fixture. Set ENSAY_CAPTURE to a private empty output directory for desktop and mobile screenshots.
+
+Confirm the synthetic 160 px overflow, missing language, missing image description, 404 and unconfirmed 405. Verify the approved local file separately. The same served page with its language restored must pass html-has-lang on recheck. Removing the image cannot pass image-alt. The test also exercises cancellation, duplicate suppression, metadata disconnect and a subsequent JSON inspection.
+
+[Windows instructions](INSTALL.md) and [provider trials](PROVIDERS.md) cover pending acceptance. Do not run these trials against a production account or share raw credentials.
+
 After the checks below run `npm run bench:local` for [independent fixtures](PROOFBENCH.md). The local dashboard test builds on the production bundle and verifies a round trip through two project revisions, capsule inspection and mobile layout. The [CLI reference](CLI.md) covers local projects. See [measured results](releases/v0.3.0-beta.1/README.md).
 
 Use Node.js 24.15 or newer with npm. Run from the repository root as a regular user. Chromium needs a working sandbox and its [system dependencies](https://playwright.dev/docs/browsers#install-system-dependencies). Never disable the sandbox to make a test pass.

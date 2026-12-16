@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · ENSAY Connect
+
+- Start with a public URL. Measure static layout and selected accessibility rules, sample eligible links and inspect a public JSON response. Save a report and recheck previously failing rules.
+- Added optional TXT instructions and verification, one-shot Shopify and GitHub metadata readers and a reviewed local HTML language correction. Live provider acceptance remains pending.
+- Bounded public requests use pinned IPv4 addresses, TLS identity checks, cancellation and duplicate request suppression. Local project permissions remain separate.
+
 ## 0.3.0-beta.1 · private Linux review
 
 - Added Security lab with twelve synthetic business rules, CLI reproduction, control-specific remediation, paired gate and time-linked evidence. Reject altered observations and incomplete comparisons.

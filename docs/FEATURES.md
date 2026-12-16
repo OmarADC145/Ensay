@@ -4,6 +4,9 @@
 
 | Area | Status | Scope and boundary |
 | --- | --- | --- |
+| [ENSAY Connect](CONNECT.md) | VERIFIED | Browser and controlled transport tests cover URL-first review, overflow, ten axe rules, HEAD sample, JSON shape, TXT flow, export, cancellation and matched recheck |
+| [Provider metadata](PROVIDERS.md) | EXPERIMENTAL | One-time GitHub and Shopify reads using substituted provider responses. Live integration pending |
+| [Approved HTML copy](DIRECT_FIX.md) | VERIFIED | Local missing-language diff, approval, exact source recheck and download. No edit to the original site |
 | Foundation and projects | VERIFIED | npm workspaces, strict TypeScript, project creation and removal, local API, SQLite recovery, retention, settings and single-writer locking |
 | Mission Control | VERIFIED | Actual backend data, live SSE invalidations, history, finding counts, latest-run probe chart, event navigation and cancellation |
 | Dashboard preferences | IMPLEMENTED | Light, dark, OLED, density, reduced motion, command palette and collapsible sidebar. No full platform or assistive technology matrix. |

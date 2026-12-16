@@ -1,5 +1,17 @@
 # Independent audit
 
+## Connect boundary review · 74a3043
+
+| Priority | Observation | Resolution and evidence |
+| --- | --- | --- |
+| Launch blocker | The Windows owner installed and opened ENSAY but could not connect a storefront through the local marker workflow | Separate public single-page read. [Controlled browser acceptance](CONNECT.md) passes. Owner validation against an approved storefront remains open |
+| High | Arbitrary destination selection and real browser navigation would expose the workstation or permit unintended requests | Separate pinned transport and offline reconstruction. tests/connect.test.ts covers mixed private answers, path limits, redirects and budgets. benchmarks/connect-tls.ts covers real TLS hostname enforcement on loopback |
+| High | Provider grants and private contents could leak into results | Fixed operations, request-scoped credentials, allowlisted metadata, report omissions and no project persistence. Fixture tests in tests/providers.test.ts and tests/connect-e2e.test.ts. No live token trial |
+| Medium | The first Stop trial delivered the same inspection ID twice | Rejected duplicate IDs during the request window. API and browser tests count exactly one outbound attempt after cancellation |
+| Medium | A removed image can make a failure disappear without an explicit pass | Recheck requires a matching final page and explicit pass. tests/connect.test.ts covers missing results and changed mode or page. tests/direct-fix.test.ts independently checks the approved HTML copy |
+
+See [residual trust and resource limits](THREAT_MODEL.md). Browser containment does not replace operating system isolation. No external site security assessment was performed.
+
 ## Business logic review at e082b3d
 
 This review covers the ENSAY code paths named below. The deliberately defective revision in [Security lab](SECURITY_LAB.md) is an isolated teaching fixture. Its findings are separate from this assessment.

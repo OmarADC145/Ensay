@@ -16,10 +16,10 @@ Local-first software testing, reproducible evidence and verified repairs.
 
 </div>
 
-![ENSAY Mission Control — captured local dashboard](website/assets/mission-control.png)
+![Mission Control opens with a website address and inspection mode](docs/screenshots/connect.png)
 
 > [!IMPORTANT]
-> This is a private Linux-tested beta candidate, not a published v0.3 release. Windows and macOS installation remain unverified. Security and load experiments are restricted to bundled local fixtures; connected applications have a deliberately narrow GET-only boundary.
+> Private review build. Security and load experiments stay in the bundled labs. Public inspection is read-only. The founder launched an earlier build on Windows. Connect still needs Windows, macOS and real storefront acceptance.
 
 ## What ENSAY solves
 
@@ -27,6 +27,7 @@ A green test can hide a broken application. A patch can appear successful becaus
 
 | Problem | What ENSAY offers today |
 | --- | --- |
+| A public page looks wrong on mobile | Paste a URL to check overflow, accessibility, response time and selected links |
 | A user journey breaks | Browser-based scenarios and recorded assertions |
 | A defect is hard to reproduce | Portable, inspectable Proof Capsules |
 | A patch changes the test instead of fixing the bug | Paired comparison with stable assertion identity and omission controls |
@@ -35,7 +36,7 @@ A green test can hide a broken application. A patch can appear successful becaus
 | Business logic violates an expected rule | Twelve fixed synthetic defensive controls and paired corrections |
 | A developer needs evidence for release | CLI, offline proof verification and configurable Release Gate |
 
-**The workflow:** Connect a supported disposable app → run a scenario → inspect evidence → reproduce → compare a correction → evaluate a release policy.
+**For deeper functional testing** · Connect a supported disposable app → run a scenario → inspect evidence → reproduce → compare a correction → evaluate a release policy.
 
 ## Get started
 
@@ -71,10 +72,20 @@ node setup.mjs
 | Platform | Review status |
 | --- | --- |
 | Linux x64 | Verified in the recorded cloud environment |
-| Windows | Native acceptance test pending |
+| Windows | Earlier installation and launch reported by owner. New connection flow pending |
 | macOS | Native acceptance test pending |
 
 [Complete installation and troubleshooting](docs/INSTALL.md) · [Local application scope](docs/LOCAL_APPS.md)
+
+## Check a website
+
+In **Mission Control**, paste the public website address, select **Page review** and press **Start inspection**. For a storefront, use the address customers see. You can skip DNS, Shopify CLI, code editors and local test servers. The site must serve public HTTPS content. Password gates and authenticated checkouts are excluded.
+
+Select **Page + links** for up to four same-origin link checks or **Public JSON** for a read-only API response. **Save report** before leaving. After an authorized change, **Recheck** repeats the inspection. A missing rule cannot confirm a fix.
+
+[Connect guide and sample results](docs/CONNECT.md) · [Optional Shopify and GitHub metadata](docs/PROVIDERS.md) · [Review an HTML copy](docs/DIRECT_FIX.md)
+
+Public checks use the network. The layout and accessibility observations come from sanitized static HTML in an offline Chromium session. Scripts, images and third-party assets are excluded. Live provider support is experimental. For recorded user journeys and Proof Capsules, use a disposable local build or the offline demo.
 
 ## Product tour
 

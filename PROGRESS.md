@@ -2,11 +2,23 @@
 
 Branch phase-ii/local-launch · [draft PR 1](https://github.com/OmarADC145/Ensay/pull/1) · main 4f038a2 · existing v0.1.0-alpha 5975a4d. Proposed v0.3.0-beta.1 is a source review target. No visibility change, merge, new release or paid service.
 
-## Current evidence
+## Current checkpoint · ENSAY Connect
+
+Executable changes through 74a3043 on the private review branch. [Requirements C1–C8](docs/REQUIREMENTS.md) and the [Connect guide](docs/CONNECT.md) cover the new entry point. Linux x64, Node 24.22.3 and sandboxed Chromium 160.0.8195.19. Lint, type checking, production build and **92/92 tests** passed in the final integration, no skips or cancellations (109.19 seconds). The 13 focused checks overlap these tests and include one extra OpenSSL loopback TLS control. The offline site passed six page and viewport checks with no detected axe violations or overflow.
+
+Orbit, local, Daybook and recovery benchmarks passed at integration before the isolated rule recheck addition. Local matched 13/13 cases and 26/26 decisions. Daybook verified with zero forwarded writes. No dependency, license, model permission, workflow or billing changes. Provider responses and DNS were controlled. Live storefront compatibility is still open.
+
+### Next acceptance steps
+
+1. Owner on Windows · close the previous instance, extract this branch into a clean directory, run `node setup.mjs`, open Mission Control and enter the customer-visible URL of an approved public test storefront. Use Page review, Save report and Recheck. No marker, login or CLI. [Instructions](docs/INSTALL.md).
+2. Confirm behavior against a supported Shopify development store and an authorized GitHub sandbox, then disconnect and revoke test grants. Verify a manual TXT proof only on a designated test domain. No developer store, credentials or DNS changes were available for this review. Do not use production or turn off protections.
+3. Keep the PR private and in draft until owner approval. No merge, release, visibility change, public CI or Pages deployment. Prior unrelated platform and inference limits below still apply.
+
+## Earlier evidence
 
 The [0.3 records](docs/releases/v0.3.0-beta.1/README.md) cover executable source e082b3d, following clean setup and offline browser verification at b9e8d48 with the same lockfile and launcher. Both builds, lint, types and 80/80 tests passed. The twelve security regressions reproduced, the corrected fixture passed and all twelve incomplete variants failed repair verification. No skipped tests. Orbit reproduced the error twice before the patch. Local controls matched 13/13 cases and 26/26 decisions. Daybook reproduced the stale edit twice, verified the same assertion after the change and recorded zero forwarded writes. The stock lab recovered after a bounded outage. Review the [audit](docs/AUDIT.md), [requirements](docs/REQUIREMENTS.md) and [earlier results](docs/releases/v0.2.0-alpha.1/README.md).
 
-## Continue from here
+## Prior release checklist
 
 1. Confirm the private PR head and inspect the new diff. Verify the JSON checksums in the release folder. Use [installation](docs/INSTALL.md) and [integrated checks](docs/TESTING.md) for a fresh owner trial, including a new supported build. Stop if sandboxing or consent fails.
 2. Keep model choices advisory. A live Ollama trial, native Windows launcher and macOS installation need suitable hosts. Verify reconnect, retention, keyboard and screen reader behavior on those hosts. Track limitations in the ledger.
@@ -53,7 +65,7 @@ The final integration passed lint, type checking, production builds, 80 serial t
 
 ## Connect · public read boundary
 
-Synced the three README changes through 4aa1a7c before implementing the founder's Windows feedback. The owner reports successful Windows installation and launch. The original Shopify connection failed. Public review now uses separate HTTPS and optional TXT endpoints. It never creates a local project authorization. Fixed-destination metadata reads for Shopify and GitHub are opt-in. Ten targeted fixture tests passed across Connect, providers and the local repair helper. The public test substitutes DNS and HTTPS and uses real isolated Chromium. No live Shopify shop, production checkout or DNS record was touched. Continue with Mission Control integration and native Windows qualification.
+Synced the three README changes through 4aa1a7c before implementing the founder's Windows feedback. The owner reports successful Windows installation and launch. The original Shopify connection failed. Public review now uses separate HTTPS and optional TXT endpoints. It never creates a local project authorization. Fixed-destination metadata reads for Shopify and GitHub are opt-in. Ten targeted fixture tests passed across Connect, providers and the local repair helper. The public test substitutes DNS and HTTPS and uses real isolated Chromium. No live Shopify shop, production checkout or DNS record was touched. Mission Control integration followed in the next checkpoint. Native Windows qualification remains open.
 
 ## Connect · first-run review
 

@@ -13,8 +13,14 @@ The check prints platform and runtime versions. Use --doctor for a real browser 
 | --- | --- | --- |
 | Linux x64 | VERIFIED in one Cloud environment | Node 24.22.3, browser libraries present, sandbox available |
 | macOS | BLOCKED pending a real run | Use Terminal, the same commands and standard macos-15 CI |
-| Windows | BLOCKED pending a real run | Extract to a short local path, open Command Prompt and run the same commands. Use npm.cmd if PowerShell restricts scripts |
+| Windows | Owner reported successful setup and launch before Connect. Updated workflow pending | Extract to a short local path, open Command Prompt and run the same commands. Use npm.cmd if PowerShell restricts scripts |
 | Other Linux environments, ARM, WSL | EXPERIMENTAL | Verify sandbox and browser dependencies independently |
+
+## First inspection
+
+Open Mission Control, paste a public storefront domain and choose **Page review → Start inspection**. Try **Save report** and **Recheck**. The [website guide](CONNECT.md) explains the network limits. No marker is required. For an offline first run choose **Run checkout flow** under the demo instead.
+
+For Windows acceptance, extract the updated source into a new folder. Close any older running instance first. Run the two setup commands in Command Prompt and open the displayed address. Confirm the website field appears before the demo. Check an approved public test page, then try cancellation and saving an inspection. Record Windows, Node, browser and revision, plus the exact status or redacted error. Keep credentials out of reports.
 
 ## Troubleshooting
 
@@ -22,7 +28,7 @@ The check prints platform and runtime versions. Use --doctor for a real browser 
 - Port conflict — use `ENSAY_PORT=3100 npm start` on Unix or `set ENSAY_PORT=3100` before `npm start` in Command Prompt. Match the port for CLI commands. Choose a different fixture port.
 - Unexpected project list — start from the same folder or set ENSAY_DATA to a dedicated private directory. Stop the server and back up the whole directory before upgrades. v2 adds a table on first open. Restore the backup to downgrade.
 - Slow machine — set ENSAY_LOW_RESOURCE=1 before starting. This reduces transport and sampling budgets. Keep the setting constant for comparisons.
-- Connection rejected — confirm the exact marker response, IPv4 listener, correct port, three attempts and ten-minute setup window. Generate a new marker if needed. A successful health check only verifies the marker.
+- Advanced local connection rejected — confirm the exact marker response, IPv4 listener, correct port, three attempts and ten-minute setup window. Generate a new marker if needed. A successful health check only verifies the marker.
 - Inconclusive run — inspect policy and system events, verify browser installation and retry with a small supported build. A blocked page cannot prove a repair.
 
 ## FAQ

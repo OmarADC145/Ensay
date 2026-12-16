@@ -30,7 +30,7 @@
       <div class="pitch">
         <p class="eyebrow"><span class="signal" aria-hidden="true"></span>Open-source testing lab</p>
         <h1>Don’t hope<br>it works.<br><em>Prove it.</em></h1>
-        <p class="intro">Follow a test user through your local app. See where they get stuck, replay the failure and check the same steps after a fix.</p>
+        <p class="intro">Check a public page with a URL. For deeper tests, follow a test user through a local app, replay a failure and repeat the same steps after a fix.</p>
         <div class="actions">
           <a class="button" href="#install">Get started <span aria-hidden="true">→</span></a>
           <a class="inline" href="#evidence">See the experiment <span aria-hidden="true">↘</span></a>
@@ -147,6 +147,10 @@
       </div>
       <div class="questions">
         <details open>
+          <summary>Can I start with a website?</summary>
+          <p>Paste a public HTTPS address into Mission Control. Check layout, accessibility and response times. Add a few same-site links if useful. The static review excludes scripts, checkouts and sign-ins.</p>
+        </details>
+        <details>
           <summary>Can someone finish the task?</summary>
           <p>Ghost Users follow a defined journey in Chromium. They can try keyboard navigation, reload a cart and check what persisted. Review the observed behavior alongside real user research.</p>
         </details>
@@ -164,7 +168,7 @@
         </details>
         <details>
           <summary>Where does my data go?</summary>
-          <p>The dashboard talks to a local server. Test records stay in SQLite on your machine. Only authorized local GET requests reach your test build. The disposable API keeps simulated writes in memory. Screenshots can reveal private text, so review them before sharing.</p>
+          <p>The dashboard talks to a local server. Public inspection contacts your chosen website and DNS resolver. Optional provider reads contact Shopify or GitHub. Local test records stay in SQLite on your machine. Only authorized local GET requests reach your test build. The disposable API keeps simulated writes in memory. Screenshots can reveal private text, so review them before sharing.</p>
         </details>
         <details>
           <summary>Do I need an AI model?</summary>

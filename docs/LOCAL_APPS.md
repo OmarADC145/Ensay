@@ -1,5 +1,7 @@
 # Bring your own application
 
+For an ordinary public storefront, [paste its HTTPS address in Mission Control](CONNECT.md). The rest of this guide applies only to advanced interactive local tests.
+
 Run an owned, disposable HTTP test build on IPv4 loopback, port 1024–65535. The authority covers that port's supported GET paths, including subresources. This is a functional testing mode. ENSAY never starts commands from the project or imports a directory. Do not connect a service with sensitive responses, state-changing GETs or indirect access to production.
 
 1. Create an empty project from the project menu. Choose **Connect local app**. Enter http://localhost:4173 or an explicit numeric loopback URL and a non-secret revision label.

@@ -33,4 +33,6 @@ The file stays in the browser tab. ENSAY reads the source as text and never rend
 
 Supported input is UTF-8 HTML up to 512 KiB including the proposed change, an optional byte-order mark and HTML5 doctype, and a short root tag in the first 4,096 characters. Only simple quoted `class`, `id`, `dir` and `lang` values are accepted. Duplicate roots, unrecognized markup in the prologue, ambiguous attributes and templated roots receive no automatic edit. The check cannot validate a dynamic language choice in a Shopify theme or JavaScript application.
 
+After an independently approved change to the served test page, return to the existing inspection and press **Recheck** without changing the address or mode. This reruns the original public checks. See [comparison limits](CONNECT.md).
+
 Run `node --test tests/direct-fix.test.ts` to verify byte preservation, rejection of unrelated edits and input limits.

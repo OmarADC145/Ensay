@@ -4,6 +4,8 @@
 
 The optional provider panel reads account metadata once. It has no code, theme, payment or deployment operations. Use a trusted computer and an existing account. ENSAY does not register an app, create a subscription, renew an access token, change DNS or enable billing.
 
+For public page review, WordPress, JSON endpoints and manual GoDaddy, Shopify or Cloudflare TXT proof, see [Connect](CONNECT.md).
+
 ## Shopify
 
 Use the permanent single-label `name.myshopify.com` address, even if customers see a custom domain. Supply a current Admin API access token from an app authorized on that exact shop. Do not paste a password, app secret, API key, refresh token, Storefront token or broad production credential. Use a dedicated, least-privileged development app. If that is unavailable, stay with public inspection.
