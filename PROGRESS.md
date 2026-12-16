@@ -82,3 +82,7 @@ Private PR 1, branch and local HEAD agreed on fc7fc55 before changes. [V1 accept
 ## V1 · website boundary and report
 
 The new access and empty-state controls passed six Connect tests and the native HTTPS control. A separate TLS server on loopback served a page, CSS and link responses. The offline browser found a 100 px overflow and missing image description. A password form stopped before following links. The fixture also checked a timeout and a certificate mismatch. Browser review caught a misplaced suggestion covering the sidebar and verified the correction at 1440 and 390 px, with the access warning at 320 px. The report now names excluded resources, next actions and limits. It withholds a match when sampled conditions change.
+
+## V1 · launcher checkpoint
+
+Setup reports four steps. It records successful installation only after the sandboxed browser check and checks Chromium again on reopen. Added explicit repair and guidance for extraction, npm, port and browser failures. Prerequisite test, Linux doctor and launcher lint passed. The Windows wrapper is source code awaiting native acceptance. Run the clean ZIP trial before signing off the Linux workflow.
