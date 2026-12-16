@@ -1,3 +1,4 @@
+import type { staticSite } from './archive.ts'
 import { createHmac, randomBytes } from 'node:crypto'
 import { chromium } from 'playwright'
 import type { PageReport, WebsiteMode } from '../protocol/connect.ts'
@@ -27,10 +28,25 @@ export async function inspectWebsite(
   mode: WebsiteMode,
   signal: AbortSignal,
   stage?: (value: string) => void,
+  archive?: ReturnType<typeof staticSite>,
 ): Promise<PageReport> {
-  stage?.('Checking the address and reading the public response')
+  if (archive && mode !== 'page') throw new InspectionError('Use Page review for a ZIP.')
+  if (!archive) stage?.('Checking the address and reading the public response')
   const transport = pageTransport(signal)
-  const { url, reply, redirects } = await transport.document(input, mode === 'json')
+  const { url, reply, redirects } = archive
+    ? {
+        url: new URL('https://archive.invalid/index.html'),
+        reply: {
+          body: archive.body,
+          status: 200,
+          type: 'text/html',
+          bytes: Buffer.byteLength(archive.body),
+          headersMs: 0,
+          durationMs: 0,
+        },
+        redirects: 0,
+      }
+    : await transport.document(input, mode === 'json')
   const { status, body, type, bytes, headersMs, durationMs } = reply
   if (status !== 200) {
     if ([401, 403, 429].includes(status))
@@ -46,8 +62,9 @@ export async function inspectWebsite(
   const report: PageReport = {
     version: 1,
     mode,
-    domain: url.hostname,
-    status,
+    domain: archive ? '' : url.hostname,
+    source: archive ? 'archive' : undefined,
+    status: archive ? 0 : status,
     created: Date.now(),
     bytes,
     headersMs,
@@ -92,7 +109,7 @@ export async function inspectWebsite(
   )
     report.platform = 'Shopify'
   else if (/\/(?:wp-content|wp-includes)\//i.test(body)) report.platform = 'WordPress'
-  report.pageId = createHmac('sha256', pageKey).update(url.href).digest('hex')
+  if (!archive) report.pageId = createHmac('sha256', pageKey).update(url.href).digest('hex')
   if ((body.match(/</g)?.length ?? 0) > 38000)
     throw new InspectionError('The page is too complex for this inspection budget.')
   signal.throwIfAborted()
@@ -190,7 +207,8 @@ export async function inspectWebsite(
     }, body)
     if (candidates.password || candidates.gate)
       throw new InspectionError(
-        'HTTP 200 · Possible password, sign-in or access challenge. Stopped before checking styles or links. Use a public page that opens without signing in.',
+        (archive ? 'ZIP · ' : 'HTTP 200 · ') +
+          'Possible password, sign-in or access challenge. Stopped before checking styles or links. Use a public page that opens without signing in.',
       )
     report.scriptsExcluded = candidates.scripts
     report.declaredStyles = candidates.declared
@@ -209,7 +227,9 @@ export async function inspectWebsite(
       .slice(0, 2)
     for (const path of styles) {
       signal.throwIfAborted()
-      const css = await transport.asset(url, path, 'style').catch(() => null)
+      const css = archive
+        ? archive.style(new URL(path, url))
+        : await transport.asset(url, path, 'style').catch(() => null)
       if (css && [401, 403, 429, 503].includes(css.status)) {
         report.linkStop = css.status
         throttled = true
@@ -239,7 +259,8 @@ export async function inspectWebsite(
     })
     if (visibility === 'empty')
       throw new InspectionError(
-        'HTTP 200 · No readable static content. This page may need JavaScript. Check it manually in your browser or use an authorized local build.',
+        (archive ? 'ZIP · Export the built HTML. ' : 'HTTP 200 · ') +
+          'No readable static content. This page may need JavaScript. Check it manually in your browser or use an authorized local build.',
       )
     report.limited =
       throttled ||

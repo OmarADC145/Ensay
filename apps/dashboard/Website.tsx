@@ -191,7 +191,7 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
       <div className="row between wrap">
         <div>
           <div className="kicker">
-            {r.domain} · HTTP {r.status}
+            {r.source ? 'Local ZIP · Static index.html' : r.domain + ' · HTTP ' + r.status}
             {r.platform ? ' · ' + r.platform + ' signals' : ''}
           </div>
           <h2 aria-live="polite">
@@ -216,24 +216,30 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
         </a>
       </div>
       {!r.json && <NextStep report={r} />}
-      <dl className="cx-stats">
-        {[
-          ['First headers', r.headersMs + ' ms'],
-          ['Document', r.durationMs + ' ms'],
-          ['Response', (r.bytes / 1024).toFixed(1) + ' KiB'],
-          ['Request attempts', r.requests],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p>
-        Measured at {new Date(r.created).toLocaleTimeString()} · {r.redirects}{' '}
-        {r.redirects === 1 ? 'redirect' : 'redirects'}. Both times include DNS and TLS for the final
-        response. Rendering is excluded.
-      </p>
+      {r.source ? (
+        <p>No network requests. Only static HTML and up to two local stylesheets were inspected.</p>
+      ) : (
+        <>
+          <dl className="cx-stats">
+            {[
+              ['First headers', r.headersMs + ' ms'],
+              ['Document', r.durationMs + ' ms'],
+              ['Response', (r.bytes / 1024).toFixed(1) + ' KiB'],
+              ['Request attempts', r.requests],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>
+            Measured at {new Date(r.created).toLocaleTimeString()} · {r.redirects}{' '}
+            {r.redirects === 1 ? 'redirect' : 'redirects'}. Both times include DNS and TLS for the
+            final response. Rendering is excluded.
+          </p>
+        </>
+      )}
       {r.json ? (
         <p>
           Top-level {r.json.shape} · {r.json.entries} entries. Response values are discarded. This
@@ -349,8 +355,9 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
           )}
           <p>
             Static HTML · {r.styles} of {r.declaredStyles} linked stylesheets included. Scripts,
-            external assets and images were blocked. Recheck compares previous accessibility
-            findings only. Save your report before leaving.
+            external assets and images were blocked.{' '}
+            {!r.source && 'Recheck compares previous accessibility findings only.'} Save your report
+            before leaving.
           </p>
         </>
       )}
@@ -397,9 +404,14 @@ export default function Website({
     open(next)
     if (next) requestAnimationFrame(() => extra.current?.scrollIntoView({ block: 'nearest' }))
   }
-  async function run() {
-    if (ref.current || needsCleaning) return
-    if (!url.trim()) {
+  const zip = useRef<HTMLInputElement>(null)
+  async function run(file?: File) {
+    if (ref.current || (!file && needsCleaning)) return
+    if (file && file.size > 5242880) {
+      notify('Select a ZIP up to 5 MiB.')
+      return
+    }
+    if (!file && !url.trim()) {
       notify('Enter the public website address.')
       input.current?.focus()
       return
@@ -410,14 +422,29 @@ export default function Website({
     notify('')
     open(undefined)
     try {
-      const data = await api<PageReport>(
-        'connect/inspect',
-        'POST',
-        { id: job.id, url, mode },
-        job.controller.signal,
-      )
+      const data = file
+        ? await fetch('/api/connect/archive', {
+            method: 'POST',
+            headers: {
+              'X-Ensay': '1',
+              'Content-Type': 'application/zip',
+              'X-Inspection-Id': job.id,
+            },
+            body: file,
+            signal: AbortSignal.any([job.controller.signal, AbortSignal.timeout(35000)]),
+          }).then(async (r) => {
+            const d = await r.json()
+            if (!r.ok) throw Error(d.error || 'Could not import ZIP.')
+            return d as PageReport
+          })
+        : await api<PageReport>(
+            'connect/inspect',
+            'POST',
+            { id: job.id, url, mode },
+            job.controller.signal,
+          )
       if (!job.controller.signal.aborted)
-        set(report && !report.limited ? recheck(report, data) : data)
+        set(!file && report && !report.source && !report.limited ? recheck(report, data) : data)
     } catch (e) {
       notify(job.controller.signal.aborted ? 'Inspection stopped.' : (e as Error).message)
     } finally {
@@ -494,7 +521,7 @@ export default function Website({
               type="submit"
               disabled={busy || needsCleaning}
             >
-              {report
+              {report && !report.source
                 ? report.json || !report.issues?.length || report.limited
                   ? 'Run again'
                   : 'Recheck'
@@ -527,11 +554,35 @@ export default function Website({
                 ' No scripts, sign-in or checkout.'}
           </span>
         </div>
-        {demo && (
-          <button className="btn" disabled={busy || pending} onClick={demo}>
-            Try demo
+        <div className="cx-options row wrap">
+          <input
+            ref={zip}
+            hidden
+            aria-label="Static ZIP"
+            type="file"
+            accept=".zip,application/zip"
+            onChange={(e) => {
+              const file = e.currentTarget.files?.[0]
+              e.currentTarget.value = ''
+              if (file) void run(file)
+            }}
+          />
+          <button
+            type="button"
+            className="btn"
+            disabled={busy || pending}
+            onClick={() => zip.current?.click()}
+          >
+            <FileCode2 size={16} />
+            Import ZIP
           </button>
-        )}
+          {demo && (
+            <button className="btn" disabled={busy || pending} onClick={demo}>
+              Try demo
+            </button>
+          )}
+          <small>Static index.html · 5 MiB ZIP limit · Scripts stay off</small>
+        </div>
         {pending && ref.current && <Progress id={ref.current.id} />}
         {message && (
           <p className="danger" role="alert">

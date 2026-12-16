@@ -4,7 +4,7 @@ Branch phase-ii/local-launch · [draft PR 1](https://github.com/OmarADC145/Ensay
 
 ## Current checkpoint · desktop review in progress
 
-The two new explanation paths rank curated text with embeddings. No model selects actions or owns the verdict. Debian x64 with sandboxed Chromium exercised preparation, a rejected key, consent and both explanations of the very same demo event. See [measured samples](docs/records/intelligence.jsonl). OpenAI remains unverified. The loopback llama.cpp API was real. Three targeted AI boundary tests passed. Next verify archive handling, desktop packaging, restart and native platform behavior before any launch decision.
+The two new explanation paths rank curated text with embeddings. No model selects actions or owns the verdict. Debian x64 with sandboxed Chromium exercised preparation, a rejected key, consent and both explanations of the very same demo event. See [measured samples](docs/records/intelligence.jsonl). OpenAI remains unverified. The loopback llama.cpp API was real. Three targeted AI boundary tests passed. ZIP checks now pass two targeted tests covering a real file chooser and sandboxed static copy, CSS, prompt isolation, malformed files, resource limits, source projects and Liquid. Desktop packaging, restart and native acceptance remain.
 
 ## Previous checkpoint · private v1 evaluation
 

@@ -1,3 +1,4 @@
+import { staticSite, archiveLimit } from '../../packages/runner/archive.ts'
 import { randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { z } from 'zod'
@@ -6,6 +7,26 @@ import { InspectionError, website, verifyText } from '../../packages/runner/publ
 import { inspectWebsite } from '../../packages/runner/inspect.ts'
 import { parse, respond, RequestError } from './http.ts'
 
+async function readZip(req: IncomingMessage, signal: AbortSignal) {
+  if (req.headers['content-type'] !== 'application/zip' || req.headers['content-encoding'])
+    throw new RequestError(415, 'Expected a ZIP file.')
+  const size = Number(req.headers['content-length'])
+  if (!Number.isInteger(size) || size <= 0 || size > archiveLimit)
+    throw new RequestError(413, 'Select a ZIP up to 5 MiB.')
+  const chunks: Buffer[] = []
+  const abort = () => req.destroy()
+  signal.addEventListener('abort', abort, { once: true })
+  try {
+    for await (const chunk of req) {
+      signal.throwIfAborted()
+      chunks.push(chunk)
+    }
+    signal.throwIfAborted()
+    return staticSite(Buffer.concat(chunks))
+  } finally {
+    signal.removeEventListener('abort', abort)
+  }
+}
 const inspect = z.strictObject({
   id: z.uuidv4(),
   url: z.string().trim().min(1).max(1024),
@@ -52,10 +73,15 @@ export function createConnect(occupied: () => boolean) {
         return respond(res, { forgotten: true })
       }
       const kind = path.slice('/api/connect/'.length)
-      if (!['inspect', 'challenge', 'verify'].includes(kind))
+      if (!['inspect', 'archive', 'challenge', 'verify'].includes(kind))
         throw new RequestError(404, 'Unknown connection operation.')
-      const details =
-        kind === 'inspect'
+      const archive = kind === 'archive'
+      const idHeader = req.headers['x-inspection-id']
+      if (archive && !z.uuidv4().safeParse(idHeader).success)
+        throw new RequestError(400, 'Invalid inspection ID.')
+      const details = archive
+        ? { kind: 'inspect' as const, mode: 'page' as const, id: String(idHeader), url: '' }
+        : kind === 'inspect'
           ? { kind: 'inspect' as const, ...(await parse(req, inspect)) }
           : { kind: 'domain' as const, ...(await parse(req, domain)) }
       if (closed || job || occupied())
@@ -67,7 +93,7 @@ export function createConnect(occupied: () => boolean) {
       }
       res.once('close', cancel)
       try {
-        const host = website(details.url).hostname
+        const host = archive ? '' : website(details.url).hostname
         if (kind === 'challenge') {
           if (host.length > 246)
             throw new RequestError(400, 'Domain too long for a TXT verification name.')
@@ -100,11 +126,14 @@ export function createConnect(occupied: () => boolean) {
         )
           throw new RequestError(400, 'Request a fresh TXT record for this exact domain.')
         started = performance.now()
-        const finished =
-          details.kind === 'inspect'
-            ? inspectWebsite(details.url, details.mode, signal, (value) => {
-                progress = value
-              })
+        progress = archive ? 'Validating the local ZIP' : 'Starting inspection'
+        const stage = (value: string) => {
+          progress = value
+        }
+        const finished = archive
+          ? readZip(req, signal).then((data) => inspectWebsite('', 'page', signal, stage, data))
+          : details.kind === 'inspect'
+            ? inspectWebsite(details.url, details.mode, signal, stage)
             : verifyText(host, active!.value, signal)
         job = { id: details.kind === 'inspect' ? details.id : 'dns', controller, finished }
         const result = await finished
@@ -130,7 +159,9 @@ export function createConnect(occupied: () => boolean) {
         if (err instanceof InspectionError) throw new RequestError(400, err.message)
         throw new RequestError(
           422,
-          'Could not inspect this address. Check HTTPS, site availability and the local Chromium installation.',
+          archive
+            ? 'Could not open this static ZIP. Check its HTML, styles and Chromium installation.'
+            : 'Could not inspect this address. Check HTTPS, site availability and the local Chromium installation.',
         )
       } finally {
         res.off('close', cancel)

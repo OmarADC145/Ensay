@@ -328,3 +328,14 @@
     animation: none;
   }
 }
+.cx-options {
+  margin-top: 18px;
+  gap: 10px;
+}
+.cx-options small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cx-options input[hidden] {
+  display: none;
+}
