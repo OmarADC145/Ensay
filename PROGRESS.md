@@ -58,3 +58,7 @@ Synced the three README changes through 4aa1a7c before implementing the founder'
 ## Connect · first-run review
 
 Mission Control now starts with a public URL, mode and inspection button. The optional tools include manual TXT, one-shot metadata reads and a reviewed HTML copy. A Chromium acceptance test exposed duplicate delivery of one cancelled inspection. The server now refuses an already-started ID in the bounded request window. The browser test observes one outbound attempt and a subsequent successful JSON inspection. Desktop and mobile screenshots and axe checks passed using controlled responses. A separate loopback TLS test validated redirects, cookie isolation, hostname mismatch rejection and a HEAD request with native HTTPS. No real provider or Windows qualification is implied.
+
+## Connect · matched recheck
+
+Recheck compares the previous inspection with a fresh read. It requires the same final page identity, server, mode and explicit axe pass for each earlier violation. The controlled Chromium trial passed the restored language and left the removed image unconfirmed. A different final path or mode also stays unconfirmed. Thirteen focused checks passed including the separate native TLS control. No public storefront, live DNS or provider credential was used.

@@ -1,7 +1,10 @@
+import { createHmac, randomBytes } from 'node:crypto'
 import { chromium } from 'playwright'
 import type { PageReport, WebsiteMode } from '../protocol/connect.ts'
 import { InspectionError, pageTransport, website } from './public-https.ts'
 
+// Compare the final address within this server lifetime without exporting the page path.
+const pageKey = randomBytes(32)
 function pageLink(raw: string, site: URL) {
   try {
     if (raw.length > 180 || raw.startsWith('#') || /[?#%\\@]/.test(raw)) return
@@ -86,6 +89,7 @@ export async function inspectWebsite(
   )
     report.platform = 'Shopify'
   else if (/\/(?:wp-content|wp-includes)\//i.test(body)) report.platform = 'WordPress'
+  report.pageId = createHmac('sha256', pageKey).update(url.href).digest('hex')
   if ((body.match(/</g)?.length ?? 0) > 38000)
     throw new InspectionError('The page is too complex for this inspection budget.')
   signal.throwIfAborted()
@@ -227,6 +231,9 @@ export async function inspectWebsite(
       })
       return {
         issues: result.violations.map((v) => ({ id: v.id, nodes: v.nodes.length })),
+        passed: result.passes
+          .filter((rule) => !result.incomplete.some((i) => i.id === rule.id))
+          .map((rule) => rule.id),
         incomplete: result.incomplete.length,
       }
     })
@@ -236,6 +243,7 @@ export async function inspectWebsite(
       if (!rule || !Number.isSafeInteger(nodes) || nodes < 1 || nodes > 12000) throw Error()
       return { id, nodes, help: rule.help, impact: rule.description }
     })
+    report.passed = counts.passed.filter((id) => rules.some((rule) => rule.ruleId === id))
     report.incomplete = counts.incomplete
     if (mode === 'links') {
       report.links = []

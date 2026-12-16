@@ -16,7 +16,12 @@ import {
 } from 'lucide-react'
 import { api } from './common.tsx'
 import Terrain from './Terrain.tsx'
-import type { DomainRecord, PageReport, WebsiteMode } from '../../packages/protocol/connect.ts'
+import {
+  recheck,
+  type DomainRecord,
+  type PageReport,
+  type WebsiteMode,
+} from '../../packages/protocol/connect.ts'
 import './Website.css'
 
 const Providers = lazy(() => import('./Providers.tsx'))
@@ -202,6 +207,22 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
         </p>
       ) : (
         <>
+          {r.comparison && (
+            <section aria-label="Rechecked rules" className="cx-links">
+              <h3>Previous accessibility findings</h3>
+              {r.comparison.rules.map(({ id, outcome }) => (
+                <div className="row between" key={id}>
+                  <code>{id}</code>
+                  <span className={outcome === 'Passed on recheck' ? 'green' : ''}>{outcome}</span>
+                </div>
+              ))}
+              <p>
+                {r.comparison.comparable
+                  ? 'Only an explicit pass on the same page counts. This cannot establish which change caused the result.'
+                  : 'The final page or inspection context changed. Results cannot be compared.'}
+              </p>
+            </section>
+          )}
           <div className="cx-grid">
             <div>
               <h3>Layout</h3>
@@ -322,7 +343,7 @@ export default function Website({
     const job = { id: crypto.randomUUID(), controller: new AbortController() }
     ref.current = job
     lock(true)
-    clear()
+    notify('')
     open(undefined)
     try {
       const data = await api<PageReport>(
@@ -331,7 +352,7 @@ export default function Website({
         { id: job.id, url, mode },
         job.controller.signal,
       )
-      if (!job.controller.signal.aborted) set(data)
+      if (!job.controller.signal.aborted) set(report ? recheck(report, data) : data)
     } catch (e) {
       notify(job.controller.signal.aborted ? 'Inspection stopped.' : (e as Error).message)
     } finally {
@@ -408,7 +429,7 @@ export default function Website({
               type="submit"
               disabled={busy || needsCleaning}
             >
-              Start inspection <ArrowRight />
+              {report ? 'Recheck' : 'Start inspection'} <ArrowRight />
             </button>
           )}
         </form>
@@ -443,7 +464,8 @@ export default function Website({
           </p>
         )}
       </div>
-      {report && <Report report={report} fix={() => panel('fix')} />}
+      {report && !pending && message && <p role="status">Showing the previous completed report.</p>}
+      {report && !pending && <Report report={report} fix={() => panel('fix')} />}
       <div className="cx-tools">
         {(
           [
@@ -472,7 +494,7 @@ export default function Website({
           <Cable size={15} />
           Connect local app
         </button>
-        {report && (
+        {report && !pending && (
           <button
             className="textbtn end"
             onClick={() => {

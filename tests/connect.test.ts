@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { recheck } from '../packages/protocol/connect.ts'
 import { inspectWebsite } from '../packages/runner/inspect.ts'
 import { pageTransport, routable, website } from '../packages/runner/public-https.ts'
 import { start } from '../apps/server/index.ts'
@@ -136,4 +137,27 @@ test('Connect: JSON metadata only, cancellation, DNS TXT scope, one-time challen
   assert.equal(f.txtQuery, record.name + '.')
   assert.equal((await post('verify', { url })).status, 400)
   assert.equal((await post('inspect', inspect)).status, 429)
+})
+
+test('Recheck needs the same final page, mode and explicit pass for a previously failing rule', async (t) => {
+  const f = publicFixture(t)
+  const before = await inspectWebsite(url, 'page', t.signal)
+  f.html =
+    '<!doctype html><html lang="en"><head><title>Test</title></head><body><h1>Heading</h1></body></html>'
+  const after = await inspectWebsite(url, 'page', t.signal)
+  const result = recheck(before, after)
+  assert.equal(
+    result.comparison?.rules.find((r) => r.id === 'html-has-lang')?.outcome,
+    'Passed on recheck',
+  )
+  assert.equal(result.comparison?.rules.find((r) => r.id === 'image-alt')?.outcome, 'Unconfirmed')
+  assert.ok(recheck(before, before).comparison?.rules.every((r) => r.outcome === 'Still observed'))
+  const other = await inspectWebsite(url + '/pages/different', 'page', t.signal)
+  for (const changed of [
+    other,
+    { ...after, mode: 'links' as const },
+    { ...after, passed: undefined },
+  ]) {
+    assert.ok(recheck(before, changed).comparison?.rules.every((r) => r.outcome === 'Unconfirmed'))
+  }
 })

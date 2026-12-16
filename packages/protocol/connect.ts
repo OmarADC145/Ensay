@@ -15,8 +15,42 @@ export type PageReport = {
   json?: { shape: 'object' | 'array' | 'scalar'; entries: number }
   layout?: ViewportObservation[]
   issues?: { id: string; help: string; impact: string; nodes: number }[]
+  pageId?: string
+  passed?: string[]
+  comparison?: {
+    previous: number
+    comparable: boolean
+    rules: { id: string; outcome: 'Unconfirmed' | 'Still observed' | 'Passed on recheck' }[]
+  }
   incomplete?: number
   links?: { path: string; status: number | null }[]
   styles?: number
 }
 export type DomainRecord = { host: string; name: string; value: string; expires: number }
+
+// A removed element or a missing result can make a violation disappear without a passing check.
+export function recheck(previous: PageReport, next: PageReport): PageReport {
+  if (!previous.issues?.length || previous.mode === 'json') return next
+  const comparable =
+    !!previous.pageId &&
+    previous.pageId === next.pageId &&
+    previous.domain === next.domain &&
+    previous.mode === next.mode
+  return {
+    ...next,
+    comparison: {
+      previous: previous.created,
+      comparable,
+      rules: previous.issues.map(({ id }) => ({
+        id,
+        outcome: !comparable
+          ? 'Unconfirmed'
+          : next.issues?.some((issue) => issue.id === id)
+            ? 'Still observed'
+            : next.passed?.includes(id)
+              ? 'Passed on recheck'
+              : 'Unconfirmed',
+      })),
+    },
+  }
+}
