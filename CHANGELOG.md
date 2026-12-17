@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · private desktop.2
+
+- Save explicit desktop exports outside version folders. Verify screenshot and capsule persistence after restart and failed startup recovery.
+- Package Windows x64 with a per-user supervisor, browser, Node runtime, model assets and a verified update chooser. Native Windows qualification is outstanding.
+- Add bounded in-memory ZIP inspection and event-linked guidance from a CPU embedding model or optional consented API. External OpenAI inference remains unverified.
+
 ## Unreleased · v1 evaluation
 
 - Stop on common sign-in gates and empty static pages. Show progress from the runner, explain rule evidence and withhold mismatched rechecks.

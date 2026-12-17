@@ -4,6 +4,8 @@ V1 review starts with [scope and open gates](V1.md) and the [Windows owner trial
 
 This branch is for private evaluation. Budget for additional services is zero. No website, hosted test result or public release is implied by the files in this repository.
 
+Before a Windows release, exercise the [native checklist](OMAR.md) on a clean machine, record OS warnings and Credential Manager behavior, verify shutdown and the same exported proof after restart, rehearse failed startup, review browser redistribution rights, provision the owner signing key and verify a download from the final approved channel. Keep live provider support explicitly unqualified until tested with consent. No repository token belongs in the updater.
+
 1. Review the source diff and run the [installation procedure](INSTALL.md) in a fresh directory. Run [Security lab](SECURITY_LAB.md) and review all three columns. Repeat [Tasks and Guide](LOCAL_APPS.md) and the original Orbit Store case. Confirm capsule inspection and that changing a required check invalidates repair verification.
 2. Independently review permissions, the [audit](AUDIT.md), third-party notices, release checksums, marker exclusion, private history and screenshots. Verify the source archive matches the reviewed commit with `git archive --format=zip --prefix=Ensay/ COMMIT > Ensay.zip`. Do not upload test databases, raw local app evidence or personal records.
 3. Approve and merge the reviewed PR while private. Recheck the resulting main commit. The owner makes the final publication decision in GitHub Settings → General → Danger Zone → Change visibility. Keep private if any critical issue remains.

@@ -16,7 +16,7 @@ Local-first software testing, reproducible evidence and verified repairs.
 
 </div>
 
-![Mission Control opens with a website address and inspection mode](docs/screenshots/connect.png)
+![Mission Control opens with a website address and inspection mode](docs/screenshots/home.png)
 
 > [!IMPORTANT]
 > Private review build. Security and load experiments stay in the bundled labs. Public inspection is read-only. The founder launched an earlier build on Windows. Connect still needs Windows, macOS and real storefront acceptance.
@@ -40,7 +40,19 @@ A green test can hide a broken application. A patch can appear successful becaus
 
 ## Get started
 
-**New here? Download the [current review ZIP](https://github.com/OmarADC145/Ensay/archive/refs/heads/phase-ii/local-launch.zip).** Git is not required for ZIP installation. While the repository is private, sign in to an authorized GitHub account.
+### Windows desktop trial
+
+If you have the private **ENSAY-Setup.exe** for Windows x64, verify its [digest](docs/records/desktop.json), open it and select **Try demo**. Wait for the rejected order. Select **Explain with AI → Prepare model → Explain now**. Follow the event link to inspect the evidence. Turn off networking to repeat locally. **Import ZIP** also checks a rendered static site without executing its code.
+
+[Windows instructions in Spanish](docs/OMAR.md) · [Build, storage and authenticated updates](docs/DESKTOP.md) · [Model behavior](docs/MODEL_ADAPTERS.md)
+
+The bundle includes Node, Chromium and MiniLM. Native installation, Windows credential storage and Windows updates await owner acceptance. The review installer has no Authenticode certificate. Preserve OS protections.
+
+![A measured order rejection with an event link, a hypothesis and a concrete next step](docs/screenshots/explain-local.png)
+
+### Source installation
+
+**Download the [current review ZIP](https://github.com/OmarADC145/Ensay/archive/refs/heads/phase-ii/local-launch.zip).** Git is not required for ZIP installation. While the repository is private, sign in to an authorized GitHub account.
 
 1. Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm, version 24.15 or newer. Extract the whole ZIP to a writable folder and open the folder containing `setup.mjs`.
 2. Review the source. Run **`node setup.mjs`** in Command Prompt or Terminal as a regular user. Windows also has an experimental double-click launcher, **Start-Ensay.cmd**. Keep OS protections enabled.
@@ -62,7 +74,7 @@ node setup.mjs
 | Platform | Review status |
 | --- | --- |
 | Linux x64 | Verified in the recorded cloud environment |
-| Windows | Earlier installation and launch reported by owner. New connection flow pending |
+| Windows | x64 installer built and inspected. Native desktop trial pending |
 | macOS | Native acceptance test pending |
 
 [Complete installation and troubleshooting](docs/INSTALL.md) · [Local application scope](docs/LOCAL_APPS.md)
@@ -115,7 +127,7 @@ The twelve controls cover administrative access, object-level authorization, API
 
 A public review can show a broken sample link or an accessibility issue. It cannot prove a successful purchase. For that question, rehearse an authorized disposable build and verify the same assertions after a change. A missing-language edit applies only to an approved copy of your own HTML file. Provider reads are experimental and grant no source or deployment access.
 
-ENSAY Intelligence uses recorded observations and rule-based explanations. The latest [CPU evidence trial](docs/MODELS.md) scored 5/20 with constrained output and 0/5 refusals. Model output cannot authorize an action or pass a gate. No weights, hosted AI subscriptions or paid certificates are required.
+ENSAY Intelligence can rank reviewed explanations with offline MiniLM or a consented embedding API. [Recorded results](docs/records/packaged-ai.jsonl) cover one demo and ten controlled observations on Linux with real CPU inference and real loopback llama.cpp. The optional OpenAI endpoint can incur charges and remains unverified. The earlier [generative CPU trial](docs/MODELS.md) scored 5/20 with constrained output and 0/5 refusals on a different task. Model output cannot authorize an action or pass a gate. No weights, hosted AI subscriptions or paid certificates are required.
 
 ## Earlier engineering evidence
 

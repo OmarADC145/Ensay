@@ -1,5 +1,16 @@
 # ENSAY requirements and verification ledger
 
+## Desktop qualification · private
+
+| Requirement | Status | Evidence and remaining acceptance |
+| --- | --- | --- |
+| URL, ZIP and demo entry | VERIFIED | Linux Chromium, controlled HTTPS, file and demo. No live customer destination tested. |
+| Explain a finding locally and by API | VERIFIED | [Packaged UI results](records/packaged-ai.jsonl) on Linux. CPU MiniLM and a real loopback llama.cpp endpoint. Curated ranking only. |
+| Optional hosted embeddings | BLOCKED | OpenAI flow implemented. Authorized provider acceptance pending. No credentials or spend used. |
+| Windows x64 installer and credential vault | IMPLEMENTED | [Package](records/desktop.json) built with embedded runtime. Native Windows launch, storage and warnings untested. |
+| Signed updates, cancellation and restart | EXPERIMENTAL | [Linux window](records/update.json), [Windows file transfer](records/desktop-transfer.json). Validate A → B and recovery on Windows. Public channel, key custody and OS signing unresolved. |
+| Publication | BLOCKED | Owner review, [acceptance](OMAR.md), [release checklist](LAUNCH.md) and explicit authorization. |
+
 ## V1 evaluation
 
 See [acceptance and capability status](V1.md) and [the latest checkpoint](../PROGRESS.md). The earlier Connect and Phase III entries describe verification at their original scopes. The release gates require a clean archive trial, usable restricted-page handling, matching evidence, documented provider limits, a native Windows trial and an approved public test storefront. A private CI skip does not qualify any platform.

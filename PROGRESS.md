@@ -1,10 +1,14 @@
-# ENSAY progress · private Linux review candidate
+# ENSAY progress · private desktop review
 
 Branch phase-ii/local-launch · [draft PR 1](https://github.com/OmarADC145/Ensay/pull/1) · main 4f038a2 · existing v0.1.0-alpha 5975a4d. Proposed v0.3.0-beta.1 is a source review target. No visibility change, merge, new release or paid service.
 
 ## Current checkpoint · private Windows build 0.3.0-desktop.2
 
 The desktop window now explicitly saves exports to a per-user folder, generates unique names with controlled extensions and reports completion. A real exported proof and its screenshot retained their hashes after updating and recovering in the [Linux rehearsal](docs/records/update.json). The supervisor accepted the complete 402,850,722-byte [Windows installer](docs/records/desktop.json) from the earlier sequence, rejected a truncated package, a wrong digest and a replay. The [full transfer](docs/records/desktop-transfer.json) tested the restart callback, without executing Windows code. The in-app chooser can use desktop.1 → desktop.2 for a clean native trial. Private channel only. See [owner instructions](docs/OMAR.md).
+
+**Tested application commit [f0bf20a](https://github.com/OmarADC145/Ensay/commit/f0bf20a096e9091f2520479001e1a960e935f8b3).** Debian 13 x64, Node 24.22.3 and Chromium 160.0.8195.19. The production build, npm run lint, npm run typecheck and npm test passed with 100/100, zero skipped. The desktop.1 integration ran bench, bench:local, bench:daybook, bench:recovery, bench:security and check:site before the desktop export adjustment. Go tests passed 2/2. The final packaged app on Linux matched the same checkout event in 1,291 ms locally and 122 ms through real loopback llama.cpp. Both matched 10/10 additional bounded observations. [Measurements and limitations](docs/MODEL_ADAPTERS.md). No live external account test or native OS approval.
+
+Next run desktop.1 → desktop.2 on clean native Windows, verify the key store, export and app shutdown, record any signing warning, and separately qualify the optional hosted API if authorized. Provision a durable owner update key, review bundled browser terms and obtain explicit owner approval before publication. See [the build guide](docs/DESKTOP.md). Keep billing disabled and PR 1 in draft.
 
 ## Previous checkpoint · private Windows build 0.3.0-desktop.1
 

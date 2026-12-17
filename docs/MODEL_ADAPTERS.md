@@ -4,6 +4,31 @@ For the local Model Hub, measured CPU data and limitations see [Model experiment
 
 ENSAY can explain a recorded run without a model. The browser and command line share [the same rules](../packages/model-adapters/index.ts). No browser code contacts a model. An experimental CLI adapter can classify unfamiliar phrasing using an existing, local-only Ollama installation.
 
+## Finding explanations
+
+Choose **Settings → AI · Local or API**. Local is the default and runs only on demand. Use **Prepare model** to copy the bundled 22.1 MiB model or, for source installs, explicitly fetch the [pinned ONNX model and vocabulary](../packages/model-adapters/weights.ts) from Hugging Face. Use Cancel to abort. Files are verified with SHA-256 during preparation and inside the inference worker. Allow 512 MiB available memory for the incremental local workload plus headroom for the browser, Node and OS. The CPU backend uses one WASM thread. No GPU or local inference daemon is required.
+
+**Explain with AI** resolves a stored run and finding index or the latest temporary page report and a rule, viewport or link index. ENSAY constructs the observation and evidence anchor server-side. The embedding service receives one normalized sentence and twelve predefined reference sentences. Their cosine ranking selects a reviewed hypothesis and next step. Matching requires the expected topic, score at least 0.28 and a lead of at least 0.035 over the next topic. These are heuristics. Unsupported, ambiguous, stale or incomplete evidence can produce no explanation. Citations and verdicts never come from model output. Page references return to the originating measurement. Run references select the original event. A report downloaded as JSON is not a live session.
+
+API mode accepts a separate local llama.cpp key or an optional [OpenAI embeddings](https://platform.openai.com/docs/api-reference/embeddings) key. A connection test sends only “ENSAY connection test”. The latter provider may charge even for this test. Review [provider pricing](https://openai.com/api/pricing/) and privacy terms before use. Each API explanation requires an explicit preview and confirmation. No raw HTML, customer text, selectors, credentials, domains, logs or images are part of the embedding input. The selected provider still sees authentication, network metadata and the approved observation. No automatic fallback to a remote API occurs. [Consent view](screenshots/consent.png).
+
+The Windows desktop invokes Windows Credential Manager for separate generic entries under Ensay/embeddings. Shell arguments never carry the secret. Source installations and the Linux harness keep keys in server memory only. The selected provider is stored in ai.json. Disconnect each key and revoke it separately with the provider. A compromised local user account is outside this boundary.
+
+### Measured scope
+
+[Packaged trial](records/packaged-ai.jsonl) on Debian 13 x64, Xeon Platinum 8573C with a two-CPU quota and 8 GiB memory limit, Node 24.22.3, Chromium 160.0.8195.19. The Linux runtime used the dashboard, server, model and npm files extracted from desktop.2. The Playwright driver completed the same rejected order in both modes, followed the same event link and checked the sku suggestion. Timings are individual server measurements. Local ONNX int8 took 1,291 ms. An already loaded llama.cpp b13378 process with MiniLM F16 GGUF took 122 ms. Neither result predicts speed on a different machine.
+
+Ten additional normalized observations matched the expected topic 10/10 per engine. Median durations were 1,052 ms and 123.5 ms respectively. The Node benchmark process reached 480,872 KiB peak RSS. This includes the worker and server and excludes browser processes. The separate llama.cpp server showed 76,176 KiB RSS after the run. These checks cover known wording and small reviewable categories. They do not measure open-ended reasoning or general navigation skill. The earlier generative trial remains disqualified for action selection.
+
+- A real local API rejected an invalid key. The external OpenAI endpoint was never contacted. HTTP 429, connection failures, mismatched vector indexes and fabricated response citations used test doubles. Missing evidence, ambiguous matches, absent preparation, cancellation and prompt text in a ZIP are covered by [guidance](../tests/ai-guidance.test.ts) and [archive](../tests/archive.test.ts) controls.
+- Reproduce with [llama.cpp b13378](https://github.com/ggml-org/llama.cpp/releases/tag/b13378) and the [evaluation GGUF](https://huggingface.co/leliuga/all-MiniLM-L6-v2-GGUF/tree/ddf2e25d5b8530422e7b14aa39f33a657ff9aec0). The file was 45,949,216 bytes, SHA-256 `797b70c4edf85907fe0a49eb85811256f65fa0f7bf52166b147fd16be2be4662`. Set MODEL to its path, KEY_FILE to a private disposable local key file and WEIGHTS to the verified model.onnx and vocab.txt directory. Never use a provider key for this.
+
+```sh
+llama-server -m "$MODEL" --alias ensay-minilm --embedding --pooling mean --host 127.0.0.1 --port 18080 --api-key-file "$KEY_FILE" -t 1 -c 1024 -b 1024 -ub 1024 --parallel 1
+# In a separate terminal after npm run build and browser installation
+ENSAY_MODEL_SOURCE="$WEIGHTS" ENSAY_LLAMA_TEST_KEY_FILE="$KEY_FILE" node benchmarks/intelligence.ts
+```
+
 ## Inspect evidence offline
 
 Start ENSAY, finish a scenario and run these commands in another terminal from the repository root.
