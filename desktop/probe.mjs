@@ -1,9 +1,10 @@
 // Injected only into the Linux rehearsal window. Never shipped in Windows builds.
 import console from 'node:console'
+import { Buffer } from 'node:buffer'
 import process from 'node:process'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, writeFileSync, readFileSync } from 'node:fs'
+import { existsSync, writeFileSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 export async function check(page) {
@@ -29,7 +30,13 @@ export async function check(page) {
     const ai = await (await post('ai/status')).json()
     assert.equal(ai.provider, 'llama')
     assert(ai.local)
+    const folder = join(process.env.ENSAY_TEST_ROOT, 'exports')
+    const files = readdirSync(folder)
+    assert.equal(files.length, 1)
+    const content = readFileSync(join(folder, files[0]))
+    assert(content.length > 5000 && content.includes(Buffer.from(run.id)))
     return {
+      proof: createHash('sha256').update(content).digest('hex'),
       project: state.projects[0].id,
       run: run.id,
       event: finding.event,
@@ -49,6 +56,9 @@ export async function check(page) {
     await button('Explain now').click()
     await dialog.getByText(/AI match/).waitFor()
     await dialog.getByRole('button', { name: /^Event / }).click()
+    await page.getByRole('link', { name: 'Export proof' }).click()
+    await page.getByText(/Saved in the local exports folder/).waitFor()
+    await page.getByRole('button', { name: 'Dismiss export notice' }).click()
     await settings()
     await dialog.getByText('AI · Local or API', { exact: true }).click()
     await button('API').click()
@@ -89,6 +99,7 @@ export async function check(page) {
   if (next === 'C') writeFileSync(recovery, 'yes')
   await file(next)
   await dialog.getByText('Verified package · ' + next).waitFor()
+  await button('Update and restart').scrollIntoViewIfNeeded()
   if (next === 'B' && process.env.ENSAY_RECEIPTS)
     await page.screenshot({ path: join(process.env.ENSAY_RECEIPTS, 'update.png') })
   await button('Update and restart')

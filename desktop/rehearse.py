@@ -48,4 +48,3 @@ with TemporaryDirectory(prefix="ensay-upgrade-") as temp:
     assert json.loads((root/"current.json").read_text())["version"]=="B"
     assert not (root/"restore.json").exists()
     print((folder/"success").read_text())
-

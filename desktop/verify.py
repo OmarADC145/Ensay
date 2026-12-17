@@ -83,4 +83,3 @@ def verify(path, public_key):
 
 if __name__=="__main__":
     verify(Path(sys.argv[1]),sys.argv[2])
-

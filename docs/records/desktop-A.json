@@ -1,0 +1,12 @@
+{
+  "version": "0.3.0-desktop.1",
+  "sequence": 301,
+  "sha256": "7916e9a95b1aa563f84c3a1ab93d0ac12e28e9427c8f0acc2875fecad08b46b3",
+  "bytes": 402849868,
+  "expanded": 934698046,
+  "count": 1754,
+  "pe": "Windows GUI x64",
+  "publicKey": "297027e84db5d7612ba6568b7d980bfadb62e70ba001f4c88d7b9e4462411062",
+  "signature": "Ed25519 verified",
+  "nativeWindows": "pending"
+}

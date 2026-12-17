@@ -149,4 +149,3 @@ if __name__=="__main__":
         digest=sha(output)+"  ENSAY-Setup.exe\n"
         (a.out/"SHA256SUMS").write_text(digest)
         print(digest)
-

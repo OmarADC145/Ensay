@@ -73,3 +73,17 @@
   cursor: pointer;
   padding: 5px 0 12px;
 }
+
+.export-receipt {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 10;
+  max-width: min(460px, calc(100vw - 36px));
+  overflow-wrap: anywhere;
+  background: var(--elev);
+  border: 1px solid var(--strong);
+}
+.export-receipt > span {
+  min-width: 0;
+}

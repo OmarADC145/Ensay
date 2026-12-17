@@ -2,9 +2,13 @@
 
 Branch phase-ii/local-launch · [draft PR 1](https://github.com/OmarADC145/Ensay/pull/1) · main 4f038a2 · existing v0.1.0-alpha 5975a4d. Proposed v0.3.0-beta.1 is a source review target. No visibility change, merge, new release or paid service.
 
-## Current checkpoint · private Windows build 0.3.0-desktop.1
+## Current checkpoint · private Windows build 0.3.0-desktop.2
 
-[Windows package inspection](docs/records/desktop.json) · [Desktop rehearsal](docs/records/update.json) · [Packaged inference](docs/records/packaged-ai.jsonl)
+The desktop window now explicitly saves exports to a per-user folder, generates unique names with controlled extensions and reports completion. A real exported proof and its screenshot retained their hashes after updating and recovering in the [Linux rehearsal](docs/records/update.json). The supervisor accepted the complete 402,850,722-byte [Windows installer](docs/records/desktop.json) from the earlier sequence, rejected a truncated package, a wrong digest and a replay. The [full transfer](docs/records/desktop-transfer.json) tested the restart callback, without executing Windows code. The in-app chooser can use desktop.1 → desktop.2 for a clean native trial. Private channel only. See [owner instructions](docs/OMAR.md).
+
+## Previous checkpoint · private Windows build 0.3.0-desktop.1
+
+[Windows package inspection](docs/records/desktop-A.json) · [Desktop rehearsal](docs/records/update.json) · [Packaged inference](docs/records/packaged-ai.jsonl)
 
 Compiled a Windows x64 GUI installer with Node, Chromium, ONNX and signed update verification. Go vet passed for amd64 Windows and Linux. Two Go tests passed. The Linux desktop window exercised an isolated A → B restart and a deliberately failing C → B recovery, preserving a screenshot hash, project, run, nondefault provider and prepared model. The first package trials exposed missing Inter and ONNX runtime dependencies, now bundled. The 100-test Node suite, build, types, lint, all five benchmarks and site check passed. Directly tested the app files and weights from the signed EXE on Linux with the local worker and a live loopback llama.cpp API. No cloud vendor was charged or tested.
 

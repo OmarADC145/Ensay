@@ -128,6 +128,15 @@ function App() {
   const [state, update] = useState<State>()
   const [online, setOnline] = useState(false)
   const [error, setError] = useState('')
+  const [receipt, announce] = useState('')
+  useEffect(() => {
+    const handle = (e: Event) => {
+      const text = (e as CustomEvent).detail
+      if (typeof text === 'string') announce(text.slice(0, 160))
+    }
+    window.addEventListener('ensay-export', handle)
+    return () => window.removeEventListener('ensay-export', handle)
+  }, [])
   const [page, setPage] = useState<Page>(home)
   const [dialog, show] = useState<Dialog>()
   const [proj, setProject] = usePref('project')
@@ -514,6 +523,18 @@ function App() {
               Connection lost. Showing the last local snapshot.{' '}
               <button className="btn" onClick={load}>
                 Reconnect
+              </button>
+            </div>
+          )}
+          {receipt && (
+            <div className="notice export-receipt" role="status">
+              <span>{receipt}</span>
+              <button
+                className="icon end"
+                aria-label="Dismiss export notice"
+                onClick={() => announce('')}
+              >
+                <X />
               </button>
             </div>
           )}
