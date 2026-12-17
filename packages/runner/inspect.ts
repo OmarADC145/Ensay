@@ -115,6 +115,7 @@ export async function inspectWebsite(
   signal.throwIfAborted()
   stage?.('Opening an isolated offline browser')
   const browser = await chromium.launch({
+    executablePath: process.env.ENSAY_CHROMIUM,
     chromiumSandbox: true,
     timeout: 10000,
     args: [

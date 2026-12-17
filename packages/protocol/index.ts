@@ -111,6 +111,7 @@ export interface Run {
 export interface State {
   projects: Project[]
   runs: Run[]
+  desktop?: boolean
   retention: number
   resources: {
     cores: number

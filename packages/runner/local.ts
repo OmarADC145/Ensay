@@ -523,6 +523,7 @@ export const localJourney: Engine = async (ctx) => {
     await checkOwner(target, ctx.authority, signal)
     reason = 'Could not start isolated Chromium. Verify browser installation and sandbox support.'
     browser = await chromium.launch({
+      executablePath: process.env.ENSAY_CHROMIUM,
       chromiumSandbox: true,
       timeout: 10000,
       args: [

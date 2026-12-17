@@ -2,7 +2,15 @@
 
 Branch phase-ii/local-launch · [draft PR 1](https://github.com/OmarADC145/Ensay/pull/1) · main 4f038a2 · existing v0.1.0-alpha 5975a4d. Proposed v0.3.0-beta.1 is a source review target. No visibility change, merge, new release or paid service.
 
-## Current checkpoint · desktop review in progress
+## Current checkpoint · private Windows build 0.3.0-desktop.1
+
+[Windows package inspection](docs/records/desktop.json) · [Desktop rehearsal](docs/records/update.json) · [Packaged inference](docs/records/packaged-ai.jsonl)
+
+Compiled a Windows x64 GUI installer with Node, Chromium, ONNX and signed update verification. Go vet passed for amd64 Windows and Linux. Two Go tests passed. The Linux desktop window exercised an isolated A → B restart and a deliberately failing C → B recovery, preserving a screenshot hash, project, run, nondefault provider and prepared model. The first package trials exposed missing Inter and ONNX runtime dependencies, now bundled. The 100-test Node suite, build, types, lint, all five benchmarks and site check passed. Directly tested the app files and weights from the signed EXE on Linux with the local worker and a live loopback llama.cpp API. No cloud vendor was charged or tested.
+
+Launch remains blocked on native Windows acceptance, Windows Credential Manager, final update trust and download channel, browser redistribution review and separately authorized provider acceptance. Keep the PR private and in draft. No merge, release, external deployment or billing.
+
+## Earlier checkpoint · desktop review in progress
 
 The two new explanation paths rank curated text with embeddings. No model selects actions or owns the verdict. Debian x64 with sandboxed Chromium exercised preparation, a rejected key, consent and both explanations of the very same demo event. See [measured samples](docs/records/intelligence.jsonl). OpenAI remains unverified. The loopback llama.cpp API was real. Three targeted AI boundary tests passed. ZIP checks now pass two targeted tests covering a real file chooser and sandboxed static copy, CSS, prompt isolation, malformed files, resource limits, source projects and Liquid. Desktop packaging, restart and native acceptance remain.
 

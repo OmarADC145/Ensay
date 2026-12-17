@@ -1,3 +1,4 @@
+import { updates } from './updates.ts'
 import { intelligence } from './intelligence.ts'
 import { createConnect } from './connect.ts'
 import { createProviders } from './providers.ts'
@@ -36,7 +37,11 @@ const updateProject = z
   )
 const settings = z.strictObject({ retention: z.int().min(5).max(100) })
 
-export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay') {
+export async function start(
+  port = 3000,
+  dir = process.env.ENSAY_DATA || '.ensay',
+  restart?: () => void,
+) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port.')
   const preview = previewHost(port)
   if (preview)
@@ -72,12 +77,17 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
     () => connect.last(),
     (): boolean => occupied() || providers.busy || connect.busy,
   )
+  const update =
+    restart && process.env.ENSAY_DESKTOP
+      ? updates(dir, process.env.ENSAY_DESKTOP, () => occupied() || externalBusy(), restart)
+      : undefined
   let closing = false
   async function handle(req: IncomingMessage, res: ServerResponse) {
     const path = protect(req, res, port, preview)
     const method = req.method
-    if (closing) throw new RequestError(503, 'Server shutting down.')
+    if (closing || update?.applying) throw new RequestError(503, 'Server shutting down.')
     if (!path.startsWith('/api/') && method === 'GET') return serveUI(res, path)
+    if (update && path.startsWith('/api/update/')) return update.handle(path, req, res)
     if (path.startsWith('/api/ai/')) return ai.handle(path, req, res)
     if (path.startsWith('/api/connect/')) return connect.handle(path, req, res)
     if (path.startsWith('/api/providers/')) {
@@ -98,6 +108,7 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
         projects: store.projects,
         runs: store.runs,
         retention: store.retention,
+        desktop: update ? true : undefined,
         lab: lab.url,
         resources: {
           cores: availableParallelism(),
@@ -318,6 +329,7 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
     if (closing) return
     closing = true
     auth.close()
+    update?.close()
     ai.close()
     providers.close()
     await connect.close()

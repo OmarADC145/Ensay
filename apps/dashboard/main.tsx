@@ -1,3 +1,4 @@
+import { Updates } from './Updates.tsx'
 import { AISettings, Explain } from './Intelligence.tsx'
 import { securityScenario } from '../../packages/protocol/security.ts'
 import { createRoot } from 'react-dom/client'
@@ -1223,6 +1224,7 @@ function App() {
                 <summary>AI · Local or API</summary>
                 <AISettings />
               </details>
+              {state.desktop && <Updates />}
               {settings.map(([label, value, set, options]) => (
                 <label key={label}>
                   {label}
