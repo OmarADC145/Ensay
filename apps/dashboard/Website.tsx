@@ -16,7 +16,9 @@ import {
   X,
 } from 'lucide-react'
 import { api } from './common.tsx'
-import Terrain from './Terrain.tsx'
+import { Team, Fleet } from './Swarm.tsx'
+import { reviewCount, type Connection } from './destination.ts'
+import { FlaskConical } from 'lucide-react'
 import {
   recheck,
   type InspectionProgress,
@@ -56,6 +58,7 @@ function CopyValue({ name, value }: { name: string; value: string }) {
   )
 }
 function Dns({ url }: { url: string }) {
+  const [zone, setZone] = useState('')
   const [record, set] = useState<DomainRecord>()
   const [status, show] = useState('')
   const [verified, mark] = useState(false)
@@ -69,7 +72,9 @@ function Dns({ url }: { url: string }) {
     show('')
     try {
       if (command === 'challenge') {
-        set(await api<DomainRecord>('connect/challenge', 'POST', { url }))
+        const challenge = await api<DomainRecord>('connect/challenge', 'POST', { url })
+        set(challenge)
+        setZone(challenge.host.replace(/^www\./, ''))
         mark(false)
       }
       if (command === 'forget') {
@@ -97,8 +102,9 @@ function Dns({ url }: { url: string }) {
   return (
     <div className="cx-dns">
       <p>
-        Optional proof of DNS control for the exact hostname. This grants no access to code,
-        accounts or additional testing.
+        A TXT record only proves control of this hostname. Skip this to inspect a public page. To
+        sign in to Shopify Admin, use Shopify &amp; GitHub with a Shopify token. A GoDaddy record
+        cannot sign you in.
       </p>
       {record && (
         <>
@@ -106,6 +112,24 @@ function Dns({ url }: { url: string }) {
             Open DNS records at your provider. Add a TXT record, paste the name and value below,
             keep the default TTL and save. ENSAY never edits DNS.
           </p>
+          <label>
+            Domain managed in GoDaddy or Cloudflare
+            <input
+              aria-label="DNS zone"
+              value={zone}
+              onChange={(e) => setZone(e.target.value.trim().toLowerCase())}
+            />
+          </label>
+          {zone.includes('.') && record.name.endsWith('.' + zone) ? (
+            <CopyValue
+              name="Host when the provider appends your domain"
+              value={record.name.slice(0, -1 - zone.length)}
+            />
+          ) : (
+            <p>
+              Enter the domain as shown in your DNS panel. It must match the end of the record name.
+            </p>
+          )}
           <CopyValue key={record.name} name="Record name" value={record.name} />
           <CopyValue key={record.value} name="TXT value" value={record.value} />
           <p>
@@ -154,7 +178,7 @@ function Dns({ url }: { url: string }) {
     </div>
   )
 }
-function Progress({ id }: { id: string }) {
+function Progress({ id, show }: { id: string; show: (value: InspectionProgress) => void }) {
   const [step, update] = useState<InspectionProgress>()
   useEffect(() => {
     const ctrl = new AbortController()
@@ -162,18 +186,21 @@ function Progress({ id }: { id: string }) {
     async function poll() {
       try {
         const value = await api<InspectionProgress>('connect/progress', 'POST', { id }, ctrl.signal)
-        if (!ctrl.signal.aborted) update(value)
+        if (!ctrl.signal.aborted) {
+          update(value)
+          show(value)
+        }
       } catch {
         /* The inspection may finish before its status request. */
       }
-      if (!ctrl.signal.aborted) timer = setTimeout(poll, 850)
+      if (!ctrl.signal.aborted) timer = setTimeout(poll, 225)
     }
-    timer = setTimeout(poll, 350)
+    timer = setTimeout(poll, 120)
     return () => {
       clearTimeout(timer)
       ctrl.abort()
     }
-  }, [id])
+  }, [id, show])
   return (
     <div className="cx-progress row wrap">
       <span role="status">{step?.stage ?? 'Starting inspection…'}</span>
@@ -181,11 +208,9 @@ function Progress({ id }: { id: string }) {
     </div>
   )
 }
-function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
-  const broken = r.links?.filter((l) => l.status === 404 || l.status === 410).length ?? 0
-  const overflow = r.layout?.filter((l) => l.overflow > 0).length ?? 0
+export function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
   const issues = r.issues?.length ?? 0
-  const count = issues + overflow + broken
+  const count = reviewCount(r)
   return (
     <section className="cx-results" aria-label="Inspection report">
       <div className="row between wrap">
@@ -199,7 +224,10 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
               ? 'Valid JSON response'
               : count
                 ? count + ' item' + (count === 1 ? '' : 's') + ' to review'
-                : r.limited || r.incomplete || r.links?.some((l) => !l.status || l.status >= 300)
+                : r.limited ||
+                    r.incomplete ||
+                    r.swarm?.agents.some((a) => a.state === 'inconclusive') ||
+                    r.links?.some((l) => !l.status || l.status >= 300)
                   ? 'Some checks need manual review'
                   : 'No findings in this static sample'}
           </h2>
@@ -357,7 +385,7 @@ function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
             Static HTML · {r.styles} of {r.declaredStyles} linked stylesheets included. Scripts,
             external assets and images were blocked.{' '}
             {!r.source && 'Recheck compares previous accessibility findings only.'} Save your report
-            before leaving.
+            before closing the app.
           </p>
         </>
       )}
@@ -368,45 +396,69 @@ export default function Website({
   busy,
   local,
   demo,
-  first,
+  connection,
 }: {
   busy: boolean
   local: () => void
   demo?: () => void
-  first: boolean
+  connection: Connection
 }) {
-  const [url, type] = useState('')
+  const { target, change, request, consume } = connection
+  const { url, mode, pace, report } = target
+  const archive = target.kind === 'archive'
+  const [live, show] = useState<InspectionProgress>()
+  const first = !report
+
   const cleanAddress = url.split(/[?#]/, 1)[0]
   const needsCleaning = cleanAddress !== url
-  const [mode, choose] = useState<WebsiteMode>('page')
+
   const [tool, open] = useState<Tool>()
   const [message, notify] = useState('')
   const [pending, lock] = useState(false)
-  const [report, set] = useState<PageReport>()
+
   const ref = useRef<{ id: string; controller: AbortController } | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const extra = useRef<HTMLDivElement>(null)
   useEffect(
     () => () => {
-      ref.current?.controller.abort()
+      const job = ref.current
+      if (job) {
+        job.controller.abort()
+        void api('connect/stop', 'POST', { id: job.id }).catch(() => {})
+      }
     },
     [],
   )
-  function clear() {
-    set(undefined)
+  function edit(v: string) {
+    change({ kind: 'web', url: v, file: undefined, report: undefined })
     notify('')
   }
-  function edit(v: string) {
-    type(v)
-    clear()
-  }
+  useEffect(() => {
+    if (!request) return
+    consume()
+    if (pending || busy) return
+    if (archive && !target.file) {
+      notify('Select your ZIP again. Files stay private to each session.')
+      return
+    }
+    if (!archive && needsCleaning) {
+      input.current?.focus()
+      return
+    }
+    void run(archive ? target.file : undefined)
+  }, [request])
   function panel(next?: Tool) {
     open(next)
     if (next) requestAnimationFrame(() => extra.current?.scrollIntoView({ block: 'nearest' }))
   }
   const zip = useRef<HTMLInputElement>(null)
   async function run(file?: File) {
-    if (ref.current || (!file && needsCleaning)) return
+    if (ref.current || busy || (!file && needsCleaning)) return
+    const selection = file
+      ? { kind: 'archive' as const, file, url: '', mode: 'page' as const, remember: false }
+      : { kind: 'web' as const, file: undefined, url, mode }
+    change({ ...selection, report: file && file !== target.file ? undefined : report })
+    show(undefined)
     if (file && file.size > 5242880) {
       notify('Select a ZIP up to 5 MiB.')
       return
@@ -429,6 +481,7 @@ export default function Website({
               'X-Ensay': '1',
               'Content-Type': 'application/zip',
               'X-Inspection-Id': job.id,
+              'X-Ensay-Pace': pace,
             },
             body: file,
             signal: AbortSignal.any([job.controller.signal, AbortSignal.timeout(35000)]),
@@ -440,11 +493,14 @@ export default function Website({
         : await api<PageReport>(
             'connect/inspect',
             'POST',
-            { id: job.id, url, mode },
+            { id: job.id, url, mode, pace: mode === 'json' ? 'off' : pace },
             job.controller.signal,
           )
-      if (!job.controller.signal.aborted)
-        set(!file && report && !report.source && !report.limited ? recheck(report, data) : data)
+      if (!job.controller.signal.aborted) {
+        const result =
+          !file && report && !report.source && !report.limited ? recheck(report, data) : data
+        change({ ...selection, report: result, history: [result, ...target.history].slice(0, 5) })
+      }
     } catch (e) {
       notify(job.controller.signal.aborted ? 'Inspection stopped.' : (e as Error).message)
     } finally {
@@ -462,53 +518,72 @@ export default function Website({
   return (
     <section className="box cx" aria-label="ENSAY Connect">
       <div className={'cx-head' + (first ? ' cx-first' : '')}>
-        {first && <Terrain />}
+        {first && <Fleet />}
         <div className="kicker row">
           <Globe2 size={16} /> ENSAY Connect
         </div>
-        <h2>Check a website</h2>
+        <h2>{first ? 'What should we test?' : archive ? 'Static site review' : report?.domain}</h2>
         <p>
-          Paste a public HTTPS address. Start with one page. No account or domain verification
-          needed.
+          {archive
+            ? 'Selected ZIP · ' + (target.file?.name ?? 'Choose a file to continue')
+            : first
+              ? 'Paste a website or import a static app. Get evidence and next steps in one run.'
+              : 'New run repeats this inspection. Change the address to test another site.'}
         </p>
         <form
           className="cx-start"
           onSubmit={(e) => {
             e.preventDefault()
-            void run()
+            if (archive && !target.file) {
+              zip.current?.click()
+              return
+            }
+            void run(archive ? target.file : undefined)
           }}
         >
-          <label>
-            Website URL
-            <input
-              ref={input}
-              value={url}
-              type="text"
-              inputMode="url"
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              maxLength={1024}
-              disabled={pending}
-              onChange={(e) => edit(e.target.value)}
-              placeholder="https://your-store.com"
-            />
-          </label>
-          <label>
-            Inspection mode
-            <select
-              value={mode}
-              disabled={pending}
-              onChange={(e) => {
-                choose(e.target.value as WebsiteMode)
-                clear()
-              }}
-            >
-              <option value="page">Page review</option>
-              <option value="links">Page + links</option>
-              <option value="json">Public JSON</option>
-            </select>
-          </label>
+          {archive ? (
+            <div className="file-target">
+              <FileCode2 />
+              <strong>{target.file?.name || 'Select a ZIP'}</strong>
+              <button type="button" className="btn" disabled={pending} onClick={() => edit('')}>
+                Use URL
+              </button>
+            </div>
+          ) : (
+            <>
+              <label>
+                Website URL
+                <input
+                  ref={input}
+                  value={url}
+                  type="text"
+                  inputMode="url"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  maxLength={1024}
+                  disabled={pending}
+                  onChange={(e) => edit(e.target.value)}
+                  placeholder="https://your-store.com"
+                />
+              </label>
+              <label>
+                Inspection mode
+                <select
+                  value={mode}
+                  disabled={pending}
+                  onChange={(e) => {
+                    change({ kind: 'web', mode: e.target.value as WebsiteMode, report: undefined })
+                    notify('')
+                  }}
+                >
+                  <option value="page">Page review</option>
+                  <option value="links">Page + links</option>
+                  <option value="json">Public JSON</option>
+                </select>
+              </label>
+            </>
+          )}
           {pending ? (
             <button key="stop" type="button" className="btn danger" onClick={stop}>
               <Square />
@@ -521,11 +596,15 @@ export default function Website({
               type="submit"
               disabled={busy || needsCleaning}
             >
-              {report && !report.source
-                ? report.json || !report.issues?.length || report.limited
-                  ? 'Run again'
-                  : 'Recheck'
-                : 'Start inspection'}{' '}
+              {archive
+                ? target.file
+                  ? 'Run ZIP again'
+                  : 'Choose ZIP'
+                : report && !report.source
+                  ? report.json || !report.issues?.length || report.limited
+                    ? 'Run again'
+                    : 'Recheck'
+                  : 'Start inspection'}{' '}
               <ArrowRight />
             </button>
           )}
@@ -547,11 +626,13 @@ export default function Website({
         <div className="cx-note">
           <LockKeyhole size={14} />
           <span aria-live="polite">
-            {mode === 'json'
-              ? 'Read a public JSON response and measure timing. Check syntax and shape only. No credentials or stored values.'
-              : 'Read the HTML and up to two same-site stylesheets for layout, accessibility and timing.' +
-                (mode === 'links' ? ' Check up to four same-site links with HEAD.' : '') +
-                ' No scripts, sign-in or checkout.'}
+            {archive
+              ? 'Runs on a private copy of index.html. No scripts or network requests.'
+              : mode === 'json'
+                ? 'Read a public JSON response and measure timing. Check syntax and shape only. No credentials or stored values.'
+                : 'Read the HTML and up to two same-site stylesheets for layout, accessibility and timing.' +
+                  (mode === 'links' ? ' Check up to four same-site links with HEAD.' : '') +
+                  ' No scripts, sign-in or checkout.'}
           </span>
         </div>
         <div className="cx-options row wrap">
@@ -578,18 +659,38 @@ export default function Website({
           </button>
           {demo && (
             <button className="btn" disabled={busy || pending} onClick={demo}>
-              Try demo
+              <FlaskConical size={16} /> Try demo
             </button>
           )}
-          <small>Static index.html · 5 MiB ZIP limit · Scripts stay off</small>
+          {url && !archive && /^((https:\/\/)?[a-z0-9.-]+)\/?$/i.test(url) && (
+            <label className="remember">
+              <input
+                type="checkbox"
+                checked={target.remember}
+                disabled={pending}
+                onChange={(e) => change({ remember: e.target.checked })}
+              />
+              Remember domain after inspection
+            </label>
+          )}
+          {!url && <small>Static index.html · 5 MiB ZIP limit · Scripts stay off</small>}
         </div>
-        {pending && ref.current && <Progress id={ref.current.id} />}
+        {pending && ref.current && <Progress id={ref.current.id} show={show} />}
         {message && (
           <p className="danger" role="alert">
             {message}
           </p>
         )}
       </div>
+      {(archive || mode !== 'json') && (
+        <Team
+          pace={pace}
+          pending={pending}
+          live={pending ? live?.swarm : report?.swarm}
+          report={!pending && !report?.limited ? report?.inspectionId : undefined}
+          setPace={(pace) => change({ pace, report: undefined })}
+        />
+      )}
       {report && !pending && message && <p role="status">Showing the previous completed report.</p>}
       {report && !pending && <Report report={report} fix={() => panel('fix')} />}
       <div className="cx-tools">
@@ -624,7 +725,15 @@ export default function Website({
           <button
             className="textbtn end"
             onClick={() => {
-              edit('')
+              change({
+                kind: 'web',
+                url: '',
+                report: undefined,
+                file: undefined,
+                history: [],
+                remember: false,
+              })
+              notify('')
               open(undefined)
               input.current?.focus()
             }}
@@ -649,8 +758,15 @@ export default function Website({
             ) : (
               <Providers
                 onSite={(v) => {
-                  edit(v)
-                  choose('page')
+                  change({
+                    kind: 'web',
+                    url: v,
+                    mode: 'page',
+                    file: undefined,
+                    report: undefined,
+                    remember: false,
+                  })
+                  notify('')
                   open(undefined)
                   input.current?.focus()
                 }}

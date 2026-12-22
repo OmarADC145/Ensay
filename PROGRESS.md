@@ -1,8 +1,14 @@
-# ENSAY progress · private desktop review
+# ENSAY progress · V2 Reimagined
+
+## Current checkpoint · public repository, draft PR 1
+
+On phase-ii/local-launch, New run now follows the selected URL, ZIP or explicit lab across views per project. Only opted-in domain roots persist. The project keeps five recent page reports in memory. Closing requires reselecting the ZIP. Three budgeted browser agents share the isolated static snapshot with no extra site traffic. Reviewed 1440, 390 and 320 px layouts in sandboxed Linux Chromium. Twelve targeted runner, API and AI checks and six UI/archive tests passed, including rerouting, cancellation, restart, demo and developer app flows. Next replace the desktop dashboard TCP listener and repeat the signed update rehearsal.
+
+## Earlier checkpoints
 
 Branch phase-ii/local-launch · [draft PR 1](https://github.com/OmarADC145/Ensay/pull/1) · main 4f038a2 · existing v0.1.0-alpha 5975a4d. Proposed v0.3.0-beta.1 is a source review target. No visibility change, merge, new release or paid service.
 
-## Current checkpoint · private Windows build 0.3.0-desktop.2
+## Previous checkpoint · private Windows build 0.3.0-desktop.2
 
 The desktop window now explicitly saves exports to a per-user folder, generates unique names with controlled extensions and reports completion. A real exported proof and its screenshot retained their hashes after updating and recovering in the [Linux rehearsal](docs/records/update.json). The supervisor accepted the complete 402,850,722-byte [Windows installer](docs/records/desktop.json) from the earlier sequence, rejected a truncated package, a wrong digest and a replay. The [full transfer](docs/records/desktop-transfer.json) tested the restart callback, without executing Windows code. The in-app chooser can use desktop.1 → desktop.2 for a clean native trial. Private channel only. See [owner instructions](docs/OMAR.md).
 

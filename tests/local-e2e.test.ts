@@ -43,7 +43,7 @@ test('connect a local app, record failure, inspect proof and verify another revi
     assert.deepEqual(issues, [], name + ' ' + JSON.stringify(issues))
   }
   await p.goto(app.url)
-  await button('Orbit Store Local project · Switch or create project').click()
+  await button('My workspace · Switch project or create project').click()
   await button('Create project').click()
   await p.getByLabel('Project name').fill('Field notes')
   await button('Create project').click()

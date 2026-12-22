@@ -76,7 +76,7 @@ test(
         try {
           await page.goto(host.url)
           await heading('Mission Control').waitFor()
-          await button('Orbit Store Local project · Switch or create project').click()
+          await button('My workspace · Switch project or create project').click()
           await button('Create project').click()
           await page.getByLabel('Project name').fill('Release rehearsal')
           await button('Create project').click()

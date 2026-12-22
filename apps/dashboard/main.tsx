@@ -73,7 +73,9 @@ import {
   proof,
 } from './common.tsx'
 import Terrain from './Terrain.tsx'
-import Website from './Website.tsx'
+import Website, { Report } from './Website.tsx'
+import { reviewCount, useDestination } from './destination.ts'
+import './v2.css'
 import { Stats, Latency, Stream } from './Charts.tsx'
 import Inspect from './Inspect.tsx'
 const Security = lazy(() => import('./Security.tsx'))
@@ -140,6 +142,11 @@ function App() {
   const [page, setPage] = useState<Page>(home)
   const [dialog, show] = useState<Dialog>()
   const [proj, setProject] = usePref('project')
+  const selected = state?.projects.find((p) => p.id === proj) ?? state?.projects[0]
+  const connection = useDestination(selected?.id ?? '', !!selected?.target)
+  const { target, change } = connection
+  const inLab = target.kind === 'local' || target.kind === 'demo'
+  const [viewReport, setReport] = useState<number>()
   const [theme, setTheme] = usePref('theme', 'Dark')
   const [motion, setMotion] = usePref('motion', 'Full')
   const [density, setDensity] = usePref('density', 'Comfortable')
@@ -238,6 +245,7 @@ function App() {
     show(d)
   }
   function go(p: Page, r?: Run, i?: number) {
+    setReport(undefined)
     setPage(p)
     choose(r?.id ?? '')
     seek(i)
@@ -252,24 +260,38 @@ function App() {
     go('Time Machine', r, i)
   }
   function startDialog() {
+    if (!inLab) {
+      go(home)
+      connection.run()
+      window.scrollTo(0, 0)
+      return
+    }
     mode('journey')
     configure(checkout)
     modal('new')
   }
+  function activate(kind: 'demo' | 'local') {
+    change({ kind, url: '', file: undefined, report: undefined, remember: false, mode: 'page' })
+  }
   function openLab() {
+    if (!project.target && !target.url && target.kind !== 'archive') activate('demo')
     modal(project.target ? 'connect' : 'lab')
   }
   if (!state)
     return (
       <div className="loading">
         <img src="/logo.svg" alt="ensay" width="40" />
-        <p>Connecting to the local lab…</p>
+        <p>Opening your workspace…</p>
         <button className="btn" onClick={load}>
           Retry connection
         </button>
       </div>
     )
-  const project = state.projects.find((p) => p.id === proj) ?? state.projects[0]
+  const project = selected!
+  const title = project.name === 'Orbit Store' ? 'My workspace' : project.name
+  const inspections = target.history
+  const previousReport = inspections.find((r) => r.created === viewReport)
+  const count = target.report ? reviewCount(target.report) : 0
   function connect() {
     modal(!project.target && (runs.length || project.scenarios.length) ? 'project' : 'connect')
   }
@@ -283,6 +305,7 @@ function App() {
     await load()
   }
   function startLocal(flow: Flow, source?: Run) {
+    activate('local')
     void act(async () => {
       const result = await api<Run>('runs', 'POST', {
         projectId: project.id,
@@ -304,6 +327,7 @@ function App() {
       }
       return startLocal(original.flow, original)
     }
+    activate('demo')
     void act(async () => {
       if (fix) await patch({ fixed: true })
       const r = await api<Run>('runs', 'POST', {
@@ -340,7 +364,7 @@ function App() {
       >
         <Icon />
         <span>{p}</span>
-        {p === 'Findings' && findings.length > 0 && <b>{findings.length}</b>}
+        {p === 'Findings' && findings.length + count > 0 && <b>{findings.length + count}</b>}
       </button>
     )
   }
@@ -429,7 +453,7 @@ function App() {
   return (
     <div
       className={
-        'app ' +
+        'app v2 ' +
         theme +
         ' ' +
         motion +
@@ -450,14 +474,14 @@ function App() {
         <button
           className="project"
           title="Switch or create project"
-          aria-label={project.name + ' Local project · Switch or create project'}
+          aria-label={title + ' · Switch project or create project'}
           onClick={() => modal('projects')}
         >
           <span className="cube">
             <Box />
           </span>
           <span>
-            {project.name} <small>Local project</small>
+            {title} <small>Switch project</small>
           </span>
           <ChevronsUpDown />
         </button>
@@ -479,8 +503,8 @@ function App() {
         </div>
         <div className="version">
           <span className="dot" />
-          <span>{online ? 'Local engine' : 'Reconnecting'}</span>
-          <small>v0.3 β</small>
+          <span>{online ? 'On device' : 'Reconnecting'}</span>
+          <small>V2 preview</small>
         </div>
       </aside>
       <div className="body">
@@ -496,7 +520,7 @@ function App() {
             <PanelLeft />
           </button>
           <i />
-          <span className="crumb">{project.name}</span>
+          <span className="crumb">{title}</span>
           <span className="slash">/</span>
           <span>{page}</span>
           <button
@@ -511,9 +535,16 @@ function App() {
             </kbd>
           </button>
           <i />
-          <button className="lablink" onClick={openLab}>
+          <button
+            className="lablink"
+            title={'Current target · ' + connection.label}
+            onClick={() => {
+              go(home)
+              window.scrollTo(0, 0)
+            }}
+          >
             <span className={'dot ' + (online ? '' : 'off')} />
-            {online ? (project.target ? 'Local :' + project.target.port : 'Local demo') : 'Offline'}
+            <span>{online ? connection.label : 'Offline'}</span>
             <ChevronDown />
           </button>
         </header>
@@ -606,6 +637,40 @@ function App() {
               </div>
             </div>
           )}
+          {(page === 'Run history' || page === 'Findings') && inspections.length > 0 && (
+            <section className="box inspection-history">
+              <div className="pad">
+                <h2 className="minor">Website &amp; ZIP inspections</h2>
+                <p>
+                  Last five reports in this workspace session. Save a report to keep it after
+                  closing.
+                </p>
+                {inspections.map((r, i) => (
+                  <button
+                    key={r.inspectionId ?? r.created}
+                    className="record"
+                    aria-expanded={previousReport === r}
+                    onClick={() => setReport(r === previousReport ? undefined : r.created)}
+                  >
+                    <ScanLine size={16} />
+                    <strong>{r.source ? 'Static ZIP' : r.domain}</strong>
+                    <span>{reviewCount(r)} to review</span>
+                    <small className="end">
+                      {new Date(r.created).toLocaleTimeString()} · {i === 0 ? 'Latest' : r.mode}
+                    </small>
+                    <ChevronDown size={15} />
+                  </button>
+                ))}
+              </div>
+              {previousReport && (
+                <Report
+                  key={previousReport.created}
+                  report={{ ...previousReport, inspectionId: undefined }}
+                  fix={() => go(home)}
+                />
+              )}
+            </section>
+          )}
           <Suspense fallback={<Empty>Loading tools…</Empty>}>
             {page === 'Proof Capsules' && <Capsule />}
             {page === 'Security lab' ? (
@@ -652,12 +717,12 @@ function App() {
               <div className="stack">
                 <Website
                   key={project.id}
-                  first={!latest && !project.target}
+                  connection={connection}
                   busy={busy || !!active || !online}
                   local={connect}
                   demo={project.target ? undefined : () => start(checkout)}
                 />
-                {(latest || project.target) && (
+                {inLab && (latest || project.target) && (
                   <section className="hero box">
                     <Terrain />
                     <div className="herotext">
@@ -741,7 +806,7 @@ function App() {
                     </div>
                   </section>
                 )}
-                {latest ? (
+                {!inLab ? null : latest ? (
                   <>
                     {latest.target && (
                       <div className="box localStatus">
@@ -807,43 +872,13 @@ function App() {
                     </p>
                   </div>
                 ) : (
-                  <section className="intro box">
-                    <div className="row between wrap" style={{ margin: 0, padding: 0, border: 0 }}>
-                      <div>
-                        <h3>Try the offline demo</h3>
-                        <p>Orbit Store · Reproduce a broken checkout and verify the repair.</p>
-                      </div>
-                      <button className="btn" disabled={!!active} onClick={() => start(checkout)}>
-                        <Play />
-                        Run checkout flow
-                      </button>
-                    </div>
-                    {[
-                      [
-                        '01',
-                        'Run the journey',
-                        'A fresh browser adds a product, reloads and places a test order.',
-                      ],
-                      [
-                        '02',
-                        'Inspect the evidence',
-                        'Use Time Machine to find the rejected order. Export the .proof file.',
-                      ],
-                      [
-                        '03',
-                        'Verify the repair',
-                        'Apply the demo fix, run again and compare the same checks.',
-                      ],
-                    ].map(([n, title, description]) => (
-                      <div className="row" key={n}>
-                        <code>{n}</code>
-                        <div>
-                          <strong>{title}</strong>
-                          <p>{description}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </section>
+                  <div className="box pad">
+                    <h3>Orbit demo selected</h3>
+                    <p>
+                      Select New run to choose a test scenario. Paste your URL above to switch back
+                      to your website.
+                    </p>
+                  </div>
                 )}
               </div>
             ) : page === 'Scenario Studio' && project.target ? (
@@ -868,7 +903,9 @@ function App() {
                 }
               />
             ) : !run ? (
-              noRuns
+              inspections.length && (page === 'Run history' || page === 'Findings') ? null : (
+                noRuns
+              )
             ) : page === 'Run history' || page === 'Proof Capsules' ? (
               <section className="box">
                 {page === 'Proof Capsules' && (
@@ -991,6 +1028,7 @@ function App() {
               <Connect
                 project={project}
                 onConnected={(p) => {
+                  activate('local')
                   update(
                     (prev) =>
                       prev && {
@@ -1066,8 +1104,8 @@ function App() {
                 />
               </label>
               <p>
-                Each project has separate runs. In an empty project, choose Connect local app or run
-                the Orbit Store demo.
+                Give each site or app its own project. Choose a website, ZIP, demo or developer
+                connection after creating it.
               </p>
               <button className="btn primary" disabled={!name.trim() || busy}>
                 <Plus />
@@ -1193,6 +1231,17 @@ function App() {
                 version includes it. Only new runs use the selected version. Re-runs keep their
                 original configuration.
               </p>
+              {target.kind !== 'demo' && (
+                <button
+                  className="btn primary"
+                  onClick={() => {
+                    activate('demo')
+                    modal('new')
+                  }}
+                >
+                  Switch to demo scenarios
+                </button>
+              )}
               {hasLabLink && (
                 <a
                   className="btn"
@@ -1315,6 +1364,7 @@ function App() {
                       dialog === 'delete' ? 'runs/' + run.id : 'projects/' + project.id,
                       'DELETE',
                     )
+                    if (dialog === 'remove') connection.forget()
                     setProject(dialog === 'delete' ? project.id : '')
                     go(home)
                   })
@@ -1327,11 +1377,24 @@ function App() {
           )}
           {dialog === 'help' && (
             <>
-              <h3>Don’t hope it works. Prove it.</h3>
+              <h3>Run your first check</h3>
               <p>
-                In Mission Control, paste a public website address, choose Page review and select
-                Start inspection. Save the report before leaving. Use Connect local app only for
-                interactive scenarios on a disposable build.
+                1. Paste the storefront address in Mission Control. Choose Page + links to check up
+                to four links, then Start inspection. Skip DNS and API setup. For a built web app,
+                import a ZIP containing index.html instead.
+              </p>
+              <p>
+                2. Expand a visitor’s observation or a layout or accessibility finding. Select
+                Explain with AI for optional guidance. Save the report before closing.
+              </p>
+              <p>
+                3. After a change, New run repeats the selected website or ZIP. To test a new build,
+                import its new ZIP. Only matching accessibility checks on a website can confirm a
+                recheck.
+              </p>
+              <p>
+                Advanced · Use Connect local app to exercise scripts on a disposable development
+                build. Public websites and ZIPs are read-only static samples.
               </p>
               <p>
                 {project.target ? (

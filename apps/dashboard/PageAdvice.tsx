@@ -1,3 +1,4 @@
+import { describe, nextStep } from '../../packages/protocol/swarm.ts'
 import type { PageReport } from '../../packages/protocol/connect.ts'
 
 // No inspected page text or model responses enter these recommendations.
@@ -36,6 +37,7 @@ export function RuleAdvice({ issue }: { issue: NonNullable<PageReport['issues']>
 }
 
 export function NextStep({ report: r }: { report: PageReport }) {
+  const concern = r.swarm?.agents.flatMap((a) => a.checks).find((c) => c.value > 0)
   const wide = r.layout?.find((l) => l.overflow > 0)
   const broken = r.links?.find((l) => l.status === 404 || l.status === 410)
   const issue = r.issues?.[0]
@@ -61,7 +63,11 @@ export function NextStep({ report: r }: { report: PageReport }) {
             Open the accessibility finding for <code>{issue.id}</code> to see the recorded count and
             suggested correction.
           </>
-        ) : r.incomplete || r.links?.some((l) => !l.status || l.status >= 300) ? (
+        ) : concern ? (
+          describe(concern) + '. ' + nextStep[concern.test]
+        ) : r.swarm?.agents.some((a) => a.state === 'inconclusive') ||
+          r.incomplete ||
+          r.links?.some((l) => !l.status || l.status >= 300) ? (
           'Some results are inconclusive. Review them in your browser before drawing a conclusion.'
         ) : (
           'Try the main task with a keyboard and a narrow screen. This static inspection cannot establish whether a person can complete the task.'
