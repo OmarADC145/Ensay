@@ -30,8 +30,9 @@ test('ZIP limits, traversal, CRC, unsupported themes and build sources', () => {
 test('ZIP chooser renders offline CSS at two widths, drops scripts and keeps page text out of AI', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'ensay-zip-'))
   const app = await start(0, dir)
-  const browser = await chromium.launch({ chromiumSandbox: true })
+  let browser
   try {
+    browser = await chromium.launch({ chromiumSandbox: true })
     const p = await browser.newPage({ viewport: { width: 390, height: 844 } })
     await p.goto(app.url)
     let wrongDestination = 0
@@ -80,7 +81,7 @@ test('ZIP chooser renders offline CSS at two widths, drops scripts and keeps pag
     await p.getByText(/Select your ZIP again/).waitFor()
     assert.equal(wrongDestination, 0)
   } finally {
-    await browser.close()
+    await browser?.close()
     await app.close()
     await rm(dir, { recursive: true, force: true })
   }
