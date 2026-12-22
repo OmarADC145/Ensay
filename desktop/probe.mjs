@@ -14,20 +14,35 @@ export async function check(page) {
   const button = (name) => page.getByRole('button', { name, exact: true }).first()
   const dialog = page.getByRole('dialog')
   const settings = () => page.getByTitle('Settings', { exact: true }).first().click()
-  const post = async (method, data = {}) =>
-    page.request.post('http://127.0.0.1:32189/api/' + method, { headers: { 'x-ensay': '1' }, data })
+  const read = (path, method = 'GET') =>
+    page.evaluate(
+      async ({ path, method }) =>
+        (
+          await globalThis.fetch('/api/' + path, {
+            headers: { 'X-Ensay': '1', 'Content-Type': 'application/json' },
+            method,
+            body: method === 'POST' ? '{}' : undefined,
+          })
+        ).json(),
+      { path, method },
+    )
+  assert.equal(new globalThis.URL(page.url()).origin, 'https://ensay.invalid')
   const file = (name) => page.getByLabel('Signed installer').setInputFiles(join(dir, name + '.exe'))
   const snapshot = async () => {
-    const state = await (
-      await page.request.get('http://127.0.0.1:32189/api/state', { headers: { 'x-ensay': '1' } })
-    ).json()
+    const state = await read('state')
     const run = state.runs[0]
     assert.equal(run.status, 'failed')
     const finding = run.findings.find((f) => f.id === 'checkout-contract')
     const shot = run.events[finding.event].shot
-    const bytes = await (await page.request.get('http://127.0.0.1:32189/api/shots/' + shot)).body()
-    assert.equal(createHash('sha256').update(bytes).digest('hex'), shot)
-    const ai = await (await post('ai/status')).json()
+    const digest = await page.evaluate(async (hash) => {
+      const bytes = await (await globalThis.fetch('/api/shots/' + hash)).arrayBuffer()
+      return Array.from(
+        new Uint8Array(await globalThis.crypto.subtle.digest('SHA-256', bytes)),
+        (v) => v.toString(16).padStart(2, '0'),
+      ).join('')
+    }, shot)
+    assert.equal(digest, shot)
+    const ai = await read('ai/status', 'POST')
     assert.equal(ai.provider, 'llama')
     assert(ai.local)
     const folder = join(process.env.ENSAY_TEST_ROOT, 'exports')

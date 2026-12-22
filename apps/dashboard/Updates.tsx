@@ -1,3 +1,4 @@
+import { upload } from './upload.ts'
 import { useEffect, useRef, useState } from 'react'
 import { api } from './common.tsx'
 interface Release {
@@ -46,7 +47,7 @@ export function Updates() {
     warn('')
     try {
       if (blob && blob.size > 700 * 1024 * 1024) throw Error('Choose a file under 700 MiB.')
-      const response = await fetch('/api/update/' + op, {
+      const response = await upload('/api/update/' + op, {
         method: 'POST',
         headers: {
           'X-Ensay': '1',

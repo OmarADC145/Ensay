@@ -116,11 +116,12 @@ function createJob(run: Run, lab: string, store: Store, notify: (runId?: string)
   return { run, controller, finished: work() }
 }
 
-export function scheduler(store: Store, lab: string, notify: (runId?: string) => void) {
+export function scheduler(store: Store, labUrl: () => string, notify: (runId?: string) => void) {
   let active: ReturnType<typeof createJob> | undefined
   let closed = false
   return {
     start(input: RunInput) {
+      const lab = labUrl()
       if (closed) throw new RequestError(503, 'Server shutting down.')
       if (active) throw new RequestError(409, 'Another run is active. Wait or cancel it first.')
       const project = store.projects.find((p) => p.id === input.projectId)

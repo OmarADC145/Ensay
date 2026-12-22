@@ -40,7 +40,10 @@ async function journey(ctx: EngineContext) {
 export const execute: Engine = async (ctx) => {
   const { signal, run, emit, lab } = ctx
   if (signal.aborted) return 'cancelled'
-  if (!ownsLab(lab) || !scenarioSchema.safeParse(run.scenario).success) {
+  // Only the stock probe and checkout navigate Orbit. App runs revalidate their
+  // own marker before loading a browser. Policy controls use in-memory fixtures.
+  const requiresLab = run.engine !== 'local' && run.engine !== 'security'
+  if ((requiresLab && !ownsLab(lab)) || !scenarioSchema.safeParse(run.scenario).success) {
     emit({
       ms: 0,
       kind: 'system',

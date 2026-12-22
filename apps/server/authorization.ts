@@ -8,7 +8,7 @@ import type { openStore } from './storage.ts'
 
 export function authorization(
   store: ReturnType<typeof openStore>,
-  lab: string,
+  lab: () => string,
   occupied: () => boolean,
 ) {
   const pending = new Map<string, { digest: string; until: number; attempts: number }>()
@@ -41,7 +41,7 @@ export function authorization(
         return { token }
       }
       const target = op === 'connect' ? targetSchema.parse(body) : project.target
-      if (!target || [port, 11434, Number(new URL(lab).port)].includes(target.port))
+      if (!target || [port, 11434, Number(new URL(lab()).port)].includes(target.port))
         throw new RequestError(
           400,
           'Choose an application port distinct from ENSAY, its demo and Ollama.',

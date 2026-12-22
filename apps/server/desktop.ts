@@ -1,3 +1,4 @@
+import { attachWindow, windowPipe } from './window.ts'
 import { chromium, type Download, type Page } from 'playwright'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -7,15 +8,23 @@ import { start } from './index.ts'
 const { ENSAY_DATA: dir, ENSAY_READY: ready, ENSAY_CHROMIUM: executablePath } = process.env
 if (!dir || !ready || !executablePath || !process.env.ENSAY_DESKTOP)
   throw Error('Open ENSAY from its installed shortcut.')
-const app = await start(32189, dir, () => {
-  void stop(true)
-})
+const pipe = windowPipe()
+const app = await start(
+  0,
+  dir,
+  () => {
+    void stop(true)
+  },
+  pipe,
+)
 const exportsFolder = join(dir, '..', 'exports')
 const saving = new Set<Promise<void>>()
 async function exportDownload(page: Page, download: Download) {
   const url = download.url()
   const ext = download.suggestedFilename().split('.').pop()?.toLowerCase()
-  const proof = url.startsWith(app.url + '/api/runs/') && url.endsWith('/proof')
+  const proof =
+    (url.startsWith(app.url + '/api/runs/') && url.endsWith('/proof')) ||
+    (url.startsWith('blob:' + app.url + '/') && ext === 'proof')
   const report =
     url.startsWith('blob:' + app.url + '/') ||
     url.startsWith('data:application/json') ||
@@ -75,7 +84,8 @@ try {
       serviceWorkers: 'block',
       ignoreDefaultArgs: ['--no-startup-window', 'about:blank'],
       args: [
-        '--app=' + app.url,
+        '--app=about:blank',
+        '--host-resolver-rules=MAP * ~NOTFOUND',
         '--window-size=1340,910',
         '--disable-background-networking',
         '--disable-sync',
@@ -98,7 +108,7 @@ try {
   page.once('close', () => {
     void stop()
   })
-  if (page.url() === 'about:blank') await page.goto(app.url)
+  await attachWindow(page, pipe)
   await page.locator('.app .cx').waitFor({ state: 'visible', timeout: 12000 })
   if (new URL(page.url()).origin !== app.url) throw Error('Unexpected dashboard origin')
   await writeFile(ready, process.env.ENSAY_VERSION!, { mode: 0o600 })

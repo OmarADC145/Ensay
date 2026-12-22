@@ -1,3 +1,4 @@
+import { desktopOrigin, type WindowPipe } from './window.ts'
 import { updates } from './updates.ts'
 import { intelligence } from './intelligence.ts'
 import { createConnect } from './connect.ts'
@@ -41,23 +42,38 @@ export async function start(
   port = 3000,
   dir = process.env.ENSAY_DATA || '.ensay',
   restart?: () => void,
+  pipe?: WindowPipe,
 ) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port.')
   const preview = previewHost(port)
   if (preview)
     throw Error('Shared previews are disabled. Start ENSAY locally without ENSAY_PREVIEW_HOST.')
   const store = openStore(dir)
-  const lab = await startLab().catch((err) => {
-    store.close()
-    throw err
-  })
+  let lab = pipe
+    ? undefined
+    : await startLab().catch((err) => {
+        store.close()
+        throw err
+      })
+  let launching: ReturnType<typeof startLab> | undefined
+  const labUrl = () => lab?.url ?? 'https://demo.invalid'
+  async function readyLab() {
+    if (lab) return
+    launching ??= startLab()
+    try {
+      lab = await launching
+    } finally {
+      launching = undefined
+    }
+  }
   const clients = new Set<ServerResponse>()
   const notify = (runId?: string) => {
+    pipe?.notify(runId)
     for (const stream of clients) {
       if (!stream.write('data: ' + (runId ? 'run:' + runId : 'update') + '\n\n')) stream.destroy()
     }
   }
-  const runner = scheduler(store, lab.url, notify)
+  const runner = scheduler(store, labUrl, notify)
   let recovery:
     { id: string; cancel: AbortController; task: ReturnType<typeof rehearse> } | undefined
   let inspecting = false
@@ -65,7 +81,7 @@ export async function start(
   const externalBusy = (): boolean => providers.busy || connect.busy || ai.busy
   const auth = authorization(
     store,
-    lab.url,
+    labUrl,
     (): boolean => runner.busy || modelBusy() || !!recovery || externalBusy(),
   )
   const occupied = (): boolean =>
@@ -83,7 +99,7 @@ export async function start(
       : undefined
   let closing = false
   async function handle(req: IncomingMessage, res: ServerResponse) {
-    const path = protect(req, res, port, preview)
+    const path = protect(req, res, port, preview, pipe?.nonce)
     const method = req.method
     if (closing || update?.applying) throw new RequestError(503, 'Server shutting down.')
     if (!path.startsWith('/api/') && method === 'GET') return serveUI(res, path)
@@ -109,7 +125,7 @@ export async function start(
         runs: store.runs,
         retention: store.retention,
         desktop: update ? true : undefined,
-        lab: lab.url,
+        lab: pipe ? '' : labUrl(),
         resources: {
           cores: availableParallelism(),
           storedBytes: store.storedBytes(),
@@ -261,6 +277,14 @@ export async function start(
     }
     if (method === 'POST' && path === '/api/runs') {
       const input = await parse(req, runInput)
+      if (
+        pipe &&
+        !lab &&
+        !store.projects.find((p) => p.id === input.projectId)?.target &&
+        (input.engine === 'journey' || input.engine === 'load')
+      )
+        await readyLab()
+      if (closing || update?.applying) throw new RequestError(503, 'Closing window.')
       if (modelBusy() || recovery || auth.busy || inspecting || externalBusy())
         throw new RequestError(409, 'Another operation is in progress.')
       if (preview && store.projects.find((p) => p.id === input.projectId)?.target)
@@ -296,7 +320,7 @@ export async function start(
   }
 
   const server = createServer(
-    { headersTimeout: 5000, requestTimeout: 10000, maxHeaderSize: 8192 },
+    { headersTimeout: 5000, requestTimeout: pipe ? 310000 : 10000, maxHeaderSize: 8192 },
     (req, res) => {
       void handle(req, res).catch((err) => {
         if (!req.complete && !res.headersSent) res.setHeader('Connection', 'close')
@@ -312,14 +336,18 @@ export async function start(
   )
   server.maxConnections = 64
   try {
-    server.listen(port, '127.0.0.1')
+    if (pipe) server.listen(pipe.path)
+    else server.listen(port, '127.0.0.1')
     await once(server, 'listening')
     const address = server.address()
-    if (!address || typeof address === 'string') throw new Error('Missing listener address.')
-    port = address.port
+    if (!pipe) {
+      if (!address || typeof address === 'string') throw new Error('Missing listener address.')
+      port = address.port
+    }
   } catch (err) {
     store.close()
-    await lab.close()
+    await launching?.catch(() => {})
+    await lab?.close()
     throw err
   }
   const ping = setInterval(() => {
@@ -341,9 +369,10 @@ export async function start(
     await runner.close()
     await stopped
     store.close()
-    await lab.close()
+    await launching?.catch(() => {})
+    await lab?.close()
   }
-  return { url: 'http://127.0.0.1:' + port, close }
+  return { url: pipe ? desktopOrigin : 'http://127.0.0.1:' + port, close }
 }
 
 if (import.meta.main) {

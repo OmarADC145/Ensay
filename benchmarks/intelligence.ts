@@ -99,12 +99,24 @@ try {
     issues,
     layout: [{ width: 390, overflow: 110 }],
     links: [{ status: 404 }],
+    swarm: {
+      version: 1,
+      peak: 1,
+      parallelism: 1,
+      agents: [
+        { agent: 'mobile', checks: [{ test: 'tap', value: 2, sample: 5, unit: 'controls' }] },
+        { agent: 'keyboard', checks: [{ test: 'focus', value: 1, sample: 4, unit: 'controls' }] },
+        { agent: 'reader', checks: [{ test: 'clip', value: 2, sample: 10, unit: 'blocks' }] },
+      ],
+    },
   } as PageReport
   const cases = (['issues', 'layout', 'links'] as const).flatMap((group) =>
     report[group]!.map((_, index) =>
       observe({ kind: 'page', report: id, group, index }, [], report)!,
     ),
   )
+  for (const index of [0, 1, 2])
+    cases.push(observe({ kind: 'page', report: id, group: 'swarm', index }, [], report)!)
   for (const mode of ['local', 'llama'] as const) {
     const results = []
     for (const o of cases) {

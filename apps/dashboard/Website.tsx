@@ -1,3 +1,4 @@
+import { upload } from './upload.ts'
 import { Explain } from './Intelligence.tsx'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
@@ -475,7 +476,7 @@ export default function Website({
     open(undefined)
     try {
       const data = file
-        ? await fetch('/api/connect/archive', {
+        ? await upload('/api/connect/archive', {
             method: 'POST',
             headers: {
               'X-Ensay': '1',

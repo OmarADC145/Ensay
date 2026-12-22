@@ -177,13 +177,14 @@ function App() {
   }, [])
   useEffect(() => {
     void load()
-    const source = new EventSource('/api/events')
+    const source =
+      location.hostname === 'ensay.invalid' ? undefined : new EventSource('/api/events')
     let lastCheckpoint = 0
-    source.onmessage = (e) => {
-      if (!/^run:[a-f0-9-]{36}$/.test(e.data)) return void load()
+    const message = (value: string) => {
+      if (!/^run:[a-f0-9-]{36}$/.test(value)) return void load()
       const generation = seq.current
       const step = ++lastCheckpoint
-      void api<Run>('runs/' + e.data.slice(4))
+      void api<Run>('runs/' + value.slice(4))
         .then((fresh) => {
           if (generation !== seq.current || step !== lastCheckpoint) return
           update(
@@ -198,14 +199,22 @@ function App() {
         })
         .catch(() => void load())
     }
-    source.onerror = () => setOnline(false)
+    const localMessage = (e: Event) => {
+      const text = (e as CustomEvent).detail
+      if (typeof text === 'string') message(text)
+    }
+    if (source) {
+      source.onmessage = (e) => message(e.data)
+      source.onerror = () => setOnline(false)
+    } else window.addEventListener('ensay-state', localMessage)
     const timer = setInterval(() => {
       tick(Date.now())
-      if (source.readyState !== 1) void load()
+      if (source && source.readyState !== 1) void load()
     }, 12000)
     return () => {
       clearInterval(timer)
-      source.close()
+      window.removeEventListener('ensay-state', localMessage)
+      source?.close()
     }
   }, [load])
   useEffect(() => {

@@ -1,3 +1,4 @@
+import { upload } from './upload.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Check, FileCheck2, Download, FileInput, X, AlertCircle } from 'lucide-react'
 import type { Handoff } from '../../packages/evidence/index.ts'
@@ -208,7 +209,7 @@ export function Capsule() {
     active.current = controller
     setBusy(true)
     try {
-      const response = await fetch('/api/inspect-proof', {
+      const response = await upload('/api/inspect-proof', {
         method: 'POST',
         headers: { 'Content-Type': 'application/octet-stream', 'X-Ensay': '1' },
         redirect: 'error',
