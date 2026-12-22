@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.0-preview.1 · V2 Reimagined · unreleased
+
+- Correct New run target selection across project navigation, session ZIP reuse and optional domain persistence.
+- Replace the desktop dashboard port with a private pipe. Preserve selected-file uploads and explicit exports.
+- Redesign the first screen with a destination picker, lightweight visitor profiles, measured timelines, history and expandable guidance.
+- Recognize Shopify theme packages as inventories, accept supported nested exports and separate DNS ownership from store access.
+- Run a connected task across desktop, mobile and keyboard with a shared request budget and individual proofs. Compare slot counts and profile identity.
+- [Evidence and limitations](docs/V2.md). This preview designation marks a redesigned workflow. It does not imply a stable release.
+
 ## Unreleased · private desktop.2
 
 - Save explicit desktop exports outside version folders. Verify screenshot and capsule persistence after restart and failed startup recovery.

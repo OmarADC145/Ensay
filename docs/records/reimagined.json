@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0-preview.1",
+  "sequence": 303,
+  "sha256": "d29e1867a710e44059be20fdf9b704a9c04cab2ee5fb17815f2d12a8514c58bd",
+  "bytes": 402866965,
+  "expanded": 934747974,
+  "count": 1757,
+  "pe": "Windows GUI x64",
+  "publicKey": "297027e84db5d7612ba6568b7d980bfadb62e70ba001f4c88d7b9e4462411062",
+  "signature": "Ed25519 verified",
+  "nativeWindows": "pending"
+}

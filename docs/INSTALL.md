@@ -1,6 +1,6 @@
 # Install and verify
 
-For the private Windows x64 installer, use the [desktop guide](DESKTOP.md) or [Spanish acceptance guide](OMAR.md). The following procedure is for source installations.
+For the Windows x64 preview installer, use the [desktop guide](DESKTOP.md) or [Spanish acceptance guide](OMAR.md). The following procedure is for source installations.
 
 Use a regular local account and Node.js 24.15+ with npm. The measured version was 24.22.3 with npm 11.19.1. Extract the source ZIP into a writable directory or check out the reviewed branch. A ZIP needs no Git installation. Verify the checksum against the maintainer's record and review the source. No signed native installer is offered.
 

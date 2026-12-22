@@ -1,0 +1,789 @@
+{
+  "version": 2,
+  "suite": "ProofBench local",
+  "passed": true,
+  "environment": {
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v24.22.3",
+    "runner": "2.1",
+    "lowResource": false,
+    "commit": null,
+    "cpuModel": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "availableParallelism": 2
+  },
+  "trials": 13,
+  "matched": 13,
+  "exactMatchFraction": 1,
+  "falsePositives": 0,
+  "falseNegatives": 0,
+  "reproduction": {
+    "attempted": 2,
+    "matched": 2
+  },
+  "controls": {
+    "tested": 26,
+    "correct": 26
+  },
+  "nodeProcess": {
+    "cpuMicroseconds": {
+      "user": 4144580,
+      "system": 523982
+    },
+    "peakRssKiB": 206808
+  },
+  "wallMs": 42177,
+  "cases": [
+    {
+      "fixture": "tasks",
+      "trial": "baseline",
+      "revision": "original",
+      "profile": "Desktop",
+      "seed": 42,
+      "network": "Online",
+      "expected": [
+        "local.v2.saved"
+      ],
+      "actual": [
+        "local.v2.saved"
+      ],
+      "unexpected": [],
+      "missing": [],
+      "expectedStatus": "failed",
+      "status": "failed",
+      "matched": true,
+      "elapsedMs": 4077,
+      "browser": "Chromium 160.0.8195.19",
+      "assertions": [
+        {
+          "id": "local.v2.open",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.write",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.add",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.refresh",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.saved",
+          "outcome": "error"
+        }
+      ],
+      "requests": 8,
+      "screenshots": 5
+    },
+    {
+      "fixture": "tasks",
+      "trial": "reproduction",
+      "revision": "original",
+      "profile": "Desktop",
+      "seed": 42,
+      "network": "Online",
+      "expected": [
+        "local.v2.saved"
+      ],
+      "actual": [
+        "local.v2.saved"
+      ],
+      "unexpected": [],
+      "missing": [],
+      "expectedStatus": "failed",
+      "status": "failed",
+      "matched": true,
+      "elapsedMs": 4316,
+      "browser": "Chromium 160.0.8195.19",
+      "assertions": [
+        {
+          "id": "local.v2.open",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.write",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.add",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.refresh",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.saved",
+          "outcome": "error"
+        }
+      ],
+      "requests": 8,
+      "screenshots": 5
+    },
+    {
+      "fixture": "tasks",
+      "trial": "patch",
+      "revision": "patched",
+      "profile": "Desktop",
+      "seed": 42,
+      "network": "Online",
+      "expected": [],
+      "actual": [],
+      "unexpected": [],
+      "missing": [],
+      "expectedStatus": "passed",
+      "status": "passed",
+      "matched": true,
+      "elapsedMs": 1975,
+      "browser": "Chromium 160.0.8195.19",
+      "assertions": [
+        {
+          "id": "local.v2.open",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.write",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.add",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.refresh",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.saved",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.accessibility",
+          "outcome": "ok"
+        }
+      ],
+      "requests": 8,
+      "screenshots": 5
+    },
+    {
+      "fixture": "tasks",
+      "trial": "omitted assertion",
+      "revision": "patched",
+      "profile": "Desktop",
+      "seed": 42,
+      "network": "Online",
+      "expected": [],
+      "actual": [],
+      "unexpected": [],
+      "missing": [],
+      "expectedStatus": "passed",
+      "status": "passed",
+      "matched": true,
+      "elapsedMs": 1014,
+      "browser": "Chromium 160.0.8195.19",
+      "assertions": [
+        {
+          "id": "local.v2.open",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.landing",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.accessibility",
+          "outcome": "ok"
+        }
+      ],
+      "requests": 4,
+      "screenshots": 2
+    },
+    {
+      "fixture": "tasks",
+      "trial": "accessibility",
+      "revision": "accessibility",
+      "profile": "Desktop",
+      "seed": 42,
+      "network": "Online",
+      "expected": [
+        "axe-image-alt"
+      ],
+      "actual": [
+        "axe-image-alt"
+      ],
+      "unexpected": [],
+      "missing": [],
+      "expectedStatus": "failed",
+      "status": "failed",
+      "matched": true,
+      "elapsedMs": 2168,
+      "browser": "Chromium 160.0.8195.19",
+      "assertions": [
+        {
+          "id": "local.v2.open",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.write",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.add",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.refresh",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.saved",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.accessibility",
+          "outcome": "error"
+        }
+      ],
+      "requests": 8,
+      "screenshots": 5
+    },
+    {
+      "fixture": "guide",
+      "trial": "baseline",
+      "revision": "original",
+      "profile": "Mobile",
+      "seed": 42,
+      "network": "Online",
+      "expected": [
+        "local.v2.title"
+      ],
+      "actual": [
+        "local.v2.title"
+      ],
+      "unexpected": [],
+      "missing": [],
+      "expectedStatus": "failed",
+      "status": "failed",
+      "matched": true,
+      "elapsedMs": 3341,
+      "browser": "Chromium 160.0.8195.19",
+      "assertions": [
+        {
+          "id": "local.v2.open",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.blues",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.title",
+          "outcome": "error"
+        }
+      ],
+      "requests": 6,
+      "screenshots": 3
+    },
+    {
+      "fixture": "guide",
+      "trial": "reproduction",
+      "revision": "original",
+      "profile": "Mobile",
+      "seed": 42,
+      "network": "Online",
+      "expected": [
+        "local.v2.title"
+      ],
+      "actual": [
+        "local.v2.title"
+      ],
+      "unexpected": [],
+      "missing": [],
+      "expectedStatus": "failed",
+      "status": "failed",
+      "matched": true,
+      "elapsedMs": 3162,
+      "browser": "Chromium 160.0.8195.19",
+      "assertions": [
+        {
+          "id": "local.v2.open",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.blues",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.title",
+          "outcome": "error"
+        }
+      ],
+      "requests": 6,
+      "screenshots": 3
+    },
+    {
+      "fixture": "guide",
+      "trial": "patch",
+      "revision": "patched",
+      "profile": "Mobile",
+      "seed": 42,
+      "network": "Online",
+      "expected": [],
+      "actual": [],
+      "unexpected": [],
+      "missing": [],
+      "expectedStatus": "passed",
+      "status": "passed",
+      "matched": true,
+      "elapsedMs": 1538,
+      "browser": "Chromium 160.0.8195.19",
+      "assertions": [
+        {
+          "id": "local.v2.open",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.blues",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.title",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.accessibility",
+          "outcome": "ok"
+        }
+      ],
+      "requests": 6,
+      "screenshots": 3
+    },
+    {
+      "fixture": "guide",
+      "trial": "omitted assertion",
+      "revision": "patched",
+      "profile": "Mobile",
+      "seed": 42,
+      "network": "Online",
+      "expected": [],
+      "actual": [],
+      "unexpected": [],
+      "missing": [],
+      "expectedStatus": "passed",
+      "status": "passed",
+      "matched": true,
+      "elapsedMs": 1393,
+      "browser": "Chromium 160.0.8195.19",
+      "assertions": [
+        {
+          "id": "local.v2.open",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.landing",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.accessibility",
+          "outcome": "ok"
+        }
+      ],
+      "requests": 3,
+      "screenshots": 2
+    },
+    {
+      "fixture": "guide",
+      "trial": "overflow",
+      "revision": "overflow",
+      "profile": "Mobile",
+      "seed": 42,
+      "network": "Online",
+      "expected": [
+        "overflow"
+      ],
+      "actual": [
+        "overflow"
+      ],
+      "unexpected": [],
+      "missing": [],
+      "expectedStatus": "failed",
+      "status": "failed",
+      "matched": true,
+      "elapsedMs": 1793,
+      "browser": "Chromium 160.0.8195.19",
+      "assertions": [
+        {
+          "id": "local.v2.open",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.blues",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.title",
+          "outcome": "ok"
+        },
+        {
+          "id": "local.v2.accessibility",
+          "outcome": "ok"
+        }
+      ],
+      "requests": 6,
+      "screenshots": 3
+    },
+    {
+      "fixture": "orbit",
+      "trial": "contract",
+      "revision": "original",
+      "profile": "Desktop",
+      "seed": 42,
+      "network": "Online",
+      "expected": [
+        "checkout-contract"
+      ],
+      "actual": [
+        "checkout-contract"
+      ],
+      "unexpected": [],
+      "missing": [],
+      "expectedStatus": "failed",
+      "status": "failed",
+      "matched": true,
+      "elapsedMs": 5063,
+      "browser": "Chromium 160.0.8195.19",
+      "assertions": [
+        {
+          "id": "orbit.v1.policy",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.visit",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.add",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.cart",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.policy",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.reload",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.checkout",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.submit",
+          "outcome": "error"
+        },
+        {
+          "id": "orbit.v1.confirm",
+          "outcome": "error"
+        },
+        {
+          "id": "orbit.v1.accessibility",
+          "outcome": "ok"
+        }
+      ],
+      "requests": 4,
+      "screenshots": 7
+    },
+    {
+      "fixture": "orbit",
+      "trial": "offline",
+      "revision": "patched",
+      "profile": "Desktop",
+      "seed": 42,
+      "network": "Offline on submit",
+      "expected": [
+        "network-offline"
+      ],
+      "actual": [
+        "network-offline"
+      ],
+      "unexpected": [],
+      "missing": [],
+      "expectedStatus": "failed",
+      "status": "failed",
+      "matched": true,
+      "elapsedMs": 4918,
+      "browser": "Chromium 160.0.8195.19",
+      "assertions": [
+        {
+          "id": "orbit.v1.policy",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.visit",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.add",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.cart",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.policy",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.reload",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.checkout",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.submit",
+          "outcome": "error"
+        },
+        {
+          "id": "orbit.v1.confirm",
+          "outcome": "error"
+        },
+        {
+          "id": "orbit.v1.accessibility",
+          "outcome": "ok"
+        }
+      ],
+      "requests": 4,
+      "screenshots": 7
+    },
+    {
+      "fixture": "orbit",
+      "trial": "online retry",
+      "revision": "patched",
+      "profile": "Desktop",
+      "seed": 42,
+      "network": "Online",
+      "expected": [],
+      "actual": [],
+      "unexpected": [],
+      "missing": [],
+      "expectedStatus": "passed",
+      "status": "passed",
+      "matched": true,
+      "elapsedMs": 4842,
+      "browser": "Chromium 160.0.8195.19",
+      "assertions": [
+        {
+          "id": "orbit.v1.policy",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.visit",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.add",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.cart",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.policy",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.reload",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.checkout",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.submit",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.confirm",
+          "outcome": "ok"
+        },
+        {
+          "id": "orbit.v1.accessibility",
+          "outcome": "ok"
+        }
+      ],
+      "requests": 4,
+      "screenshots": 7
+    }
+  ],
+  "checks": [
+    {
+      "fixture": "tasks",
+      "control": "proof includes screenshot evidence",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "fixture": "tasks",
+      "control": "proof excludes literal ownership marker",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "fixture": "tasks",
+      "control": "separate execution",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "fixture": "tasks",
+      "control": "verified repair",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "fixture": "tasks",
+      "control": "verified after replay",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "fixture": "tasks",
+      "control": "gate requires original assertion",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "fixture": "tasks",
+      "control": "removed check",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "fixture": "tasks",
+      "control": "unchanged revision",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "fixture": "tasks",
+      "control": "changed seed",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "fixture": "tasks",
+      "control": "weaker passing scenario",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "fixture": "tasks",
+      "control": "gate rejects omitted assertion",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "fixture": "tasks",
+      "control": "new regression",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "fixture": "guide",
+      "control": "proof includes screenshot evidence",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "fixture": "guide",
+      "control": "proof excludes literal ownership marker",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "fixture": "guide",
+      "control": "separate execution",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "fixture": "guide",
+      "control": "verified repair",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "fixture": "guide",
+      "control": "verified after replay",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "fixture": "guide",
+      "control": "gate requires original assertion",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "fixture": "guide",
+      "control": "removed check",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "fixture": "guide",
+      "control": "unchanged revision",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "fixture": "guide",
+      "control": "changed seed",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "fixture": "guide",
+      "control": "weaker passing scenario",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "fixture": "guide",
+      "control": "gate rejects omitted assertion",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "fixture": "guide",
+      "control": "new regression",
+      "expected": false,
+      "actual": false
+    },
+    {
+      "fixture": "orbit",
+      "control": "verified contract repair",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "fixture": "orbit",
+      "control": "changed network",
+      "expected": false,
+      "actual": false
+    }
+  ]
+}

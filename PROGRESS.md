@@ -1,6 +1,16 @@
 # ENSAY progress · V2 Reimagined
 
-## Current checkpoint · public repository, draft PR 1
+## Current checkpoint · 2.0.0-preview.1
+
+[Draft PR 1](https://github.com/OmarADC145/Ensay/pull/1) · [tested application ca67740](https://github.com/OmarADC145/Ensay/commit/ca67740ded8eec53eb0a73dba72b759c92c11856) · [operator guide](docs/OMAR.md) · [scope](docs/V2.md). The owner made the repository public. No merge, release or deployment.
+
+- New run follows an explicit website, ZIP, developer application or demo. Switching views preserves the project destination. A root domain can be remembered after opt-in. ZIP files must be reselected after restart. Added bounded theme inventories, nested static outputs, clearer DNS guidance and screenshot-tested navigation.
+- The installed dashboard uses a private OS pipe. Three browser visitors inspect one inert copy. Authorized app teams use one Chromium instance, isolated contexts, a shared GET budget, individual proofs and whole-group cancellation. Local guidance and a real loopback API matched the same checkout event and 13 additional controlled cases each. See [measurements](docs/records/reimagined-ai.jsonl).
+- Debian 13 x64, Node 24.22.3, sandboxed Chromium 160.0.8195.19. Production build, lint, typecheck and 107/107 tests passed, zero skipped. All five benchmarks and the offline documentation check passed. Local fixtures matched 13/13 cases with zero observed false positives or negatives. Daybook forwarded zero writes. Recovery completed 36 requests. All 12 synthetic business controls reached the corrected gate. Timings include shared-host contention. Production dependency audit returned zero known advisories. No external dependencies added.
+- Go 1.27.5 tests and vet for Linux and Windows x64 passed. [Package inspection](docs/records/reimagined.json) checked the x64 GUI, digest and signature. [Linux window rehearsal](docs/records/reimagined-update.json) verified A → B and recovery from a failed C. [Desktop transfer](docs/records/reimagined-transfer.json) verified the actual 402,866,965-byte installer via the private pipe and a Linux supervisor with a restart callback. These checks do not execute the Windows installer.
+- Review the latest hosted checks separately. Native installation, Credential Manager, updater acceptance and an authorized Scenic Merge inspection remain open. Keep live provider access experimental. Before public binary distribution provision a durable owner key, review browser redistribution, complete [launch gates](docs/LAUNCH.md) and get explicit approval.
+
+## Intermediate checkpoint · destination routing
 
 On phase-ii/local-launch, New run now follows the selected URL, ZIP or explicit lab across views per project. Only opted-in domain roots persist. The project keeps five recent page reports in memory. Closing requires reselecting the ZIP. Three budgeted browser agents share the isolated static snapshot with no extra site traffic. Reviewed 1440, 390 and 320 px layouts in sandboxed Linux Chromium. Twelve targeted runner, API and AI checks and six UI/archive tests passed, including rerouting, cancellation, restart, demo and developer app flows. Next replace the desktop dashboard TCP listener and repeat the signed update rehearsal.
 

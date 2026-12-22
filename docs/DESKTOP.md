@@ -1,12 +1,12 @@
-# Private Windows desktop evaluation
+# Windows desktop evaluation
 
-**0.3.0-desktop.2 · Experimental.** The version in package.json identifies the source workspace. The desktop manifest has an independent monotonic build number. This is an owner trial. No Windows release, Authenticode certificate, public update feed or native acceptance is claimed.
+**2.0.0-preview.1 · Experimental.** The version in package.json identifies the source workspace. The desktop manifest has an independent monotonic build number. This is an owner trial. No Windows release, Authenticode certificate, public update feed or native acceptance is claimed.
 
 ## Use the installer
 
-Compare the SHA-256 with the [review record](records/desktop.json) obtained from the private repository. Keep Microsoft Defender, SmartScreen, sandboxing and enterprise policy enabled. If the executable is blocked, stop and record the exact warning. No operating system signing dialog was observed in the Linux build environment. The Ed25519 signature authenticates updates against the already installed key. First install requires an independently trusted digest.
+Compare the SHA-256 with the [review record](records/reimagined.json) from the reviewed commit. Keep Microsoft Defender, SmartScreen, sandboxing and enterprise policy enabled. If the executable is blocked, stop and record the exact warning. No operating system signing dialog was observed in the Linux build environment. The Ed25519 signature authenticates updates against the already installed key. First install requires an independently trusted digest.
 
-Start **ENSAY-Setup.exe** as a regular user on current Windows x64. Reserve at least 1.5 GB for installation plus the downloaded file. The installer asks before writing, extracts the browser and app, creates a Start menu shortcut through Windows PowerShell and opens the window. No separate Node installation, terminal, account, site verification or browser setup is part of this path. Close the window to stop ENSAY. Reopen **ENSAY** from Start. If installation fails, check free space, company policy for shortcut creation and conflicting apps on the loopback listener. Do not expose that listener to the network.
+Start **ENSAY-Setup.exe** as a regular user on current Windows x64. Reserve at least 1.5 GB for installation plus the downloaded file. The installer asks before writing, extracts the browser and app, creates a Start menu shortcut through Windows PowerShell and opens the window. No separate Node installation, terminal, account, site verification or browser setup is part of this path. Close the window to stop ENSAY. Reopen **ENSAY** from Start. If installation fails, check free space, company policy for shortcut creation and write access to the profile. The dashboard uses a private OS pipe with no dashboard port. The former loopback origin’s appearance preferences may need to be selected again. Projects, model settings and run records use separate storage.
 
 The home screen offers public HTTPS review, **Import ZIP** and **Try demo**. In the original demo, expect a failed order. Choose **Explain with AI → Prepare model → Explain now**. The model files are included. First preparation verifies and copies 22.1 MiB. A previously prepared copy is reused. The desktop does not require a network connection for this flow. See [model limits and API privacy](MODEL_ADAPTERS.md).
 
@@ -26,7 +26,7 @@ Close the app before copying data, profile and exports to a private encrypted ba
 
 ## Update protocol
 
-Open **Settings → Updates**. The private channel uses a selected installer. **Check & download** explicitly requests the latest public GitHub asset at a fixed address without a token. No unattended check, silent install or private repo credential. A missing asset is expected until a future approved release. Download attempts are bounded, cancellable and restart from the beginning.
+Open **Settings → Updates**. Use the review file chooser for this build. **Check & download** explicitly requests the latest public GitHub asset at a fixed address without a token. No unattended check, silent install or private repo credential. A missing asset is expected until a future approved release. Download attempts are bounded, cancellable and restart from the beginning.
 
 1. The local service streams at most 700 MiB to temporary storage. A trusted installed supervisor verifies a newer sequence, the Ed25519 signature and SHA-256 of all executable and ZIP bytes. Only verified release notes are presented.
 2. Choose **Update and restart** after reviewing the notes. Finish or cancel active work first. The service verifies again, checks the reviewed digest and closes the window, browser and database.
@@ -49,7 +49,7 @@ mkdir -p ../private-assets ../artifacts
 # Only once for a new, isolated test channel
 openssl genpkey -algorithm ED25519 -out ../private-assets/test-key.pem
 python3 desktop/build.py --assets ../private-assets --key ../private-assets/test-key.pem \
-  --sequence 302 --version 0.3.0-desktop.2 --notes "Owner evaluation" --out ../artifacts
+  --sequence 303 --version 2.0.0-preview.1 --notes "Owner evaluation" --out ../artifacts
 python3 desktop/verify.py ../artifacts/ENSAY-Setup.exe PUBLIC_KEY_HEX_FROM_BUILD
 ```
 

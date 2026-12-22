@@ -6,20 +6,30 @@
 
 ### Don't hope it works. Prove it.
 
-**Rehearse your software before it meets reality.**
+**One website. Three perspectives. Evidence you can revisit.**
 
-Local-first software testing, reproducible evidence and verified repairs.
+Inspect a public page or ZIP, then rehearse a user journey on a disposable app.
 
-**Apache-2.0** · **Free to use** · **No required AI or account** · **Private v1 evaluation · package 0.3.0-beta.1**
+**Apache-2.0** · **Free to use** · **No required AI or account** · **V2 Reimagined · 2.0.0-preview.1**
 
 [Quick start](#get-started) · [What ENSAY solves](#what-ensay-solves) · [Product tour](#product-tour) · [Engineering evidence](#earlier-engineering-evidence) · [Contribute](CONTRIBUTING.md)
 
 </div>
 
-![Mission Control opens with a website address and inspection mode](docs/screenshots/home.png)
+![Mission Control opens with a website address and inspection mode](docs/screenshots/connect.png)
 
 > [!IMPORTANT]
-> Private review build. Security and load experiments stay in the bundled labs. Public inspection is read-only. The founder launched an earlier build on Windows. Connect still needs Windows, macOS and real storefront acceptance.
+> **Preview on [PR #1](https://github.com/OmarADC145/Ensay/pull/1)** · The repository is public. Main and the last published release may be older. The Windows installer is an owner review artifact. Native setup, updates and live Shopify accounts still need acceptance.
+
+## Start with your site
+
+1. Paste the address a customer sees. Choose **Page review → Start inspection**. No developer server, API token or DNS record is required.
+2. Open a visitor's observation to see the measurement and next step. **Explain with AI** optionally matches eligible evidence to a reviewed guide on your CPU.
+3. Change the site, then choose **New run** from the workspace. It follows the selected destination. **Run history** keeps the five most recent page reports in this session. Save a report before quitting.
+
+**Import ZIP** accepts a static export or lists common files in a Shopify theme. It never runs uploaded code. **Try demo** opens an offline checkout with a deliberate error. The destination menu switches between these paths.
+
+[Guía para Omar en español](docs/OMAR.md) · [Mobile view](docs/screenshots/connect-mobile.png) · [Agent limits and evidence](docs/V2.md)
 
 ## What ENSAY solves
 
@@ -42,7 +52,7 @@ A green test can hide a broken application. A patch can appear successful becaus
 
 ### Windows desktop trial
 
-If you have the private **ENSAY-Setup.exe** for Windows x64, verify its [digest](docs/records/desktop.json), open it and select **Try demo**. Wait for the rejected order. Select **Explain with AI → Prepare model → Explain now**. Follow the event link to inspect the evidence. Turn off networking to repeat locally. **Import ZIP** also checks a rendered static site without executing its code.
+If you received **ENSAY-Setup.exe** for Windows x64, verify its [digest](docs/records/reimagined.json), open it and select a destination. For an offline example choose **Try demo**. Wait for the rejected order. Select **Explain with AI → Prepare model → Explain now**. Follow the event link to inspect the evidence. Turn off networking to repeat locally. **Import ZIP** also checks a rendered static site without executing its code.
 
 [Windows instructions in Spanish](docs/OMAR.md) · [Build, storage and authenticated updates](docs/DESKTOP.md) · [Model behavior](docs/MODEL_ADAPTERS.md)
 
@@ -50,15 +60,15 @@ The bundle includes Node, Chromium and MiniLM. Native installation, Windows cred
 
 ![A measured order rejection with an event link, a hypothesis and a concrete next step](docs/screenshots/explain-local.png)
 
-### Source installation
+### Source installation · developer server
 
-**Download the [current review ZIP](https://github.com/OmarADC145/Ensay/archive/refs/heads/phase-ii/local-launch.zip).** Git is not required for ZIP installation. While the repository is private, sign in to an authorized GitHub account.
+**Download the [current review ZIP](https://github.com/OmarADC145/Ensay/archive/refs/heads/phase-ii/local-launch.zip).** Git is not required for ZIP installation.
 
 1. Install [Node.js 24 LTS](https://nodejs.org/en/download) with npm, version 24.15 or newer. Extract the whole ZIP to a writable folder and open the folder containing `setup.mjs`.
 2. Review the source. Run **`node setup.mjs`** in Command Prompt or Terminal as a regular user. Windows also has an experimental double-click launcher, **Start-Ensay.cmd**. Keep OS protections enabled.
 3. Wait for the four setup steps. Open the displayed address, normally **[http://127.0.0.1:3000](http://127.0.0.1:3000)**. Press **Ctrl+C** in the terminal to stop. Use the same command or launcher to reopen.
 
-The first setup downloads pinned packages and Chromium. It tests the sandboxed browser before saving a local setup marker. The demo works offline after installation. Public reviews need a network connection. Use `node setup.mjs --doctor` to check the browser and `node setup.mjs --repair` for a fresh setup. See [Windows acceptance in Spanish](docs/OMAR.md) and [the v1 review criteria](docs/V1.md).
+The first setup downloads pinned packages and Chromium. It tests the sandboxed browser before saving a local setup marker. The demo works offline after installation. Public reviews need a network connection. Use `node setup.mjs --doctor` to check the browser and `node setup.mjs --repair` for a fresh setup. See [Windows acceptance in Spanish](docs/OMAR.md) and [V2 qualification](docs/V2.md).
 
 <details>
 <summary>Prefer Git? Clone the actual review branch</summary>
@@ -83,7 +93,7 @@ node setup.mjs
 
 In **Mission Control**, paste the public website address, select **Page review** and press **Start inspection**. For a storefront, use the address customers see. You can skip DNS, Shopify CLI, code editors and local test servers. The site must serve public HTTPS content. Password gates and authenticated checkouts are excluded.
 
-Select **Page + links** for up to four same-origin link checks or **Public JSON** for a read-only API response. **Save report** before leaving. When an accessibility rule fails on a comparable page, **Recheck** repeats the inspection. A missing rule cannot confirm a fix. **Run again** makes a fresh observation when comparison is unavailable.
+Select **Page + links** for up to four same-origin link checks or **Public JSON** for a read-only API response. **Save report** before closing ENSAY. When an accessibility rule fails on a comparable page, **Recheck** repeats the inspection. A missing rule cannot confirm a fix. **Run again** makes a fresh observation when comparison is unavailable.
 
 ![Static website report with measured overflow and a link to investigate](docs/screenshots/connect-report.png)
 
@@ -94,6 +104,12 @@ Real browser capture using controlled responses. [Mobile report](docs/screenshot
 Public checks use the network. The layout and accessibility observations come from sanitized static HTML in an offline Chromium session. Scripts, images and third-party assets are excluded. Live provider support is experimental. For recorded user journeys and Proof Capsules, use a disposable local build or the offline demo.
 
 ## Product tour
+
+### Run one task with three profiles
+
+For an authorized, disposable web app choose **Scenario Studio → Test audience → 3 profiles · Auto → Run app swarm**. Desktop, mobile and keyboard have separate browser contexts and individual proofs. **Low power** runs one at a time. Stop cancels the team. Interactive scenarios require an explicitly approved development build. Active security and load experiments stay confined to bundled fixtures.
+
+![Desktop, mobile and keyboard completed the same persistence task on the corrected Tasks fixture](docs/screenshots/app-swarm.png)
 
 ### Scenario Studio — build a reproducible journey
 

@@ -1,6 +1,22 @@
 # ENSAY requirements and verification ledger
 
-## Desktop qualification · private
+## V2 Reimagined · public repository, draft review
+
+See [acceptance boundaries](V2.md) and [operator steps](OMAR.md).
+
+| Requirement | Status | Scope |
+| --- | --- | --- |
+| New run follows the chosen target | VERIFIED | Public and ZIP fixtures in real Linux Chromium. One project’s session reports and explicit remembered domain. |
+| Desktop with no dashboard TCP port | VERIFIED | Linux private pipe, nonce, frame checks and transfer. Windows installer acceptance still open. |
+| Website visitor team | VERIFIED | Offline mobile, keyboard and large text on the same static response with zero extra traffic. |
+| Application team | VERIFIED | Three profiles on a disposable task app, SQLite, independent proofs, combined cancellation and scheduling mismatch. |
+| Shopify archives | VERIFIED | Bounded ZIP directory inventory only. No Liquid execution or validation of a live shop. |
+| Live storefront / Admin API | BLOCKED | Requires an authorized owner trial. DNS proves control only. |
+| Lightweight Intelligence | VERIFIED | [Local + loopback API](records/reimagined-ai.jsonl), 13 fixed guide cases each. No hosted model claim. |
+| Windows x64 | IMPLEMENTED | [Signed package](records/reimagined.json), [full transfer](records/reimagined-transfer.json). Native GUI, Credential Manager and update acceptance pending. |
+| General release | BLOCKED | [Owner review and release gates](LAUNCH.md). Repository visibility already public. |
+
+## Earlier desktop qualification
 
 | Requirement | Status | Evidence and remaining acceptance |
 | --- | --- | --- |

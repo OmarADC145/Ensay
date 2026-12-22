@@ -1,23 +1,29 @@
-# Prueba de aceptación de ENSAY en Windows
+# Omar · ENSAY V2 Reimagined para Windows
 
-Esta copia sigue en revisión privada. El objetivo es que puedas distinguir un resultado medido, una página que ENSAY no pudo leer y una corrección confirmada en una copia.
+## Instalación o actualización de la versión de prueba
 
-## Instalador de Windows x64 · revisión privada
+1. Descarga **ENSAY-Setup.exe**. La copia de revisión 2.0.0-preview.1 mide 402 866 965 bytes. Compárala con el [registro del paquete](records/reimagined.json). Puedes comprobar la huella con `Get-FileHash .\ENSAY-Setup.exe -Algorithm SHA256` en PowerShell. El valor esperado es `d29e1867a710e44059be20fdf9b704a9c04cab2ee5fb17815f2d12a8514c58bd`.
+2. En Windows x64 deja al menos 1,5 GB libres además de la descarga. Si usabas la edición instalada, ciérrala primero y guarda una copia privada de `%LOCALAPPDATA%\Ensay`. Si usabas la versión de código fuente, conserva su carpeta .ensay. Esa carpeta no se migra automáticamente.
+3. Para una instalación nueva, abre el EXE con tu cuenta normal y revisa la confirmación. No necesitas Node, VS Code, una terminal ni instalar Chromium. Si ya tienes desktop.2 con la misma clave, abre **Settings → Updates**, selecciona el archivo y revisa la versión antes de pulsar **Update and restart**. El botón de descarga pública requiere un canal publicado. Este paquete se entrega para revisión.
+4. El instalador carece de certificado Authenticode. La firma interna protege el proceso de actualización. Si Windows lo bloquea, conserva las protecciones y guarda el mensaje exacto. En Linux no pudimos observar las alertas nativas.
+5. Abre **ENSAY** desde Inicio. Cierra la ventana para salir. Los archivos que exportes se guardan en `%LOCALAPPDATA%\Ensay\exports`.
 
-**Para usar ENSAY directamente**, descarga solo el archivo ENSAY-Setup.exe de desktop.2. La prueba opcional de actualización requiere empezar en desktop.1 con un perfil de Windows de prueba distinto y limpio. No intentes degradar una instalación más nueva.
+## Scenic Merge en tres pasos
 
-1. Comprueba que el archivo final tenga 402 850 722 bytes. El SHA-256 es `11b19e6dcc7b11662c71562100c069428be31d06aafeadfed2cff4959dcd5c07`. Puedes comprobarlo con una herramienta de hashes de confianza o, opcionalmente, en PowerShell desde la carpeta de descarga con `Get-FileHash .\ENSAY-Setup.exe -Algorithm SHA256`. Compara el resultado con [el registro privado](records/desktop.json).
-2. Deja 1,5 GB libres además del espacio de la descarga. Con una cuenta normal abre el archivo, confirma la instalación y espera a que se abra ENSAY. Incluye Node, Chromium y el modelo. No necesitas extraer archivos ni instalar herramientas. El instalador carece de firma Authenticode. Si Windows lo impide, conserva sus protecciones y anota el aviso exacto.
-3. Pulsa **Try demo** y espera el rechazo del pedido con HTTP 422. Pulsa **Explicar con IA** o **Explain with AI → Prepare model → Explain now**. Comprueba que cita un evento, que al pulsarlo ves la evidencia y que sugiere revisar el campo sku. La interfaz y las explicaciones están principalmente en inglés. Repite sin conexión. Abre **Export proof** y espera el aviso de guardado.
-4. Pega `%LOCALAPPDATA%\Ensay\exports` en la barra de direcciones del Explorador para encontrar el .proof de desktop.2. Cierra la ventana y abre **Inicio → ENSAY**. Verifica que conservas el historial, el modelo y la exportación. La aplicación de escritorio usa datos propios, separados de cualquier instalación desde código fuente.
-5. En **Import ZIP**, prueba un sitio estático con index.html y CSS. Límite de 5 MiB comprimidos, 10 MiB declarados y 128 entradas. No ejecuta los scripts ni compila proyectos. Para Liquid usa la URL pública o exporta el HTML ya renderizado. Prueba también una URL pública autorizada. La inspección excluye cuentas, compras, pagos y flujos JavaScript.
-6. **Solo si tienes acceso autorizado y aceptas los posibles cargos**, abre **Settings → AI · Local or API → API**. La prueba de conexión de OpenAI ya implica una petición. Comprueba con una clave de prueba que se guarda en el Administrador de credenciales de Windows, que se conserva tras reiniciar y que la explicación pide consentimiento antes del envío. Comprueba **Disconnect API** y revoca la clave en el proveedor. Elige **Local** para volver a la ruta sin cargos. No envíes claves por el chat.
+1. Pega la dirección pública final que ve el cliente en **Website URL**. Marca **Remember domain after inspection** para recordar el dominio raíz tras una revisión correcta. Si la dirección incluye parámetros de seguimiento, comprueba la versión limpia antes de continuar.
+2. Elige **Page + links → Start inspection**. Abre la observación de Pixel, Tab o Lens. Si aparece una contraseña o el contenido requiere JavaScript, la página queda sin verificar. No se hacen compras, inicios de sesión ni pruebas de carga.
+3. Entra en **Run history → New run**. Debe repetir la misma página. El selector superior indica el destino. Para pasar a otro sitio, elige **Public website** y cambia la URL. Guarda el informe con **Save report** antes de salir.
 
-### Ensayo nativo A → B
+**GoDaddy y Shopify.** Ninguno es necesario para revisar la web pública. Un TXT solo demuestra control DNS. Si decides crear uno, introduce en **Verify domain** la zona que administra GoDaddy y copia el nombre relativo y el valor por separado. Para comprobar metadatos en **Shopify & GitHub**, Shopify requiere su dirección permanente `nombre.myshopify.com` y un token de Admin API de una aplicación autorizada. No pegues claves en el campo de la web, en el chat ni en capturas. La compatibilidad con tu cuenta sigue pendiente.
 
-En un perfil limpio, comienza con [desktop.1](records/desktop-A.json). Guarda un proyecto y el fallo de la demo en el historial. Abre el modelo, prepara la copia local y selecciona una preferencia distinta. Espera el fin de la inspección. Abre **Settings → Updates → Choose installer** y elige el archivo desktop.2 ya comprobado. Confirma la versión y sus cambios. Pulsa **Update and restart**. Comprueba que vuelve la misma ejecución, que la captura coincide, que la preferencia se mantiene y que puedes guardar el .proof de forma permanente. La descarga pública desde GitHub sigue pendiente mientras el canal permanezca privado. No hace falta ningún token de GitHub.
+## ZIP, equipo e IA
 
-Antes de desinstalar, cierra ENSAY y guarda una copia privada de data, profile y exports en `%LOCALAPPDATA%\Ensay`. Desconecta las claves y revócalas antes de eliminar la carpeta de instalación y el acceso directo de Inicio. La copia backup también puede contener datos históricos. La clave de firma de esta prueba es temporal. Para lanzar el canal definitivo, primero hay que preparar un instalador con una clave protegida por el propietario y validar el canal.
+- **Import ZIP** acepta hasta 5 MiB. Un sitio estático necesita index.html. Un tema con layout/theme.liquid muestra un inventario. Pulsa **Use URL** para revisar la tienda visible. **Run ZIP again** vuelve a leer el archivo seleccionado en la sesión. Vuelve a seleccionarlo al cambiar el ZIP o reabrir la app.
+- **Try demo → Explain with AI → Prepare model → Explain now** prueba la explicación local con el error del pedido. Repite sin internet. La IA recomienda una guía y enlaza el evento. Las mediciones deciden el resultado.
+- **Low power** usa un agente a la vez. En una app web de desarrollo desechable conectada con permiso, **Scenario Studio → Test audience → 3 profiles · Auto → Run app swarm** repite la misma tarea en tres sesiones. Abre cada una para ver sus pruebas. La opción avanzada todavía requiere el servidor de desarrollo de esa app.
+- Si actualizas, abre un proyecto anterior, revisa la misma captura y confirma el proveedor de IA. Comprueba también que cancelar una revisión detiene la actividad. Si falla, registra versión, paso y mensaje sin datos privados.
+
+Antes del lanzamiento faltan la prueba del instalador en Windows limpio, la actualización nativa con credenciales sintéticas, la validación autorizada de la tienda y las decisiones del propietario sobre firma, distribución y publicación. El [checklist](LAUNCH.md) separa esas decisiones.
 
 ## Alternativa desde el código fuente
 
@@ -30,7 +36,7 @@ Antes de desinstalar, cierra ENSAY y guarda una copia privada de data, profile y
 
 ## Controles adicionales para el código fuente
 
-- [ ] **Inicio.** Verifica que aparece **Check a website** sin pedir cuenta, DNS, VS Code, Shopify CLI, modelo ni clave.
+- [ ] **Inicio.** Verifica que aparece **What should we test?** sin pedir cuenta, DNS, VS Code, Shopify CLI, modelo ni clave.
 - [ ] **Tienda de prueba autorizada.** Usa la dirección pública que ve el cliente. Elige **Page review → Start inspection**. Revisa dominio final, tiempo hasta las cabeceras, tamaño y anchos de 390 y 1280 px. Compara con tu navegador. Los scripts, pagos y sesiones privadas quedan fuera. Si existe una contraseña o restricción, comprueba el aviso y detente. Necesitamos también una página de prueba realmente pública para dar por verificado el recorrido.
 - [ ] **Resultados.** En **Page + links**, revisa los enlaces muestreados y guarda el JSON con **Save report**. Revisa las rutas antes de compartirlo. Si hay un fallo de accesibilidad, pulsa **Recheck** en la misma página. Un resultado sin evidencia suficiente debe quedar sin confirmar.
 - [ ] **Cancelación y acceso.** Cancela una revisión en curso con **Stop**. Inicia otra. Comprueba que un destino privado como `https://127.0.0.1` se rechaza. No cambies registros DNS ni introduzcas tokens.

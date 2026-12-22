@@ -2,6 +2,10 @@
 
 Read README.md, PROGRESS.md, docs/ARCHITECTURE.md and docs/THREAT_MODEL.md. Confirm the current branch and preserve unrelated changes. The canonical repository is OmarADC145/Ensay. Use English in the codebase and documentation.
 
+## V2 checkpoint
+
+Read docs/V2.md for current boundaries. Keep one exclusive job, with any application team sharing one GET and byte budget and isolated contexts. Desktop uses a private window pipe. Preserve developer loopback only for the source tools, approved development builds and lab fixtures. Test destination switching, ZIP reselection and cancellation before changing Mission Control. Source workflows and a Windows installer acceptance trial are separate evidence.
+
 ## Local workflow
 
 - Run Node 24.15+ as a regular user. Use npm workspaces, the committed lock and native erasable TypeScript with explicit .ts imports. Keep the React application browser-safe. Share types through packages/protocol.

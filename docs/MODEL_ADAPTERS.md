@@ -14,7 +14,11 @@ API mode accepts a separate local llama.cpp key or an optional [OpenAI embedding
 
 The Windows desktop invokes Windows Credential Manager for separate generic entries under Ensay/embeddings. Shell arguments never carry the secret. Source installations and the Linux harness keep keys in server memory only. The selected provider is stored in ai.json. Disconnect each key and revoke it separately with the provider. A compromised local user account is outside this boundary.
 
-### Measured scope
+### V2 measurements
+
+[Browser and retrieval output](records/reimagined-ai.jsonl) from Debian 13 x64, Node 24.22.3, Chromium 160, Xeon Platinum 8573C, two CPU quota and 8 GiB memory limit. The UI resolved the same demo HTTP 422 at event 21 in 991 ms with local MiniLM and 237 ms via a real loopback llama.cpp embedding service. Each retrieved 13 of 13 expected guides on a separate fixed list of normalized facts, including tap size, offscreen focus and large text clipping. Timings are individual observations. These are curated retrieval cases and cannot establish general accuracy. Unknown reports, insufficient observations and uncertain matches must abstain. No remote commercial provider was called. Reproduce with the explicit environment variables in [the benchmark](../benchmarks/intelligence.ts).
+
+### Earlier measured scope
 
 [Packaged trial](records/packaged-ai.jsonl) on Debian 13 x64, Xeon Platinum 8573C with a two-CPU quota and 8 GiB memory limit, Node 24.22.3, Chromium 160.0.8195.19. The Linux runtime used the dashboard, server, model and npm files extracted from desktop.2. The Playwright driver completed the same rejected order in both modes, followed the same event link and checked the sku suggestion. Timings are individual server measurements. Local ONNX int8 took 1,291 ms. An already loaded llama.cpp b13378 process with MiniLM F16 GGUF took 122 ms. Neither result predicts speed on a different machine.
 
