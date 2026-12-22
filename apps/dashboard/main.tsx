@@ -73,6 +73,7 @@ import {
   proof,
 } from './common.tsx'
 import Terrain from './Terrain.tsx'
+import { Team } from './Swarm.tsx'
 import Website, { Report } from './Website.tsx'
 import { reviewCount, useDestination } from './destination.ts'
 import './v2.css'
@@ -105,6 +106,7 @@ type Page = keyof typeof views
 const pages = Object.keys(views) as Page[]
 const home = pages[0]
 type Dialog =
+  | 'destination'
   | 'connect'
   | 'settings'
   | 'project'
@@ -157,6 +159,7 @@ function App() {
   const [event, seek] = useState<number>()
   const [query, search] = useState('')
   const [filter, select] = useState('')
+  const [audience, setAudience] = useState<'solo' | 'auto' | 'eco'>('solo')
   const [scenario, configure] = useState(checkout)
   const [engine, mode] = useState<Run['engine']>('journey')
   const [busy, setBusy] = useState(false)
@@ -263,6 +266,7 @@ function App() {
     select('')
   }
   function switchTo(p: Project) {
+    setAudience('solo')
     setProject(p.id)
     go(home)
   }
@@ -551,10 +555,7 @@ function App() {
           <button
             className="lablink"
             title={'Current target · ' + connection.label}
-            onClick={() => {
-              go(home)
-              window.scrollTo(0, 0)
-            }}
+            onClick={() => modal('destination')}
           >
             <span className={'dot ' + (online ? '' : 'off')} />
             <span>{online ? connection.label : 'Offline'}</span>
@@ -706,11 +707,13 @@ function App() {
                   </button>
                 ))}
               </div>
+              {previousReport?.swarm && (
+                <Team live={previousReport.swarm} pending={false} pace="auto" />
+              )}
               {previousReport && (
                 <Report
                   key={previousReport.created}
                   report={{ ...previousReport, inspectionId: undefined }}
-                  fix={() => go(home)}
                 />
               )}
             </section>
@@ -1047,6 +1050,7 @@ function App() {
         <Modal
           title={
             {
+              destination: 'Choose what to test',
               connect: 'Connect local app',
               settings: 'Settings',
               new: 'New run',
@@ -1112,13 +1116,91 @@ function App() {
               </div>
             </>
           )}
+          {dialog === 'destination' && (
+            <>
+              <p>
+                New run follows the selected target in this project. Current selection ·{' '}
+                <strong>{connection.label}</strong>
+              </p>
+              <div className="choices">
+                <button
+                  onClick={() => {
+                    if (target.kind !== 'web')
+                      change({
+                        kind: 'web',
+                        url: '',
+                        report: undefined,
+                        file: undefined,
+                        mode: 'page',
+                      })
+                    go(home)
+                    requestAnimationFrame(() =>
+                      document.querySelector<HTMLInputElement>('.cx-start input')?.focus(),
+                    )
+                  }}
+                >
+                  <ScanLine />
+                  Public website · Read only
+                </button>
+                <button
+                  onClick={() => {
+                    if (target.kind !== 'archive')
+                      change({
+                        kind: 'archive',
+                        file: undefined,
+                        report: undefined,
+                        url: '',
+                        remember: false,
+                        mode: 'page',
+                      })
+                    go(home)
+                  }}
+                >
+                  <Boxes />
+                  ZIP · Static app or theme
+                </button>
+                {project.target ? (
+                  <button
+                    onClick={() => {
+                      activate('local')
+                      go('Scenario Studio')
+                    }}
+                  >
+                    <Workflow />
+                    Connected app · {project.target.revision}
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      disabled={busy || !!active}
+                      onClick={() => {
+                        activate('demo')
+                        modal('new')
+                      }}
+                    >
+                      <FlaskConical />
+                      Orbit demo · Choose a scenario
+                    </button>
+                    <button onClick={connect}>
+                      <Workflow />
+                      Developer app · Authorized build
+                    </button>
+                  </>
+                )}
+              </div>
+              <p>
+                Website and ZIP reports stay in this session. You can save them to a file before
+                closing.
+              </p>
+            </>
+          )}
           {dialog === 'projects' && (
             <>
               <div className="choices">
                 {state.projects.map((p) => (
                   <button key={p.id} onClick={() => switchTo(p)}>
                     <Box />
-                    {p.name}
+                    {p.name === 'Orbit Store' ? 'My workspace' : p.name}
                     {p === project && <Check className="end" />}
                   </button>
                 ))}
@@ -1168,13 +1250,32 @@ function App() {
                 {project.target.scope ?? 'interact'} · GET bridge ·{' '}
                 {project.target.screenshots ? 'Screenshots enabled' : 'Screenshots disabled'}
               </p>
+              <label>
+                Test audience
+                <select
+                  value={audience}
+                  onChange={(e) => setAudience(e.target.value as typeof audience)}
+                >
+                  <option value="solo">Selected profile</option>
+                  <option value="auto">3 profiles · Auto</option>
+                  <option value="eco">3 profiles · Low power</option>
+                </select>
+              </label>
+              {audience !== 'solo' && (
+                <p>
+                  Desktop, mobile and keyboard will each repeat this task with one shared GET
+                  budget.
+                </p>
+              )}
               <button className="btn" onClick={() => go('Scenario Studio')}>
                 Review scenario
               </button>
               <button
                 className="btn primary"
                 disabled={busy || !!active}
-                onClick={() => startLocal(project.flow!)}
+                onClick={() =>
+                  startLocal(project.flow!, undefined, audience === 'solo' ? undefined : audience)
+                }
               >
                 <Play />
                 Start run

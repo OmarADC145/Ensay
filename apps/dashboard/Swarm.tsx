@@ -147,7 +147,7 @@ export function Team({
   report,
 }: {
   pace: Pace
-  setPace: (v: Pace) => void
+  setPace?: (v: Pace) => void
   live?: Swarm
   pending: boolean
   report?: string
@@ -159,16 +159,18 @@ export function Team({
         <h3 className="row">
           <Network size={17} /> Agent swarm
         </h3>
-        <select
-          aria-label="Agent scheduling"
-          value={pace}
-          disabled={pending}
-          onChange={(e) => setPace(e.target.value as Pace)}
-        >
-          <option value="auto">Auto · up to 3 at once</option>
-          <option value="eco">Low power · 1 at a time</option>
-          <option value="off">Off · page only</option>
-        </select>
+        {setPace && (
+          <select
+            aria-label="Agent scheduling"
+            value={pace}
+            disabled={pending}
+            onChange={(e) => setPace(e.target.value as Pace)}
+          >
+            <option value="auto">Auto · up to 3 at once</option>
+            <option value="eco">Low power · 1 at a time</option>
+            <option value="off">Off · page only</option>
+          </select>
+        )}
       </div>
       <p>
         {pace === 'off'

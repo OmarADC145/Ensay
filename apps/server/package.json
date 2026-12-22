@@ -1,6 +1,6 @@
 {
   "name": "@ensay/server",
-  "version": "0.3.0-beta.1",
+  "version": "2.0.0-preview.1",
   "private": true,
   "type": "module",
   "license": "Apache-2.0"

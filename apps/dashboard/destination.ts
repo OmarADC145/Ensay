@@ -91,7 +91,7 @@ export function useDestination(project: string, local: boolean) {
   }
   const label =
     target.kind === 'archive'
-      ? target.file?.name || 'Choose ZIP'
+      ? target.file?.name || 'ZIP import'
       : target.kind === 'demo'
         ? 'Orbit demo'
         : target.kind === 'local'

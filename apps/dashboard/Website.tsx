@@ -209,7 +209,7 @@ function Progress({ id, show }: { id: string; show: (value: InspectionProgress) 
     </div>
   )
 }
-export function Report({ report: r, fix }: { report: PageReport; fix: () => void }) {
+export function Report({ report: r, fix }: { report: PageReport; fix?: () => void }) {
   const issues = r.issues?.length ?? 0
   const count = reviewCount(r)
   return (
@@ -375,7 +375,7 @@ export function Report({ report: r, fix }: { report: PageReport; fix: () => void
                           target={{ kind: 'page', report: r.inspectionId, group: 'issues', index }}
                         />
                       )}
-                      {v.id === 'html-has-lang' && (
+                      {fix && v.id === 'html-has-lang' && (
                         <button className="btn" onClick={fix}>
                           Review a local copy
                         </button>
@@ -470,7 +470,20 @@ export default function Website({
     [],
   )
   function edit(v: string) {
-    change({ kind: 'web', url: v, file: undefined, report: undefined })
+    if (
+      /^(?:_ensay(?:\.|$)|ensay-verification=|shp(?:at|ca|pa|ss)_|github_pat_|gh[pousr]_)/i.test(
+        v.trim(),
+      ) ||
+      v.includes('@')
+    ) {
+      change({ kind: 'web', url: '', file: undefined, report: undefined, remember: false })
+      notify(
+        'Paste only the public storefront address here. TXT records go in DNS. API tokens belong in Shopify & GitHub.',
+      )
+      input.current?.focus()
+      return
+    }
+    change({ kind: 'web', url: v, file: undefined, report: undefined, remember: false })
     notify('')
   }
   useEffect(() => {
