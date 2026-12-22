@@ -217,20 +217,26 @@ export function Report({ report: r, fix }: { report: PageReport; fix: () => void
       <div className="row between wrap">
         <div>
           <div className="kicker">
-            {r.source ? 'Local ZIP · Static index.html' : r.domain + ' · HTTP ' + r.status}
+            {r.theme
+              ? 'Theme ZIP · Contents only'
+              : r.source
+                ? 'Local ZIP · Static index.html'
+                : r.domain + ' · HTTP ' + r.status}
             {r.platform ? ' · ' + r.platform + ' signals' : ''}
           </div>
           <h2 aria-live="polite">
-            {r.json
-              ? 'Valid JSON response'
-              : count
-                ? count + ' item' + (count === 1 ? '' : 's') + ' to review'
-                : r.limited ||
-                    r.incomplete ||
-                    r.swarm?.agents.some((a) => a.state === 'inconclusive') ||
-                    r.links?.some((l) => !l.status || l.status >= 300)
-                  ? 'Some checks need manual review'
-                  : 'No findings in this static sample'}
+            {r.theme
+              ? 'Shopify theme inventory'
+              : r.json
+                ? 'Valid JSON response'
+                : count
+                  ? count + ' item' + (count === 1 ? '' : 's') + ' to review'
+                  : r.limited ||
+                      r.incomplete ||
+                      r.swarm?.agents.some((a) => a.state === 'inconclusive') ||
+                      r.links?.some((l) => !l.status || l.status >= 300)
+                    ? 'Some checks need manual review'
+                    : 'No findings in this static sample'}
           </h2>
         </div>
         <a
@@ -244,150 +250,183 @@ export function Report({ report: r, fix }: { report: PageReport; fix: () => void
           Save report
         </a>
       </div>
-      {!r.json && <NextStep report={r} />}
-      {r.source ? (
-        <p>No network requests. Only static HTML and up to two local stylesheets were inspected.</p>
-      ) : (
-        <>
-          <dl className="cx-stats">
-            {[
-              ['First headers', r.headersMs + ' ms'],
-              ['Document', r.durationMs + ' ms'],
-              ['Response', (r.bytes / 1024).toFixed(1) + ' KiB'],
-              ['Request attempts', r.requests],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p>
-            Measured at {new Date(r.created).toLocaleTimeString()} · {r.redirects}{' '}
-            {r.redirects === 1 ? 'redirect' : 'redirects'}. Both times include DNS and TLS for the
-            final response. Rendering is excluded.
-          </p>
-        </>
-      )}
-      {r.json ? (
-        <p>
-          Top-level {r.json.shape} · {r.json.entries} entries. Response values are discarded. This
-          checks syntax only.
-        </p>
-      ) : (
-        <>
-          {r.comparison && (
-            <section aria-label="Rechecked rules" className="cx-links">
-              <h3>Previous accessibility findings</h3>
-              {r.comparison.rules.map(({ id, outcome }) => (
-                <div className="row between" key={id}>
-                  <code>{id}</code>
-                  <span className={outcome === 'Passed on recheck' ? 'green' : ''}>{outcome}</span>
-                </div>
-              ))}
-              <p>
-                {r.comparison.comparable
-                  ? 'Only an explicit pass on the same page counts. This cannot establish which change caused the result.'
-                  : 'The page, coverage or inspection conditions no longer match. The earlier checks remain unconfirmed.'}
-              </p>
-            </section>
-          )}
-          <div className="cx-grid">
-            <div>
-              <h3>Layout</h3>
-              {r.layout?.map(({ width, contentWidth, overflow }, index) => (
-                <details className="cx-width" key={width}>
-                  <summary>
-                    <span className="row wrap">
-                      {width < 500 ? <Smartphone size={16} /> : <Monitor size={16} />}
-                      <code>{width} px</code>
-                      <span className={overflow ? 'danger' : 'green'}>
-                        {overflow ? overflow + ' px overflow' : 'Fits width'}
-                      </span>
-                    </span>
-                    <span className="cx-track" title={'Content width ' + contentWidth + ' px'}>
-                      <span style={{ width: Math.min(100, (width / contentWidth) * 100) + '%' }} />
-                    </span>
-                  </summary>
-                  <p>
-                    {contentWidth} px of content in a {width} px viewport.{' '}
-                    {overflow
-                      ? 'Check rigid widths and text wrapping. Omitted styles can affect this measurement.'
-                      : 'No horizontal overflow measured. Check for clipped content separately.'}
-                  </p>
-                  {overflow > 0 && r.inspectionId && (
-                    <Explain
-                      target={{ kind: 'page', report: r.inspectionId, group: 'layout', index }}
-                    />
-                  )}
-                </details>
-              ))}
-              <p>Select a width to inspect the measurement.</p>
-            </div>
-            <div>
-              <h3>Accessibility</h3>
-              {!issues && <p>No violations observed in this subset.</p>}
-              {r.issues?.map((v, index) => (
-                <details key={v.id}>
-                  <summary>
-                    {v.help} · {v.nodes}
-                  </summary>
-                  <RuleAdvice issue={v} />
-                  {r.inspectionId && (
-                    <Explain
-                      target={{ kind: 'page', report: r.inspectionId, group: 'issues', index }}
-                    />
-                  )}
-                  {v.id === 'html-has-lang' && (
-                    <button className="btn" onClick={fix}>
-                      Review a local copy
-                    </button>
-                  )}
-                </details>
-              ))}
-              <p>
-                {r.evaluatedRules} of 10 rules returned a pass or finding at 1280 px ·{' '}
-                {r.incomplete} inconclusive. Other rules may not apply. Manual review is still
-                needed.
-              </p>
-            </div>
+      {r.theme ? (
+        <section className="theme-review">
+          <div role="note" className="cx-advice" aria-label="Next step">
+            <strong>To test the storefront, choose Use URL and paste its public address.</strong>
+            <p>
+              Liquid runs on Shopify. ENSAY only checked the ZIP directory for common files. No
+              rendering, sign-in, network requests or agent tests took place.
+            </p>
           </div>
-          {r.links && (
-            <div className="cx-links">
-              <h3>Same-site links</h3>
-              {r.linkStop && (
-                <p role="status">
-                  Stopped sampling after HTTP {r.linkStop}. Respect the site’s access limits.
-                </p>
-              )}
-              {!r.links.length && <p>No eligible links were checked.</p>}
-              {r.links.map((l, index) => (
-                <div className="row between" key={l.path}>
-                  <code>{l.path}</code>
-                  <span className={l.status === 404 || l.status === 410 ? 'danger' : ''}>
-                    {l.status ?? '—'} ·{' '}
-                    {l.status === 404 || l.status === 410
-                      ? 'Broken'
-                      : l.status && l.status >= 200 && l.status < 300
-                        ? 'Responded'
-                        : 'Unconfirmed'}
-                  </span>
-                  {(l.status === 404 || l.status === 410) && r.inspectionId && (
-                    <Explain
-                      target={{ kind: 'page', report: r.inspectionId, group: 'links', index }}
-                    />
-                  )}
-                </div>
-              ))}
-              <p>HEAD requests only. Redirects and unsupported responses remain unconfirmed.</p>
-            </div>
-          )}
           <p>
-            Static HTML · {r.styles} of {r.declaredStyles} linked stylesheets included. Scripts,
-            external assets and images were blocked.{' '}
-            {!r.source && 'Recheck compares previous accessibility findings only.'} Save your report
-            before closing the app.
+            {r.theme.files} nonempty entries · {r.theme.sections} section files · Missing defaults
+            may be intentional. Review them with the theme author.
           </p>
+          {r.theme.entries.map((entry) => (
+            <div className="row between wrap" key={entry.path}>
+              <code>
+                {entry.path}
+                {entry.path.startsWith('templates/') ? ' (.json or .liquid)' : ''}
+              </code>
+              <span>{entry.present ? 'Listed' : 'Missing or empty'}</span>
+            </div>
+          ))}
+        </section>
+      ) : (
+        <>
+          {!r.json && <NextStep report={r} />}
+          {r.source ? (
+            <p>
+              No network requests. Only static HTML and up to two local stylesheets were inspected.
+            </p>
+          ) : (
+            <>
+              <dl className="cx-stats">
+                {[
+                  ['First headers', r.headersMs + ' ms'],
+                  ['Document', r.durationMs + ' ms'],
+                  ['Response', (r.bytes / 1024).toFixed(1) + ' KiB'],
+                  ['Request attempts', r.requests],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p>
+                Measured at {new Date(r.created).toLocaleTimeString()} · {r.redirects}{' '}
+                {r.redirects === 1 ? 'redirect' : 'redirects'}. Both times include DNS and TLS for
+                the final response. Rendering is excluded.
+              </p>
+            </>
+          )}
+          {r.json ? (
+            <p>
+              Top-level {r.json.shape} · {r.json.entries} entries. Response values are discarded.
+              This checks syntax only.
+            </p>
+          ) : (
+            <>
+              {r.comparison && (
+                <section aria-label="Rechecked rules" className="cx-links">
+                  <h3>Previous accessibility findings</h3>
+                  {r.comparison.rules.map(({ id, outcome }) => (
+                    <div className="row between" key={id}>
+                      <code>{id}</code>
+                      <span className={outcome === 'Passed on recheck' ? 'green' : ''}>
+                        {outcome}
+                      </span>
+                    </div>
+                  ))}
+                  <p>
+                    {r.comparison.comparable
+                      ? 'Only an explicit pass on the same page counts. This cannot establish which change caused the result.'
+                      : 'The page, coverage or inspection conditions no longer match. The earlier checks remain unconfirmed.'}
+                  </p>
+                </section>
+              )}
+              <div className="cx-grid">
+                <div>
+                  <h3>Layout</h3>
+                  {r.layout?.map(({ width, contentWidth, overflow }, index) => (
+                    <details className="cx-width" key={width}>
+                      <summary>
+                        <span className="row wrap">
+                          {width < 500 ? <Smartphone size={16} /> : <Monitor size={16} />}
+                          <code>{width} px</code>
+                          <span className={overflow ? 'danger' : 'green'}>
+                            {overflow ? overflow + ' px overflow' : 'Fits width'}
+                          </span>
+                        </span>
+                        <span className="cx-track" title={'Content width ' + contentWidth + ' px'}>
+                          <span
+                            style={{ width: Math.min(100, (width / contentWidth) * 100) + '%' }}
+                          />
+                        </span>
+                      </summary>
+                      <p>
+                        {contentWidth} px of content in a {width} px viewport.{' '}
+                        {overflow
+                          ? 'Check rigid widths and text wrapping. Omitted styles can affect this measurement.'
+                          : 'No horizontal overflow measured. Check for clipped content separately.'}
+                      </p>
+                      {overflow > 0 && r.inspectionId && (
+                        <Explain
+                          target={{ kind: 'page', report: r.inspectionId, group: 'layout', index }}
+                        />
+                      )}
+                    </details>
+                  ))}
+                  <p>Select a width to inspect the measurement.</p>
+                </div>
+                <div>
+                  <h3>Accessibility</h3>
+                  {!issues && <p>No violations observed in this subset.</p>}
+                  {r.issues?.map((v, index) => (
+                    <details key={v.id}>
+                      <summary>
+                        {v.help} · {v.nodes}
+                      </summary>
+                      <RuleAdvice issue={v} />
+                      {r.inspectionId && (
+                        <Explain
+                          target={{ kind: 'page', report: r.inspectionId, group: 'issues', index }}
+                        />
+                      )}
+                      {v.id === 'html-has-lang' && (
+                        <button className="btn" onClick={fix}>
+                          Review a local copy
+                        </button>
+                      )}
+                    </details>
+                  ))}
+                  <p>
+                    {r.evaluatedRules} of 10 rules returned a pass or finding at 1280 px ·{' '}
+                    {r.incomplete} inconclusive. Other rules may not apply. Manual review is still
+                    needed.
+                  </p>
+                </div>
+              </div>
+              {r.links && (
+                <div className="cx-links">
+                  <h3>Same-site links</h3>
+                  {r.linkStop && (
+                    <p role="status">
+                      Stopped sampling after HTTP {r.linkStop}. Respect the site’s access limits.
+                    </p>
+                  )}
+                  {!r.links.length && <p>No eligible links were checked.</p>}
+                  {r.links.map((l, index) => (
+                    <div className="row between" key={l.path}>
+                      <code>{l.path}</code>
+                      <span className={l.status === 404 || l.status === 410 ? 'danger' : ''}>
+                        {l.status ?? '—'} ·{' '}
+                        {l.status === 404 || l.status === 410
+                          ? 'Broken'
+                          : l.status && l.status >= 200 && l.status < 300
+                            ? 'Responded'
+                            : 'Unconfirmed'}
+                      </span>
+                      {(l.status === 404 || l.status === 410) && r.inspectionId && (
+                        <Explain
+                          target={{ kind: 'page', report: r.inspectionId, group: 'links', index }}
+                        />
+                      )}
+                    </div>
+                  ))}
+                  <p>HEAD requests only. Redirects and unsupported responses remain unconfirmed.</p>
+                </div>
+              )}
+              <p>
+                Static HTML · {r.styles} of {r.declaredStyles} linked stylesheets included. Scripts,
+                external assets and images were blocked.{' '}
+                {!r.source && 'Recheck compares previous accessibility findings only.'} Save your
+                report before closing the app.
+              </p>
+            </>
+          )}
         </>
       )}
     </section>
@@ -523,7 +562,15 @@ export default function Website({
         <div className="kicker row">
           <Globe2 size={16} /> ENSAY Connect
         </div>
-        <h2>{first ? 'What should we test?' : archive ? 'Static site review' : report?.domain}</h2>
+        <h2>
+          {first
+            ? 'What should we test?'
+            : archive
+              ? report?.theme
+                ? 'Theme review'
+                : 'Static site review'
+              : report?.domain}
+        </h2>
         <p>
           {archive
             ? 'Selected ZIP · ' + (target.file?.name ?? 'Choose a file to continue')
@@ -628,7 +675,7 @@ export default function Website({
           <LockKeyhole size={14} />
           <span aria-live="polite">
             {archive
-              ? 'Runs on a private copy of index.html. No scripts or network requests.'
+              ? 'Static HTML or theme inventory only. No scripts or network requests.'
               : mode === 'json'
                 ? 'Read a public JSON response and measure timing. Check syntax and shape only. No credentials or stored values.'
                 : 'Read the HTML and up to two same-site stylesheets for layout, accessibility and timing.' +
@@ -674,7 +721,7 @@ export default function Website({
               Remember domain after inspection
             </label>
           )}
-          {!url && <small>Static index.html · 5 MiB ZIP limit · Scripts stay off</small>}
+          {!url && <small>Static site or theme inventory · ZIP up to 5 MiB</small>}
         </div>
         {pending && ref.current && <Progress id={ref.current.id} show={show} />}
         {message && (
@@ -683,7 +730,7 @@ export default function Website({
           </p>
         )}
       </div>
-      {(archive || mode !== 'json') && (
+      {!report?.theme && (archive || mode !== 'json') && (
         <Team
           pace={pace}
           pending={pending}

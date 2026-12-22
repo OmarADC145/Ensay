@@ -110,6 +110,7 @@ export function useDestination(project: string, local: boolean) {
 export type Connection = ReturnType<typeof useDestination>
 
 export function reviewCount(r: PageReport) {
+  if (r.theme) return r.theme.entries.filter((e) => !e.present).length
   return (
     (r.issues?.length ?? 0) +
     (r.links?.filter((l) => l.status === 404 || l.status === 410).length ?? 0) +

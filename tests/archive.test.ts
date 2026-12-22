@@ -85,3 +85,46 @@ test('ZIP chooser renders offline CSS at two widths, drops scripts and keeps pag
     await rm(dir, { recursive: true, force: true })
   }
 })
+
+test('Shopify structure is inventoried without rendering files or accessing accounts', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'ensay-theme-'))
+  const app = await start(0, dir)
+  t.after(async () => {
+    await app.close()
+    await rm(dir, { recursive: true, force: true })
+  })
+  const browser = await chromium.launch({ chromiumSandbox: true })
+  t.after(() => browser.close())
+  const page = await browser.newPage()
+  page.setDefaultTimeout(8000)
+  await page.goto(app.url)
+  const file = site({
+    'export/layout/theme.liquid': '<script>throw Error("Canary")</script>',
+    'export/templates/index.json': '{}',
+    'export/config/settings_data.json': '{"irrelevant":"canary"}',
+    ...Object.fromEntries(
+      Array.from({ length: 150 }, (_, i) => ['export/sections/private-name-' + i + '.liquid', 's']),
+    ),
+  })
+  const next = page.waitForResponse((r) => r.url().endsWith('/connect/archive'))
+  await page
+    .getByLabel('Static ZIP')
+    .setInputFiles({ name: 'shop.zip', mimeType: 'application/zip', buffer: file })
+  const data = await (await next).json()
+  assert.equal(data.requests, 0)
+  assert.equal(data.theme.sections, 150)
+  assert.equal(data.theme.entries.filter((e: { present: boolean }) => e.present).length, 2)
+  assert.doesNotMatch(JSON.stringify(data), /private-name|canary|swarm|passed/i)
+  await page.getByText('Shopify theme inventory').waitFor()
+  assert.equal(await page.getByLabel('Agent swarm').count(), 0)
+  await page.getByRole('button', { name: 'Use URL' }).click()
+  await page.getByLabel('Website URL').waitFor()
+  assert.throws(() => staticSite(site({ 'layout/theme.liquid': 'ok', '../elsewhere': 'x' })))
+  assert.throws(() =>
+    staticSite(site({ 'layout/theme.liquid': 'ok', 'other/layout/theme.liquid': 'x' })),
+  )
+  assert.equal(
+    staticSite(site({ 'src/package.json': '{}', 'src/dist/index.html': 'built' })).body,
+    'built',
+  )
+})

@@ -662,7 +662,7 @@ function App() {
                     onClick={() => setReport(r === previousReport ? undefined : r.created)}
                   >
                     <ScanLine size={16} />
-                    <strong>{r.source ? 'Static ZIP' : r.domain}</strong>
+                    <strong>{r.theme ? 'Theme ZIP' : r.source ? 'Static ZIP' : r.domain}</strong>
                     <span>{reviewCount(r)} to review</span>
                     <small className="end">
                       {new Date(r.created).toLocaleTimeString()} · {i === 0 ? 'Latest' : r.mode}

@@ -2,7 +2,20 @@ import type { Swarm } from './swarm.ts'
 export type WebsiteMode = 'page' | 'links' | 'json'
 export type InspectionProgress = { stage: string; elapsedMs: number; swarm?: Swarm }
 export type ViewportObservation = { width: number; contentWidth: number; overflow: number }
+export const themeFiles = [
+  'layout/theme.liquid',
+  'templates/index',
+  'templates/product',
+  'templates/cart',
+  'config/settings_schema.json',
+] as const
+export type ThemeInventory = {
+  files: number
+  sections: number
+  entries: { path: (typeof themeFiles)[number]; present: boolean }[]
+}
 export type PageReport = {
+  theme?: ThemeInventory
   version: 1
   inspectionId?: string
   swarm?: Swarm

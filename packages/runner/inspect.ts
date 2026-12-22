@@ -35,6 +35,24 @@ export async function inspectWebsite(
   team?: (value: Swarm) => void,
 ): Promise<PageReport> {
   if (archive && mode !== 'page') throw new InspectionError('Use Page review for a ZIP.')
+  if (archive?.theme) {
+    signal.throwIfAborted()
+    return {
+      version: 1,
+      source: 'archive',
+      mode,
+      domain: '',
+      created: Date.now(),
+      bytes: 0,
+      status: 0,
+      headersMs: 0,
+      durationMs: 0,
+      requests: 0,
+      redirects: 0,
+      limited: true,
+      theme: archive.theme,
+    }
+  }
   if (!archive) stage?.('Checking the address and reading the public response')
   const transport = pageTransport(signal)
   const { url, reply, redirects } = archive
