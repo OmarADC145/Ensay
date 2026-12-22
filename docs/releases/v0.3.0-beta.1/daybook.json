@@ -1,0 +1,358 @@
+{
+  "fixture": "Daybook",
+  "browser": "Chromium 160.0.8195.19",
+  "environment": {
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v24.22.3",
+    "runner": "2.1",
+    "lowResource": false,
+    "commit": null
+  },
+  "wallMs": 13934,
+  "peakNodeRSSKiB": 179896,
+  "verified": true,
+  "forwardedWrites": 0,
+  "cases": [
+    {
+      "revision": "original",
+      "ms": 4772,
+      "status": "failed",
+      "findings": [
+        "local.v2.changed"
+      ],
+      "assertions": [
+        [
+          "local.v2.home",
+          "ok"
+        ],
+        [
+          "local.v2.enter",
+          "ok"
+        ],
+        [
+          "local.v2.desk",
+          "ok"
+        ],
+        [
+          "local.v2.session",
+          "ok"
+        ],
+        [
+          "local.v2.add",
+          "ok"
+        ],
+        [
+          "local.v2.created",
+          "ok"
+        ],
+        [
+          "local.v2.config",
+          "ok"
+        ],
+        [
+          "local.v2.fresh",
+          "ok"
+        ],
+        [
+          "local.v2.rename",
+          "ok"
+        ],
+        [
+          "local.v2.updated",
+          "ok"
+        ],
+        [
+          "local.v2.changed",
+          "error"
+        ]
+      ],
+      "network": [
+        [
+          "GET",
+          "document",
+          200
+        ],
+        [
+          "GET",
+          "script",
+          200
+        ],
+        [
+          "GET",
+          "stylesheet",
+          200
+        ],
+        [
+          "POST",
+          "fetch",
+          200
+        ],
+        [
+          "POST",
+          "fetch",
+          201
+        ],
+        [
+          "GET",
+          "fetch",
+          200
+        ],
+        [
+          "PATCH",
+          "fetch",
+          200
+        ],
+        [
+          "GET",
+          "fetch",
+          200
+        ]
+      ]
+    },
+    {
+      "revision": "original",
+      "ms": 4348,
+      "status": "failed",
+      "findings": [
+        "local.v2.changed"
+      ],
+      "assertions": [
+        [
+          "local.v2.home",
+          "ok"
+        ],
+        [
+          "local.v2.enter",
+          "ok"
+        ],
+        [
+          "local.v2.desk",
+          "ok"
+        ],
+        [
+          "local.v2.session",
+          "ok"
+        ],
+        [
+          "local.v2.add",
+          "ok"
+        ],
+        [
+          "local.v2.created",
+          "ok"
+        ],
+        [
+          "local.v2.config",
+          "ok"
+        ],
+        [
+          "local.v2.fresh",
+          "ok"
+        ],
+        [
+          "local.v2.rename",
+          "ok"
+        ],
+        [
+          "local.v2.updated",
+          "ok"
+        ],
+        [
+          "local.v2.changed",
+          "error"
+        ]
+      ],
+      "network": [
+        [
+          "GET",
+          "document",
+          200
+        ],
+        [
+          "GET",
+          "script",
+          200
+        ],
+        [
+          "GET",
+          "stylesheet",
+          200
+        ],
+        [
+          "POST",
+          "fetch",
+          200
+        ],
+        [
+          "POST",
+          "fetch",
+          201
+        ],
+        [
+          "GET",
+          "fetch",
+          200
+        ],
+        [
+          "PATCH",
+          "fetch",
+          200
+        ],
+        [
+          "GET",
+          "fetch",
+          200
+        ]
+      ]
+    },
+    {
+      "revision": "patched",
+      "ms": 3211,
+      "status": "passed",
+      "findings": [],
+      "assertions": [
+        [
+          "local.v2.home",
+          "ok"
+        ],
+        [
+          "local.v2.enter",
+          "ok"
+        ],
+        [
+          "local.v2.desk",
+          "ok"
+        ],
+        [
+          "local.v2.session",
+          "ok"
+        ],
+        [
+          "local.v2.add",
+          "ok"
+        ],
+        [
+          "local.v2.created",
+          "ok"
+        ],
+        [
+          "local.v2.config",
+          "ok"
+        ],
+        [
+          "local.v2.fresh",
+          "ok"
+        ],
+        [
+          "local.v2.rename",
+          "ok"
+        ],
+        [
+          "local.v2.updated",
+          "ok"
+        ],
+        [
+          "local.v2.changed",
+          "ok"
+        ],
+        [
+          "local.v2.delete",
+          "ok"
+        ],
+        [
+          "local.v2.deleted",
+          "ok"
+        ],
+        [
+          "local.v2.gone",
+          "ok"
+        ],
+        [
+          "local.v2.empty",
+          "ok"
+        ],
+        [
+          "local.v2.accessibility",
+          "ok"
+        ]
+      ],
+      "network": [
+        [
+          "GET",
+          "document",
+          200
+        ],
+        [
+          "GET",
+          "script",
+          200
+        ],
+        [
+          "GET",
+          "stylesheet",
+          200
+        ],
+        [
+          "POST",
+          "fetch",
+          200
+        ],
+        [
+          "POST",
+          "fetch",
+          201
+        ],
+        [
+          "GET",
+          "fetch",
+          200
+        ],
+        [
+          "PATCH",
+          "fetch",
+          200
+        ],
+        [
+          "GET",
+          "fetch",
+          200
+        ],
+        [
+          "DELETE",
+          "fetch",
+          200
+        ]
+      ]
+    },
+    {
+      "revision": "patched",
+      "ms": 396,
+      "status": "inconclusive",
+      "findings": [],
+      "assertions": [
+        [
+          "local.v2.home",
+          "ok"
+        ]
+      ],
+      "network": [
+        [
+          "GET",
+          "document",
+          200
+        ],
+        [
+          "GET",
+          "script",
+          200
+        ],
+        [
+          "GET",
+          "stylesheet",
+          200
+        ]
+      ]
+    }
+  ]
+}

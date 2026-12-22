@@ -1,3 +1,9 @@
+import { desktopOrigin, type WindowPipe } from './window.ts'
+import { updates } from './updates.ts'
+import { intelligence } from './intelligence.ts'
+import { createConnect } from './connect.ts'
+import { createProviders } from './providers.ts'
+import { rehearse } from '../../packages/runner/recovery.ts'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
@@ -11,7 +17,10 @@ import {
   type Project,
   type State,
 } from '../../packages/protocol/index.ts'
-import { makeProof } from '../../packages/evidence/index.ts'
+import { authorization } from './authorization.ts'
+import { models, modelBusy } from './models.ts'
+import { flowSchema } from '../../packages/protocol/index.ts'
+import { makeProof, inspectProof } from '../../packages/evidence/index.ts'
 import { openStore } from './storage.ts'
 import { scheduler } from './execution.ts'
 import { RequestError, respond, parse, protect, serveUI, previewHost } from './http.ts'
@@ -20,32 +29,88 @@ const createProject = z.strictObject({ name: z.string().trim().min(1).max(48) })
 const updateProject = z
   .strictObject({
     fixed: z.boolean().optional(),
+    flow: flowSchema.optional(),
     scenarios: z.array(scenarioSchema).max(32).optional(),
   })
-  .refine((input) => input.fixed !== undefined || input.scenarios !== undefined)
+  .refine(
+    (input) =>
+      input.fixed !== undefined || input.scenarios !== undefined || input.flow !== undefined,
+  )
 const settings = z.strictObject({ retention: z.int().min(5).max(100) })
 
-export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay') {
+export async function start(
+  port = 3000,
+  dir = process.env.ENSAY_DATA || '.ensay',
+  restart?: () => void,
+  pipe?: WindowPipe,
+) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port.')
   const preview = previewHost(port)
+  if (preview)
+    throw Error('Shared previews are disabled. Start ENSAY locally without ENSAY_PREVIEW_HOST.')
   const store = openStore(dir)
-  const lab = await startLab().catch((err) => {
-    store.close()
-    throw err
-  })
-  const clients = new Set<ServerResponse>()
-  const notify = () => {
-    for (const stream of clients) {
-      if (!stream.write('data: update\n\n')) stream.destroy()
+  let lab = pipe
+    ? undefined
+    : await startLab().catch((err) => {
+        store.close()
+        throw err
+      })
+  let launching: ReturnType<typeof startLab> | undefined
+  const labUrl = () => lab?.url ?? 'https://demo.invalid'
+  async function readyLab() {
+    if (lab) return
+    launching ??= startLab()
+    try {
+      lab = await launching
+    } finally {
+      launching = undefined
     }
   }
-  const runner = scheduler(store, lab.url, notify)
+  const clients = new Set<ServerResponse>()
+  const notify = (runId?: string) => {
+    pipe?.notify(runId)
+    for (const stream of clients) {
+      if (!stream.write('data: ' + (runId ? 'run:' + runId : 'update') + '\n\n')) stream.destroy()
+    }
+  }
+  const runner = scheduler(store, labUrl, notify)
+  let recovery:
+    { id: string; cancel: AbortController; task: ReturnType<typeof rehearse> } | undefined
+  let inspecting = false
+  const providers = createProviders()
+  const externalBusy = (): boolean => providers.busy || connect.busy || ai.busy
+  const auth = authorization(
+    store,
+    labUrl,
+    (): boolean => runner.busy || modelBusy() || !!recovery || externalBusy(),
+  )
+  const occupied = (): boolean =>
+    runner.busy || modelBusy() || !!recovery || auth.busy || inspecting
+  const connect = createConnect((): boolean => occupied() || providers.busy || ai.busy)
+  const ai = intelligence(
+    dir,
+    () => store.runs,
+    () => connect.last(),
+    (): boolean => occupied() || providers.busy || connect.busy,
+  )
+  const update =
+    restart && process.env.ENSAY_DESKTOP
+      ? updates(dir, process.env.ENSAY_DESKTOP, () => occupied() || externalBusy(), restart)
+      : undefined
   let closing = false
   async function handle(req: IncomingMessage, res: ServerResponse) {
-    const path = protect(req, res, port, preview)
+    const path = protect(req, res, port, preview, pipe?.nonce)
     const method = req.method
-    if (closing) throw new RequestError(503, 'Server shutting down.')
+    if (closing || update?.applying) throw new RequestError(503, 'Server shutting down.')
     if (!path.startsWith('/api/') && method === 'GET') return serveUI(res, path)
+    if (update && path.startsWith('/api/update/')) return update.handle(path, req, res)
+    if (path.startsWith('/api/ai/')) return ai.handle(path, req, res)
+    if (path.startsWith('/api/connect/')) return connect.handle(path, req, res)
+    if (path.startsWith('/api/providers/')) {
+      if (occupied() || connect.busy || ai.busy)
+        throw new RequestError(409, 'Wait for the active task to finish.')
+      return providers.handle(path, req, res)
+    }
     if (method === 'GET' && path === '/api/events') {
       if (clients.size >= 16) throw new RequestError(429, 'Too many open streams.')
       clients.add(res)
@@ -59,12 +124,81 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
         projects: store.projects,
         runs: store.runs,
         retention: store.retention,
-        lab: lab.url,
+        desktop: update ? true : undefined,
+        lab: pipe ? '' : labUrl(),
         resources: {
           cores: availableParallelism(),
+          storedBytes: store.storedBytes(),
+          rssMB: Math.round(process.memoryUsage.rss() / 1048576),
+          lowResource: process.env.ENSAY_LOW_RESOURCE === '1',
           freeMB: Math.round(process.availableMemory() / 1048576),
         },
       } satisfies State)
+    }
+    if (method === 'POST' && path === '/api/recovery/cancel') {
+      const { id } = await parse(req, z.strictObject({ id: z.uuidv4() }))
+      if (!recovery || recovery.id !== id)
+        throw new RequestError(409, 'No matching recovery experiment.')
+      recovery.cancel.abort()
+      await recovery.task.catch(() => {})
+      return respond(res, { stopped: true })
+    }
+    if (method === 'POST' && path === '/api/recovery') {
+      const { id, ...options } = await parse(
+        req,
+        z.strictObject({
+          id: z.uuidv4(),
+          requests: z.int().min(6).max(96),
+          concurrency: z.int().min(1).max(4),
+        }),
+      )
+      if (closing || occupied() || externalBusy())
+        throw new RequestError(409, 'Wait for the active task to finish.')
+      const cancel = new AbortController()
+      const task = rehearse(options, cancel.signal)
+      recovery = { id, cancel, task }
+      res.once('close', () => {
+        if (!res.writableEnded) cancel.abort()
+      })
+      try {
+        return respond(res, await task)
+      } catch {
+        throw new RequestError(
+          409,
+          cancel.signal.aborted
+            ? 'Stopped by operator.'
+            : 'Lab stopped. Check resource limits and retry.',
+        )
+      } finally {
+        recovery = undefined
+      }
+    }
+    if (method === 'POST' && path === '/api/inspect-proof') {
+      if (runner.busy || recovery || inspecting || externalBusy())
+        throw new RequestError(409, 'Wait for the active operation to finish.')
+      inspecting = true
+      try {
+        return respond(res, await inspectProof(req))
+      } catch {
+        throw new RequestError(
+          400,
+          'Invalid or unsupported proof. Check the format, size and digests.',
+        )
+      } finally {
+        inspecting = false
+      }
+    }
+    if (path.startsWith('/api/models')) {
+      if (preview || runner.busy || recovery || auth.busy || externalBusy())
+        throw new RequestError(409, 'Model discovery requires an idle local server.')
+      return models(path, req, res)
+    }
+    const connection = path.match(/^\/api\/projects\/([a-f0-9-]{36})\/(challenge|connect|health)$/)
+    if (method === 'POST' && connection) {
+      if (preview) throw new RequestError(403, 'Connect from loopback with preview disabled.')
+      const result = await auth.handle(connection[1], connection[2], req, port)
+      if (connection[2] === 'connect') notify()
+      return respond(res, result)
     }
     const shotMatch = path.match(/^\/api\/shots\/([a-f0-9]{64})$/)
     if (method === 'GET' && shotMatch) {
@@ -118,6 +252,10 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
       }
       const index = store.projects.findIndex((p) => p.id === projectMatch[1])
       if (index < 0) throw new RequestError(404, 'Project not found.')
+      if (store.projects[index].target) {
+        if (preview || update.scenarios || update.fixed !== undefined)
+          throw new RequestError(400, 'Only a local flow is allowed.')
+      } else if (update.flow) throw new RequestError(400, 'Connect a local application first.')
       const project = { ...store.projects[index], ...update }
       store.putProject(project)
       store.projects[index] = project
@@ -138,7 +276,20 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
       return respond(res, {})
     }
     if (method === 'POST' && path === '/api/runs') {
-      return respond(res, runner.start(await parse(req, runInput)), 202)
+      const input = await parse(req, runInput)
+      if (
+        pipe &&
+        !lab &&
+        !store.projects.find((p) => p.id === input.projectId)?.target &&
+        (input.engine === 'journey' || input.engine === 'load')
+      )
+        await readyLab()
+      if (closing || update?.applying) throw new RequestError(503, 'Closing window.')
+      if (modelBusy() || recovery || auth.busy || inspecting || externalBusy())
+        throw new RequestError(409, 'Another operation is in progress.')
+      if (preview && store.projects.find((p) => p.id === input.projectId)?.target)
+        throw new RequestError(403, 'Local apps require loopback mode.')
+      return respond(res, runner.start(input), 202)
     }
     if (method === 'POST' && path === '/api/cancel') {
       await parse(req, z.strictObject({}))
@@ -169,7 +320,7 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
   }
 
   const server = createServer(
-    { headersTimeout: 5000, requestTimeout: 10000, maxHeaderSize: 8192 },
+    { headersTimeout: 5000, requestTimeout: pipe ? 310000 : 10000, maxHeaderSize: 8192 },
     (req, res) => {
       void handle(req, res).catch((err) => {
         if (!req.complete && !res.headersSent) res.setHeader('Connection', 'close')
@@ -185,14 +336,18 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
   )
   server.maxConnections = 64
   try {
-    server.listen(port, preview ? '0.0.0.0' : '127.0.0.1')
+    if (pipe) server.listen(pipe.path)
+    else server.listen(port, '127.0.0.1')
     await once(server, 'listening')
     const address = server.address()
-    if (!address || typeof address === 'string') throw new Error('Missing listener address.')
-    port = address.port
+    if (!pipe) {
+      if (!address || typeof address === 'string') throw new Error('Missing listener address.')
+      port = address.port
+    }
   } catch (err) {
     store.close()
-    await lab.close()
+    await launching?.catch(() => {})
+    await lab?.close()
     throw err
   }
   const ping = setInterval(() => {
@@ -201,15 +356,23 @@ export async function start(port = 3000, dir = process.env.ENSAY_DATA || '.ensay
   async function close() {
     if (closing) return
     closing = true
+    auth.close()
+    update?.close()
+    ai.close()
+    providers.close()
+    await connect.close()
     clearInterval(ping)
     const stopped = new Promise<void>((resolve) => server.close(() => resolve()))
     server.closeAllConnections()
+    recovery?.cancel.abort()
+    await recovery?.task.catch(() => {})
     await runner.close()
     await stopped
     store.close()
-    await lab.close()
+    await launching?.catch(() => {})
+    await lab?.close()
   }
-  return { url: 'http://127.0.0.1:' + port, close }
+  return { url: pipe ? desktopOrigin : 'http://127.0.0.1:' + port, close }
 }
 
 if (import.meta.main) {

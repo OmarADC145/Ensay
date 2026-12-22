@@ -9,16 +9,18 @@ async function journey(ctx: EngineContext) {
     import('./browser.ts'),
   ])
   signal.throwIfAborted()
-  const browser = await chromium.launch({ chromiumSandbox: true, timeout: 10_000 }).catch(() => {
-    emit({
-      ms: 0,
-      kind: 'system',
-      outcome: 'error',
-      message:
-        'Cannot launch sandboxed Chromium. Run npm run browser and check Chromium system requirements.',
+  const browser = await chromium
+    .launch({ executablePath: process.env.ENSAY_CHROMIUM, chromiumSandbox: true, timeout: 10_000 })
+    .catch(() => {
+      emit({
+        ms: 0,
+        kind: 'system',
+        outcome: 'error',
+        message:
+          'Cannot launch sandboxed Chromium. Run npm run browser and check Chromium system requirements.',
+      })
+      return null
     })
-    return null
-  })
   if (!browser) return false
   const close = () => {
     void browser.close().catch(() => {})
@@ -38,7 +40,10 @@ async function journey(ctx: EngineContext) {
 export const execute: Engine = async (ctx) => {
   const { signal, run, emit, lab } = ctx
   if (signal.aborted) return 'cancelled'
-  if (!ownsLab(lab) || !scenarioSchema.safeParse(run.scenario).success) {
+  // Only the stock probe and checkout navigate Orbit. App runs revalidate their
+  // own marker before loading a browser. Policy controls use in-memory fixtures.
+  const requiresLab = run.engine !== 'local' && run.engine !== 'security'
+  if ((requiresLab && !ownsLab(lab)) || !scenarioSchema.safeParse(run.scenario).success) {
     emit({
       ms: 0,
       kind: 'system',
@@ -47,6 +52,12 @@ export const execute: Engine = async (ctx) => {
     })
     return 'inconclusive'
   }
+  if (run.engine === 'local') {
+    const { localJourney } = await import('./local.ts')
+    return localJourney(ctx)
+  }
+  if (run.target || run.flow) return 'inconclusive'
+  if (run.engine === 'security') return (await import('./security.ts')).runSecurity(ctx)
   const stop = new AbortController()
   const scoped = { ...ctx, signal: AbortSignal.any([signal, stop.signal]) }
   const probes = measure(scoped).catch(() => {

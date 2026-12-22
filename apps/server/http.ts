@@ -25,7 +25,13 @@ export function previewHost(port: number) {
   return host
 }
 
-export function protect(req: IncomingMessage, res: ServerResponse, port: number, preview?: string) {
+export function protect(
+  req: IncomingMessage,
+  res: ServerResponse,
+  port: number,
+  preview?: string,
+  nonce?: string,
+) {
   res.setHeader('Cache-Control', 'no-store')
   res.setHeader(
     'Content-Security-Policy',
@@ -48,10 +54,17 @@ export function protect(req: IncomingMessage, res: ServerResponse, port: number,
   const { host, origin } = req.headers
   const cloud = !!preview && host === preview
   const local = host === '127.0.0.1:' + port || host === 'localhost:' + port
-  if (!cloud && (!local || req.socket.remoteAddress !== '127.0.0.1')) {
+  if (nonce !== undefined) {
+    if (
+      host !== 'ensay.invalid' ||
+      req.headers['x-ensay-window'] !== nonce ||
+      req.socket.remoteAddress
+    )
+      throw new RequestError(403, 'Unauthorized window.')
+  } else if (!cloud && (!local || req.socket.remoteAddress !== '127.0.0.1')) {
     throw new RequestError(403, 'Unknown host.')
   }
-  if (origin !== undefined && origin !== (cloud ? 'https://' : 'http://') + host) {
+  if (origin !== undefined && origin !== (cloud || nonce ? 'https://' : 'http://') + host) {
     throw new RequestError(403, 'Cross-origin requests are disabled.')
   }
   const path = req.url ?? ''

@@ -1,0 +1,1 @@
+{"host":"linux","source":"A","target":"0.3.0-desktop.2","stagedBytes":402850722,"durationMs":6470,"verification":"real signed Windows file via Linux supervisor","restart":"callback only","wrongDigestRejected":true,"truncatedRejected":true}

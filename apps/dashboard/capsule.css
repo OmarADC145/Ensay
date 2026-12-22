@@ -1,0 +1,135 @@
+.capsule {
+  margin-bottom: var(--gap);
+  padding: var(--pad);
+  container-type: inline-size;
+}
+.capsule.dragging {
+  border-color: var(--accent);
+}
+.capsule .capsule-import,
+.capsule .capsule-handoff {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.capsule .capsule-import > div:nth-child(2),
+.capsule .capsule-handoff p {
+  flex: 1;
+}
+.capsule .capsule-emblem {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  border-radius: 9px;
+}
+.capsule p {
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+.capsule .capsule-result,
+.capsule .capsule-handoff {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.capsule .capsule-result strong {
+  color: var(--green);
+}
+.capsule .capsule-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px 32px;
+  padding: 16px 0;
+  border-block: 1px solid var(--line);
+}
+.capsule dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.capsule dd {
+  margin: 3px 0;
+  font-size: 14px;
+  font-weight: 520;
+}
+.capsule .capsule-events {
+  list-style: none;
+  max-height: 252px;
+  overflow: auto;
+  margin: 12px 0 14px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 7px;
+}
+.capsule .capsule-events li {
+  padding: 9px 0;
+  font-size: 13px;
+}
+.capsule .capsule-record {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: 40px minmax(0, 1fr) 44px auto;
+}
+.capsule .capsule-record + .capsule-record {
+  border-top: 1px solid var(--line);
+}
+.capsule .capsule-record.error span,
+.capsule .capsule-record small {
+  color: var(--red);
+}
+.capsule .capsule-record.ok > span {
+  color: var(--green);
+}
+.capsule .capsule-record :is(span, small, code) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.capsule .capsule-record small {
+  font-size: 12px;
+}
+.capsule summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+}
+.capsule details code {
+  overflow-wrap: anywhere;
+}
+.capsule details dl {
+  margin-bottom: 0;
+}
+.capsule details dd {
+  margin-bottom: 8px;
+}
+@container (max-width:600px) {
+  .capsule .capsule-emblem {
+    display: none;
+  }
+  .capsule .capsule-import,
+  .capsule .capsule-handoff {
+    align-items: start;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .capsule .capsule-result strong {
+    font-size: 13px;
+  }
+  .capsule .capsule-events {
+    padding-inline: 8px;
+  }
+  .capsule .capsule-record {
+    gap: 5px;
+    grid-template-columns: 32px minmax(0, 1fr) 35px auto;
+  }
+  .capsule .capsule-record :is(code, time) {
+    font-size: 10px;
+  }
+  .capsule .capsule-record > span {
+    font-size: 11px;
+  }
+}

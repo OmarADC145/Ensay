@@ -54,7 +54,7 @@ export function Stats({ runs }: { runs: Run[] }) {
       value: p95 == null ? '—' : Math.round(p95) + ' ms',
       tone: 'var(--purple)',
       series: completed.filter((r) => r.samples.length).map((r) => sampleQuantile(r, 0.95)),
-      hint: '95th percentile of retained stock probes, including load tests',
+      hint: '95th percentile of measured requests across retained terminal runs',
     },
     {
       Icon: CircleAlert,
@@ -180,17 +180,19 @@ export function Latency({ run, seek }: { run: Run; seek: (i: number) => void }) 
         </div>
       </div>
       {data.length < 2 ? (
-        <Empty>Waiting for stock probes</Empty>
+        <Empty>
+          {run.status === 'running' ? 'Waiting for samples' : 'A chart requires two samples'}
+        </Empty>
       ) : (
         <>
           <div className="chartkey row">
             <span className="dot" />
-            <span>GET /api/stock</span>
+            <span>{run.target ? 'Local GET responses' : 'GET /api/stock'}</span>
             <span className="muted">·</span>
             {all.length} samples
             <a
               className="icon tiny end"
-              download="stock.csv"
+              download="latency.csv"
               title="Export CSV"
               aria-label="Export CSV"
               href={

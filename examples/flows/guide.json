@@ -1,0 +1,27 @@
+{
+  "version": 2,
+  "name": "Open the blue hour guide",
+  "profile": "Mobile",
+  "patience": 2000,
+  "seed": 42,
+  "accessibility": true,
+  "nodes": [
+    {
+      "id": "open",
+      "op": "visit",
+      "path": "/"
+    },
+    {
+      "id": "blues",
+      "testId": "blues",
+      "op": "click",
+      "repeat": 1
+    },
+    {
+      "id": "title",
+      "testId": "title",
+      "op": "contains",
+      "text": "Blue hour"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import { compareConditions } from '../protocol/compare.ts'
 import type { Run } from '../protocol/index.ts'
 
 export type Explanation = { answer: string; events: number[] }
@@ -42,22 +43,16 @@ function compare(run: Run, previous: Run | undefined): string {
   if (!previous || previous.id === run.id || previous.projectId !== run.projectId)
     return 'Select another run from this project for a comparison.'
 
-  const a = previous.scenario
-  const b = run.scenario
-  const changes = [
-    run.engine !== previous.engine && 'engine',
-    run.browser !== previous.browser && 'browser',
-    a.profile !== b.profile && 'profile',
-    a.seed !== b.seed && 'seed',
-    a.network !== b.network && 'network',
-    a.steps.join() !== b.steps.join() && 'steps',
-    a.accessibility !== b.accessibility && 'accessibility scan',
-  ].filter(Boolean)
+  const changes = compareConditions(previous, run)
   const status = `Previous → selected: ${previous.status} → ${run.status}. Findings: ${previous.findings.length} → ${run.findings.length}.`
   const variant =
-    previous.fixed === run.fixed || run.engine === 'load'
-      ? ''
-      : ` Lab switched to ${run.fixed ? 'patched' : 'original'}.`
+    run.engine === 'local' && previous.engine === 'local'
+      ? run.target?.revision !== previous.target?.revision
+        ? ' The recorded app revision changed.'
+        : ''
+      : previous.fixed === run.fixed || run.engine === 'load' || previous.engine !== 'journey'
+        ? ''
+        : ` Lab switched to ${run.fixed ? 'patched' : 'original'}.`
   if (changes.length)
     return `${status}${variant} Conditions differ (${changes.join(', ')}). Treat the runs separately.`
   const complete = [previous, run].every((r) => r.status === 'passed' || r.status === 'failed')
@@ -71,9 +66,10 @@ function compare(run: Run, previous: Run | undefined): string {
 function timing(run: Run) {
   const values = run.samples.map((s) => s.latency).sort((a, b) => a - b)
   const good = run.samples.filter((s) => s.ok).length
-  if (!values.length) return 'No probe samples were recorded. Latency percentiles are unavailable.'
+  const local = run.engine === 'local'
+  if (!values.length) return 'No latency samples were recorded. Percentiles are unavailable.'
   const p = (n: number) => values[Math.ceil((n * values.length) / 100) - 1].toFixed(1)
-  return `${good}/${values.length} successful local probes. All attempts, nearest rank: p50 ${p(50)} ms, p95 ${p(95)} ms, p99 ${p(99)} ms. These measure the lab endpoint. They cannot explain a slowdown on their own.`
+  return `${good}/${values.length} successful ${local ? 'local GET requests' : 'local probes'}. All attempts, nearest rank: p50 ${p(50)} ms, p95 ${p(95)} ms, p99 ${p(99)} ms. ${local ? 'These measure the local application responses.' : 'These measure the lab endpoint.'} They cannot explain a slowdown on their own.`
 }
 
 const severity = { high: 3, medium: 2, low: 1 }
@@ -97,14 +93,26 @@ export function answerFor(run: Run, intent: Intent, previous?: Run): Explanation
   if (intent === 'compare') return result(compare(run, previous))
   if (intent === 'timing') {
     const probes = events.flatMap((event, index) =>
-      (event.kind === 'network' && event.message.startsWith('GET /api/stock')) ||
+      (event.kind === 'network' &&
+        (run.engine === 'local' || event.message.startsWith('GET /api/stock'))) ||
       (event.kind === 'system' && event.message.includes('stock probes'))
         ? [index]
         : [],
     )
-    return result(timing(run), probes)
+    return result(timing(run), probes.slice(0, 4))
   }
   if (intent === 'replay') {
+    if (run.securityRevision)
+      return result(
+        'Repeat the ' +
+          run.securityRevision +
+          ' controls in Security lab. Compare security.v1 checks on the corrected fixture. No connected app is tested.',
+      )
+    if (run.engine === 'local' && run.flow) {
+      return result(
+        `Start the same authorized application revision and verify the ownership marker. Repeat the ${run.flow.profile} flow of ${run.flow.nodes.length} nodes with seed ${run.flow.seed}. Compare the recorded assertions. A revision label alone cannot restore app state.`,
+      )
+    }
     const variant = run.fixed ? 'patched' : 'original'
     const how =
       run.engine === 'load'

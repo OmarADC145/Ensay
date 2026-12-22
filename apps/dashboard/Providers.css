@@ -1,0 +1,42 @@
+.ensay-providers {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+  padding-block: 16px;
+  overflow-wrap: anywhere;
+}
+.ensay-providers p {
+  margin: 0;
+  color: var(--muted);
+}
+.ensay-providers label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.ensay-providers .ep-private,
+.ensay-providers a,
+.ensay-providers strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ensay-providers a {
+  color: var(--blue);
+  width: fit-content;
+}
+.ensay-providers strong {
+  color: var(--green);
+}
+.ensay-providers .ep-private input {
+  margin: 0;
+  height: auto;
+  width: auto;
+  accent-color: var(--accent);
+}
+.ensay-providers [role='alert'] {
+  color: var(--red);
+}
+.ensay-providers .ep-facts p {
+  margin-top: 8px;
+}

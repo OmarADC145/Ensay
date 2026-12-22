@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "engine": "security",
+  "requireSecurity": true,
+  "blockAt": "medium",
+  "requireRepair": true
+}

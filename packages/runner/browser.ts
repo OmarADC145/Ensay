@@ -19,6 +19,7 @@ async function audit(page: Page, ctx: EngineContext, step: Step) {
     kind: 'check',
     outcome: result.violations.length ? 'error' : 'ok',
     step,
+    assertion: 'orbit.v1.accessibility',
     message: `axe-core · ${result.checked} rules passed · ${result.violations.length} flagged · ${result.manual} incomplete`,
   })
   const event = ctx.run.events.length - 1
@@ -120,6 +121,7 @@ export async function navigate(browser: Browser, ctx: EngineContext) {
           ms: 0,
           step,
           kind: 'network',
+          httpStatus: status,
           message: `${request.method()} ${url.pathname} → ${status}`,
           outcome: response.ok() ? 'ok' : 'error',
           duration,
@@ -135,6 +137,7 @@ export async function navigate(browser: Browser, ctx: EngineContext) {
           ms: 0,
           step,
           kind: 'check',
+          assertion: 'orbit.v1.policy',
           message: 'Passive check · CSP, nosniff and cookie policy',
           outcome: good ? 'ok' : 'error',
         })
@@ -278,6 +281,7 @@ export async function navigate(browser: Browser, ctx: EngineContext) {
       message: labels[step] + (issue ? ' · ' + issue : ''),
       duration,
       outcome: issue ? 'error' : 'ok',
+      assertion: 'orbit.v1.' + step,
       shot: ctx.saveShot(png),
     })
     const event = run.events.length - 1

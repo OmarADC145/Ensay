@@ -1,0 +1,43 @@
+{
+  "browser": "160.0.8195.19",
+  "offline": true,
+  "checks": [
+    {
+      "page": "index.html",
+      "width": 1440,
+      "axeViolations": [],
+      "overflow": 0
+    },
+    {
+      "page": "index.html",
+      "width": 390,
+      "axeViolations": [],
+      "overflow": 0
+    },
+    {
+      "page": "index.html",
+      "width": 320,
+      "axeViolations": [],
+      "overflow": 0
+    },
+    {
+      "page": "guide.html",
+      "width": 1440,
+      "axeViolations": [],
+      "overflow": 0
+    },
+    {
+      "page": "guide.html",
+      "width": 390,
+      "axeViolations": [],
+      "overflow": 0
+    },
+    {
+      "page": "guide.html",
+      "width": 320,
+      "axeViolations": [],
+      "overflow": 0
+    }
+  ],
+  "panels": 7
+}

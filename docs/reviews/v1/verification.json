@@ -1,0 +1,211 @@
+{
+  "source": "2967806cff97d2aaae978355d88b1d6745a02b37",
+  "archive": "ENSAY-review.zip",
+  "sha256": "614fcd55f2e9e0b6d503b9c94855e22c53fba74b42d51310a452d85b06d98be0",
+  "environment": {
+    "os": "Debian 13 x86_64",
+    "node": "24.22.3",
+    "npm": "11.19.1",
+    "chromium": "160.0.8195.19",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C"
+  },
+  "installation": {
+    "commands": [
+      "node setup.mjs --check",
+      "node setup.mjs --no-start",
+      "node setup.mjs --doctor",
+      "node setup.mjs",
+      "node setup.mjs --start"
+    ],
+    "npmPackages": 131,
+    "workspace": "Extracted ZIP, empty project and browser directories. Host npm cache available. Downloaded Playwright headless shell and FFmpeg. No bundled runtime.",
+    "reopen": "PASS Extracted setup reused Chromium, loaded UI, created a project, handled SIGINT twice and preserved project ID in SQLite. npm offline. Dynamic loopback ports."
+  },
+  "commands": [
+    {
+      "command": "npm run lint",
+      "exit": 0,
+      "wallSecondsRounded": 4
+    },
+    {
+      "command": "npm run typecheck",
+      "exit": 0,
+      "wallSecondsRounded": 7
+    },
+    {
+      "command": "npm run build",
+      "exit": 0,
+      "wallSecondsRounded": 1
+    },
+    {
+      "command": "npm test",
+      "exit": 0,
+      "wallSecondsRounded": 113
+    },
+    {
+      "command": "node --test benchmarks/connect-tls.ts",
+      "exit": 0,
+      "wallSecondsRounded": 2
+    },
+    {
+      "command": "npm run bench",
+      "exit": 0,
+      "wallSecondsRounded": 17
+    },
+    {
+      "command": "npm run bench:local",
+      "exit": 0,
+      "wallSecondsRounded": 39
+    },
+    {
+      "command": "npm run bench:daybook",
+      "exit": 0,
+      "wallSecondsRounded": 14
+    },
+    {
+      "command": "npm run bench:recovery",
+      "exit": 0,
+      "wallSecondsRounded": 0
+    },
+    {
+      "command": "npm run bench:security",
+      "exit": 0,
+      "wallSecondsRounded": 3
+    },
+    {
+      "command": "npm run check:site",
+      "exit": 0,
+      "wallSecondsRounded": 4
+    }
+  ],
+  "tests": {
+    "tests": 95,
+    "suites": 0,
+    "pass": 95,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 112069.295715
+  },
+  "additionalTLS": {
+    "tests": 1,
+    "suites": 0,
+    "pass": 1,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0,
+    "duration_ms": 1879.72924
+  },
+  "controls": {
+    "orbit": [
+      {
+        "trial": "baseline",
+        "expectedDefect": true,
+        "observedDefect": true,
+        "request": "POST /api/orders → 422",
+        "status": "failed",
+        "elapsedMs": 4881,
+        "samples": 48
+      },
+      {
+        "trial": "reproduction",
+        "expectedDefect": true,
+        "observedDefect": true,
+        "request": "POST /api/orders → 422",
+        "status": "failed",
+        "elapsedMs": 4742,
+        "samples": 48
+      },
+      {
+        "trial": "patch",
+        "expectedDefect": false,
+        "observedDefect": false,
+        "request": "POST /api/orders → 201",
+        "status": "passed",
+        "elapsedMs": 4757,
+        "samples": 48
+      }
+    ],
+    "local": {
+      "matched": 13,
+      "cases": 13,
+      "controls": {
+        "tested": 26,
+        "correct": 26
+      }
+    },
+    "daybookVerified": true,
+    "forwardedWrites": 0,
+    "recovery": true,
+    "securityCases": 12,
+    "omissionsRejected": 12,
+    "site": {
+      "browser": "160.0.8195.19",
+      "offline": true,
+      "checks": [
+        {
+          "page": "index.html",
+          "width": 1440,
+          "axeViolations": [],
+          "overflow": 0
+        },
+        {
+          "page": "index.html",
+          "width": 390,
+          "axeViolations": [],
+          "overflow": 0
+        },
+        {
+          "page": "index.html",
+          "width": 320,
+          "axeViolations": [],
+          "overflow": 0
+        },
+        {
+          "page": "guide.html",
+          "width": 1440,
+          "axeViolations": [],
+          "overflow": 0
+        },
+        {
+          "page": "guide.html",
+          "width": 390,
+          "axeViolations": [],
+          "overflow": 0
+        },
+        {
+          "page": "guide.html",
+          "width": 320,
+          "axeViolations": [],
+          "overflow": 0
+        }
+      ],
+      "panels": 7
+    }
+  },
+  "model": {
+    "name": "HuggingFaceTB/SmolLM2-135M-Instruct",
+    "source": "packages/model-adapters/evidence.json",
+    "scope": "Separate offline ONNX measurement with synthetic evidence. No provider or user data.",
+    "scores": [
+      {
+        "constrained": false,
+        "correct": 0,
+        "total": 20,
+        "valid": 0,
+        "refusals": 0
+      },
+      {
+        "constrained": true,
+        "correct": 5,
+        "total": 20,
+        "valid": 20,
+        "refusals": 0
+      }
+    ]
+  },
+  "secretReview": "Gitleaks git fc7fc55..2967806 reported one generic key match. Matched the SHA-256 of the public tokenizer file at evidence.json line 6. A separate full source archive scan flagged the same digest in four files. Verified all four values by hashing the tokenizer. No detected credentials in either scope.",
+  "limits": "Linux x64 only. Local fixtures. Native HTTPS tested with DNS, dial address and test CA substitution. Provider responses substituted. No actual public site, live provider, Windows or macOS acceptance. Public CI excluded."
+}

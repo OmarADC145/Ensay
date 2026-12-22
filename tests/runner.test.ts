@@ -87,6 +87,17 @@ test('lab API validates origin, variant and order contract without processing pa
   assert.equal((await order({ product: 'orbit-01', quantity: 1 })).status, 422)
   assert.equal((await order({ ...valid, quantity: 0 })).status, 422)
   assert.equal((await order(valid)).status, 201)
+  for (const quantity of [-1, 0.5, 10, '1', null, Number.MAX_SAFE_INTEGER]) {
+    assert.equal((await order({ ...valid, quantity })).status, 422)
+  }
+  for (const extra of [{ price: 50 }, { coupon: 'test' }, { paid: true }, { role: 'staff' }]) {
+    assert.equal((await order({ ...valid, ...extra })).status, 422)
+  }
+  assert.deepEqual(await (await order({ ...valid, quantity: 9 })).json(), {
+    receipt: 'ORBIT-001',
+    currency: 'USD',
+    totalCents: 224100,
+  })
 })
 
 test('load is bounded to 1–4 stock clients and does not launch a browser', async (t) => {

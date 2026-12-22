@@ -1,0 +1,36 @@
+{
+  "version": 2,
+  "name": "Task persistence",
+  "profile": "Desktop",
+  "patience": 2000,
+  "seed": 42,
+  "accessibility": true,
+  "nodes": [
+    {
+      "id": "open",
+      "op": "visit",
+      "path": "/"
+    },
+    {
+      "id": "write",
+      "op": "fill",
+      "testId": "task",
+      "value": "Task"
+    },
+    {
+      "id": "add",
+      "op": "click",
+      "testId": "add",
+      "repeat": 1
+    },
+    {
+      "id": "refresh",
+      "op": "reload"
+    },
+    {
+      "id": "saved",
+      "op": "visible",
+      "testId": "saved"
+    }
+  ]
+}

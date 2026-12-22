@@ -1,0 +1,462 @@
+.lc-studio {
+  container-type: inline-size;
+  color: var(--text);
+  font-size: 13px;
+  --lc-grid: color-mix(in srgb, var(--line), var(--text) 6%);
+  --lc-tint: color-mix(in srgb, var(--panel), var(--accent) 5%);
+}
+.lc-studio fieldset,
+.lc-connect fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.lc-connect fieldset,
+.lc-connect section,
+.lc-fields,
+.lc-side {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.lc-connect fieldset {
+  margin-top: 8px;
+}
+.lc-connect .lc-address {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(105px, 1fr);
+  gap: 10px;
+}
+.lc-connect code {
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.lc-connect section {
+  padding: 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.lc-connect section p,
+.lc-connect fieldset > p {
+  font-size: 12px;
+}
+.lc-connect .row input {
+  flex: 1;
+  font-family: var(--mono);
+  min-width: 0;
+  background: var(--panel);
+}
+.lc-connect section > .textbtn {
+  justify-self: start;
+}
+.lc-connect summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.lc-connect details[open] {
+  background: var(--elev);
+  border-radius: 6px;
+  padding: 10px;
+}
+.lc-connect details[open] summary {
+  margin-bottom: 8px;
+  color: var(--text);
+}
+.lc-connect details code {
+  display: block;
+  margin-top: 6px;
+}
+.modalbody .lc-connect .lc-check,
+.lc-fields .lc-check {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 9px;
+  cursor: pointer;
+}
+.lc-check input {
+  appearance: auto;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.lc-studio h2 {
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: -0.015em;
+}
+.lc-studio small {
+  font-size: 12px;
+  color: var(--muted);
+  display: block;
+  line-height: 1.5;
+}
+.lc-studio code {
+  font-size: 11.5px;
+}
+.lc-studio .lc-connection {
+  padding: 13px 17px;
+  margin-bottom: 16px;
+  gap: 12px;
+}
+.lc-connection > code {
+  color: var(--text);
+  font-size: 12px;
+}
+.lc-connection > svg {
+  color: var(--accent);
+}
+.lc-connection .row {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.lc-revision {
+  border-radius: 4px;
+  padding: 3px 7px;
+  background: var(--elev);
+  border: 1px solid var(--line);
+  font: 11px var(--mono);
+  overflow-wrap: anywhere;
+}
+.lc-feedback {
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 13px;
+}
+.lc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 308px;
+  gap: 16px;
+}
+.lc-board {
+  display: flex;
+  flex-direction: column;
+}
+.lc-toolbar {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  min-height: 50px;
+}
+.lc-toolbar .row {
+  gap: 2px;
+}
+.lc-board ol {
+  list-style: none;
+  margin: 0;
+  flex: 1;
+  max-height: 820px;
+  overflow-y: auto;
+  padding: 30px max(20px, calc(50% - 222px));
+  background-image: radial-gradient(circle at 1px 1px, var(--lc-grid) 1px, transparent 1.1px);
+  background-position: center top;
+  background-size: 19px 19px;
+  background-color: var(--bg);
+}
+.lc-board li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lc-board li + li {
+  margin-top: 26px;
+}
+.lc-board li + li::before {
+  content: '';
+  position: absolute;
+  top: -26px;
+  left: calc(50% + 14px);
+  height: 26px;
+  border-left: 1px solid var(--lc-grid);
+}
+.lc-board li + li::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: calc(50% + 11px);
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: var(--bg);
+  border-bottom: 1px solid var(--muted);
+  border-right: 1px solid var(--muted);
+}
+.lc-board .lc-skip::before,
+.lc-board .lc-skip + li::before {
+  border-left: 1px dashed var(--purple);
+}
+.lc-skip .lc-node {
+  border-style: dashed;
+  border-color: var(--purple);
+}
+.lc-index {
+  width: 16px;
+  background: var(--bg);
+}
+.lc-selected .lc-index {
+  color: var(--accent);
+}
+.lc-node {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  border-radius: 9px;
+  background: var(--panel);
+  border: 1px solid var(--strong);
+  padding: 0 10px 0 4px;
+  box-shadow: 0 3px 8px #0001;
+  transition:
+    border-color 0.12s,
+    background-color 0.12s;
+}
+.lc-selected .lc-node {
+  background: var(--lc-tint);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.lc-drop .lc-node {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--panel), var(--blue) 8%);
+}
+.lc-node:hover {
+  border-color: var(--muted);
+}
+.lc-grip {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  width: 24px;
+  height: 54px;
+  cursor: grab;
+  flex-shrink: 0;
+}
+.lc-grip:active {
+  cursor: grabbing;
+}
+.lc-select {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  border-radius: 5px;
+  padding: 10px 8px 10px 3px;
+}
+.lc-edge .lc-select {
+  margin-left: 24px;
+}
+.lc-select span:nth-child(2) {
+  min-width: 0;
+}
+.lc-select code {
+  display: block;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lc-type {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 7px;
+  color: var(--blue);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.lc-ifVisible {
+  color: var(--purple);
+}
+.lc-visible,
+.lc-contains {
+  color: var(--green);
+}
+.lc-tools {
+  display: flex;
+  gap: 1px;
+  align-items: center;
+}
+.lc-add {
+  justify-content: center;
+  border-top: 1px solid var(--line);
+  padding: 12px;
+}
+.lc-fields {
+  padding: 16px;
+}
+.lc-fields label {
+  display: grid;
+  gap: 6px;
+  font-weight: 480;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.lc-fields small {
+  margin-top: -4px;
+}
+.lc-fields input,
+.lc-fields select {
+  font-weight: 400;
+}
+.lc-preview {
+  padding: 8px 10px;
+  background: var(--bg);
+  color: var(--muted);
+  border-radius: 5px;
+  overflow-wrap: anywhere;
+}
+.lc-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+@container (max-width:850px) {
+  .lc-grid {
+    grid-template-columns: minmax(0, 1fr) 266px;
+    gap: 12px;
+  }
+  .lc-board ol {
+    padding: 24px 14px;
+    max-height: 700px;
+  }
+  .lc-board li {
+    gap: 8px;
+  }
+  .lc-grip {
+    width: 21px;
+  }
+  .lc-edge .lc-select {
+    margin-left: 21px;
+  }
+  .lc-node {
+    padding: 0 5px 0 1px;
+  }
+  .lc-select {
+    gap: 7px;
+  }
+  .lc-type {
+    width: 27px;
+    height: 27px;
+  }
+  .lc-toolbar {
+    padding: 9px 12px;
+  }
+  .lc-fields {
+    padding: 14px;
+  }
+}
+@container (max-width:670px) {
+  .lc-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .lc-board {
+    flex: none;
+  }
+  .lc-board ol {
+    flex: auto;
+    max-height: min(58vh, 560px);
+    min-height: 176px;
+  }
+  .lc-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .lc-studio .lc-connection {
+    gap: 8px;
+  }
+  .lc-connection .row {
+    width: 100%;
+    margin-top: 4px;
+    justify-content: space-between;
+  }
+  .lc-studio .pagehead {
+    gap: 13px;
+  }
+  .lc-studio .pagehead > .row {
+    gap: 6px;
+  }
+  .lc-studio .pagehead .btn {
+    font-size: 12px;
+    height: 34px;
+    padding: 0 9px;
+    gap: 6px;
+  }
+}
+@container (max-width:510px) {
+  .lc-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lc-toolbar {
+    gap: 6px;
+  }
+  .lc-board li {
+    gap: 4px;
+  }
+  .lc-board .lc-tools .icon {
+    height: 32px;
+    width: 26px;
+  }
+  .lc-tools {
+    gap: 1px;
+  }
+  .lc-toolbar code {
+    font-size: 10px;
+  }
+  .lc-studio .pagehead .btn {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  .lc-studio .pagehead .btn.primary:last-child {
+    margin-left: auto;
+  }
+  .lc-studio .lc-connection {
+    padding: 11px;
+  }
+}
+@container (max-width:350px) {
+  .lc-studio .pagehead > .row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .lc-studio .pagehead .btn.primary:last-child {
+    margin: 0;
+  }
+  .lc-board ol {
+    padding: 22px 9px;
+  }
+  .lc-index,
+  .lc-grip {
+    display: none;
+  }
+  .lc-edge .lc-select {
+    margin: 0;
+  }
+  .lc-board li + li::before {
+    left: 50%;
+  }
+  .lc-board li + li::after {
+    left: calc(50% - 3px);
+  }
+  .lc-select {
+    padding-left: 7px;
+  }
+}
+@media (max-width: 430px) {
+  .lc-connect .lc-address {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

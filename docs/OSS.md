@@ -24,3 +24,7 @@ Reviewed on **2026-12-14** against OpenAI’s [program overview](https://develop
 | What commitments apply? | Submission or acceptance indicates agreement to the terms. Benefits are generally personal, limited and non-transferable. Use only authorized repositories and workflows. Avoid confidential submissions. Local taxes and restrictions can apply. The program can change or end. |
 
 ENSAY should consider applying only with the maintainer’s express authorization and genuine evidence of utility. Gather links to independent adoption, substantive PR reviews, issues resolved and releases maintained over time. Describe one bounded workflow that would benefit, such as summarizing public regression reports for human review. Do not send private capsules or rely on approval, free credits or a future subscription to operate ENSAY.
+
+## Working application notes · unpublished
+
+ENSAY is maintained in OmarADC145/Ensay under Apache-2.0. It provides a local Chromium lab, synthetic applications, machine-readable regression controls, evidence verification and reviewable release policies. A potential maintainer workflow would be to review PRs, reproduce issues with disposable fixtures and extend the negative controls. The repository is currently private. There is no independent evidence here of public usage or ecosystem reach. Before any application, confirm the applicant's active role, current published work, relevant review links, independent adoption evidence, authorization and the then-current official terms. No application has been submitted.

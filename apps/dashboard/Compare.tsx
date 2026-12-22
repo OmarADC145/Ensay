@@ -9,7 +9,7 @@ import {
   Scan,
   SplitSquareHorizontal,
 } from 'lucide-react'
-import { labels, type Run } from '../../packages/protocol/index.ts'
+import { type Run } from '../../packages/protocol/index.ts'
 import {
   Empty,
   nameOf,
@@ -20,7 +20,7 @@ import {
   StatusPill,
   timestamp,
 } from './common.tsx'
-import { checkoutVerified, compareConditions, findBaseline, pairedFrames } from './comparison.ts'
+import { verifyRepair, compareConditions, findBaseline, pairedFrames } from './comparison.ts'
 import './compare.css'
 
 type Inspect = (run: Run, index: number) => void
@@ -112,7 +112,7 @@ function Captures({ a, b, inspect }: Pair) {
         >
           {pairs.map(({ before }, i) => (
             <option key={before.key} value={before.key}>
-              {String(i + 1).padStart(2, '0')} · {labels[before.step]}
+              {String(i + 1).padStart(2, '0')} · {before.label}
             </option>
           ))}
         </select>
@@ -183,33 +183,50 @@ function Captures({ a, b, inspect }: Pair) {
 }
 
 function Result({ a, b, inspect }: Pair) {
-  const verified = checkoutVerified(a, b)
+  const verified = verifyRepair(a, b)
   const mismatch = compareConditions(a, b)
-  const explanation = verified
-    ? 'The same checkout failed with HTTP 422 on A. B returned HTTP 201 and passed the receipt check.'
-    : mismatch.length
-      ? 'Different ' +
-        mismatch.join(', ') +
-        '. Review these runs separately before drawing conclusions.'
-      : a.engine === 'load'
-        ? 'One observed load test per side. Repeat under the same host conditions to assess a trend.'
-        : 'For verification, compare a failing original checkout with a later passing patch, including the receipt check.'
+  const explanation =
+    a.securityRevision && !mismatch.length
+      ? verified
+        ? 'All twelve controls failed on the defective fixture and passed on the later corrected revision. This result covers the built-in cases only.'
+        : 'Select a defective baseline and a later corrected fixture with complete matching checks.'
+      : verified
+        ? a.target
+          ? 'The failed assertion passed on the later revision with matching actions and checks. This is evidence for this flow only.'
+          : 'The same checkout failed with HTTP 422 on A. B returned HTTP 201 and passed the receipt check.'
+        : mismatch.length
+          ? 'Different ' +
+            mismatch.join(', ') +
+            '. Review these runs separately before drawing conclusions.'
+          : a.engine === 'load'
+            ? 'One observed load test per side. Repeat under the same host conditions to assess a trend.'
+            : a.target
+              ? 'Compare a failed run with a later passing revision on the same port, with the same flow and complete checks.'
+              : 'For verification, compare a failing original checkout with a later passing patch, including the receipt check.'
   const findings = [...new Set([...a.findings, ...b.findings].map((f) => f.id))]
   const p95 = (run: Run) =>
     run.samples.length ? Math.round(sampleQuantile(run, 0.95)) + ' ms' : '—'
   const series: [string, (run: Run) => string][] = [
     ['Duration', (r) => seconds(r.duration)],
-    ['Stock p95', p95],
-    ['Probes', (r) => String(r.samples.length)],
+    [a.target ? 'Resource p95' : 'Stock p95', p95],
+    [a.target ? 'Samples' : 'Probes', (r) => String(r.samples.length)],
     ['Findings', (r) => String(r.findings.length)],
   ]
-  if (a.engine === 'journey' || b.engine === 'journey') {
+  if (a.securityRevision && b.securityRevision) {
+    series.splice(
+      1,
+      2,
+      ['Revision', (r) => r.securityRevision!],
+      ['Checks', (r) => String(r.events.filter((e) => e.kind === 'check').length)],
+    )
+  } else if (a.engine !== 'load' || b.engine !== 'load') {
     series.push(
       ['Profile', (r) => (r.engine === 'load' ? '—' : r.scenario.profile)],
       ['Network', (r) => (r.engine === 'load' ? '—' : r.scenario.network)],
     )
   }
-  series.push(['Seed', (r) => String(r.scenario.seed)])
+  if (!a.securityRevision && !b.securityRevision)
+    series.push(['Seed', (r) => String(r.scenario.seed)])
   return (
     <>
       <div className={'box cp-verdict' + (verified ? ' cp-verified' : '')} role="status">
@@ -217,7 +234,11 @@ function Result({ a, b, inspect }: Pair) {
         <div>
           <strong>
             {verified
-              ? 'Checkout fix verified'
+              ? a.securityRevision
+                ? 'Fixture correction verified'
+                : a.target
+                  ? 'Local repair verified'
+                  : 'Checkout fix verified'
               : mismatch.length
                 ? 'Conditions differ'
                 : 'Observed differences'}
@@ -244,10 +265,43 @@ function Result({ a, b, inspect }: Pair) {
               ))}
             </div>
             <p>
-              Each p95 summarizes one run of local stock probes. Timing differences may reflect host
-              load.
+              {a.target || b.target
+                ? 'Local app samples measure GET response time. The demo measures stock probes. Compare matching engines only.'
+                : 'Each p95 summarizes one run of local stock probes.'}{' '}
+              Timing differences may reflect host load.
             </p>
           </section>
+          {a.target && b.target && (
+            <section className="box cp-findings">
+              <strong>Assertion timeline</strong>
+              <p>Choose a recorded check to inspect it. Times are relative to each run.</p>
+              {Array.from(
+                new Set(
+                  [...a.events, ...b.events].flatMap((e) => (e.assertion ? [e.assertion] : [])),
+                ),
+              ).map((id) => (
+                <div key={id} className="pair-check">
+                  <code>{id}</code>
+                  {[a, b].map((r, i) => {
+                    const at = r.events.findIndex((e) => e.assertion === id)
+                    const e = r.events[at]
+                    const side = i ? 'B' : 'A'
+                    return e ? (
+                      <button
+                        key={side}
+                        onClick={() => inspect(r, at)}
+                        aria-label={side + ' · ' + e.outcome + ' · ' + seconds(e.ms) + ' ' + id}
+                      >
+                        {side} · {e.outcome} · {seconds(e.ms)}
+                      </button>
+                    ) : (
+                      <small key={side}>{side} · Not tested</small>
+                    )
+                  })}
+                </div>
+              ))}
+            </section>
+          )}
           <section className="box cp-findings">
             <strong>Finding changes</strong>
             {!findings.length && <p>No findings recorded in either run.</p>}
@@ -300,7 +354,8 @@ export default function Compare({
         <select aria-label={label} value={active.id} onChange={(e) => change(e.target.value)}>
           {options.map((r) => (
             <option disabled={r.id === other.id} key={r.id} value={r.id}>
-              {short(r.id)} · {nameOf(r)} · {r.fixed ? 'Patched' : 'Original'}
+              {short(r.id)} · {nameOf(r)} ·{' '}
+              {r.securityRevision ?? r.target?.revision ?? (r.fixed ? 'Patched' : 'Original')}
             </option>
           ))}
         </select>

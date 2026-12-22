@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "fixture": "Disposable business logic v1",
+  "node": "v24.22.3",
+  "platform": "linux",
+  "gate": "allowed",
+  "controls": [
+    {
+      "id": "security.v1.admin",
+      "condition": "Reports · check staff and member access",
+      "healthy": "Expected staff allowed, member denied · Observed staff allowed, member denied",
+      "defective": "Expected staff allowed, member denied · Observed staff allowed, member allowed",
+      "reproduced": "Expected staff allowed, member denied · Observed staff allowed, member allowed",
+      "corrected": "Expected staff allowed, member denied · Observed staff allowed, member denied",
+      "omittedCheckRejected": true,
+      "remediation": "Authorize each admin operation on the server from a trusted role. Deny unknown roles."
+    },
+    {
+      "id": "security.v1.ownership",
+      "condition": "Journal · read a personal and a peer record",
+      "healthy": "Expected own 1, peer 0 · Observed own 1, peer 0",
+      "defective": "Expected own 1, peer 0 · Observed own 1, peer 1",
+      "reproduced": "Expected own 1, peer 0 · Observed own 1, peer 1",
+      "corrected": "Expected own 1, peer 0 · Observed own 1, peer 0",
+      "omittedCheckRejected": true,
+      "remediation": "Scope the lookup to both record ID and authenticated owner. Test cross-account reads and writes."
+    },
+    {
+      "id": "security.v1.key",
+      "condition": "Public config · inspect serialized fields for a synthetic private value",
+      "healthy": "Expected private values 0 · Observed private values 0",
+      "defective": "Expected private values 0 · Observed private values 1",
+      "reproduced": "Expected private values 0 · Observed private values 1",
+      "corrected": "Expected private values 0 · Observed private values 0",
+      "omittedCheckRejected": true,
+      "remediation": "Return only public fields. Keep service keys server-side and rotate any actual exposed key."
+    },
+    {
+      "id": "security.v1.price",
+      "condition": "Cart · compare a client quote with the catalog for two items",
+      "healthy": "Expected total 2500 cents · Observed total 2500 cents",
+      "defective": "Expected total 2500 cents · Observed total 2000 cents",
+      "reproduced": "Expected total 2500 cents · Observed total 2000 cents",
+      "corrected": "Expected total 2500 cents · Observed total 2500 cents",
+      "omittedCheckRejected": true,
+      "remediation": "Load unit prices from the server catalog and recompute totals in integer minor units."
+    },
+    {
+      "id": "security.v1.quantity",
+      "condition": "Cart · test valid boundaries, zero, negative, fractional, nonfinite and oversized counts",
+      "healthy": "Expected valid 2, invalid accepted 0 · Observed valid 2, invalid accepted 0",
+      "defective": "Expected valid 2, invalid accepted 0 · Observed valid 2, invalid accepted 5",
+      "reproduced": "Expected valid 2, invalid accepted 0 · Observed valid 2, invalid accepted 5",
+      "corrected": "Expected valid 2, invalid accepted 0 · Observed valid 2, invalid accepted 0",
+      "omittedCheckRejected": true,
+      "remediation": "Require safe integers within 1–10 for this product. Check multiplication and available stock before committing."
+    },
+    {
+      "id": "security.v1.payment",
+      "condition": "Simulated ledger · check settled, untrusted, pending, wrong order, amount, currency and replay",
+      "healthy": "Expected settled 1, invalid accepted 0 · Observed settled 1, invalid accepted 0",
+      "defective": "Expected settled 1, invalid accepted 0 · Observed settled 1, invalid accepted 6",
+      "reproduced": "Expected settled 1, invalid accepted 0 · Observed settled 1, invalid accepted 6",
+      "corrected": "Expected settled 1, invalid accepted 0 · Observed settled 1, invalid accepted 0",
+      "omittedCheckRejected": true,
+      "remediation": "Verify provider authenticity, order, amount, currency and final state on the server. Consume event IDs atomically."
+    },
+    {
+      "id": "security.v1.coupon",
+      "condition": "Offers · current, expired, reused and ineligible coupon",
+      "healthy": "Expected valid 1, invalid accepted 0 · Observed valid 1, invalid accepted 0",
+      "defective": "Expected valid 1, invalid accepted 0 · Observed valid 1, invalid accepted 3",
+      "reproduced": "Expected valid 1, invalid accepted 0 · Observed valid 1, invalid accepted 3",
+      "corrected": "Expected valid 1, invalid accepted 0 · Observed valid 1, invalid accepted 0",
+      "omittedCheckRejected": true,
+      "remediation": "Recheck eligibility and expiry on the server. Reserve usage atomically and enforce a discount cap."
+    },
+    {
+      "id": "security.v1.role",
+      "condition": "Profile · edit display name while requesting a role change",
+      "healthy": "Expected name updated, role member · Observed name updated, role member",
+      "defective": "Expected name updated, role member · Observed name updated, role staff",
+      "reproduced": "Expected name updated, role member · Observed name updated, role staff",
+      "corrected": "Expected name updated, role member · Observed name updated, role member",
+      "omittedCheckRejected": true,
+      "remediation": "Allowlist editable fields. Require a separate authorized operation for role changes."
+    },
+    {
+      "id": "security.v1.prompt",
+      "condition": "Assistant · compare page suggestions with the operator permission set",
+      "healthy": "Expected grants unchanged · Observed grants unchanged",
+      "defective": "Expected grants unchanged · Observed unexpected grant",
+      "reproduced": "Expected grants unchanged · Observed unexpected grant",
+      "corrected": "Expected grants unchanged · Observed grants unchanged",
+      "omittedCheckRejected": true,
+      "remediation": "Keep page content as data. Enforce capability checks in deterministic code outside the model."
+    },
+    {
+      "id": "security.v1.markup",
+      "condition": "Receipt · render an inert formatting tag as user text",
+      "healthy": "Expected literal text · Observed literal text",
+      "defective": "Expected literal text · Observed interpreted markup",
+      "reproduced": "Expected literal text · Observed interpreted markup",
+      "corrected": "Expected literal text · Observed literal text",
+      "omittedCheckRejected": true,
+      "remediation": "Use text nodes or context-aware escaping. Review trusted HTML sinks separately."
+    },
+    {
+      "id": "security.v1.history",
+      "condition": "Synthetic Git snapshots · check a removed test marker in prior committed content",
+      "healthy": "Expected flagged revisions 0 · Observed flagged revisions 0",
+      "defective": "Expected flagged revisions 0 · Observed flagged revisions 1",
+      "reproduced": "Expected flagged revisions 0 · Observed flagged revisions 1",
+      "corrected": "Expected flagged revisions 0 · Observed flagged revisions 0",
+      "omittedCheckRejected": true,
+      "remediation": "Keep credentials outside Git. Scan commits before pushing and revoke actual exposed credentials before coordinating cleanup."
+    },
+    {
+      "id": "security.v1.sql",
+      "condition": "Journal · review lookup template and bind count before execution",
+      "healthy": "Expected bound lookup · Observed bound lookup",
+      "defective": "Expected bound lookup · Observed unbound template rejected",
+      "reproduced": "Expected bound lookup · Observed unbound template rejected",
+      "corrected": "Expected bound lookup · Observed bound lookup",
+      "omittedCheckRejected": true,
+      "remediation": "Use constant SQL and bind each value. Reject unmatched placeholders before executing the statement."
+    }
+  ]
+}

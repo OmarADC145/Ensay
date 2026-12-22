@@ -1,0 +1,107 @@
+.model-hub {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+.model-hub p {
+  font-size: 13px;
+  max-width: 82ch;
+}
+.model-hub p:last-child {
+  margin-bottom: 0;
+}
+.model-hub .mh-shield {
+  color: var(--accent);
+  width: 28px;
+  height: 28px;
+  margin-right: 6px;
+}
+.model-hub .kicker {
+  font-size: 10px;
+  margin-bottom: 10px;
+}
+.model-hub details {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 16px;
+}
+.model-hub summary {
+  font-size: 13px;
+  cursor: pointer;
+  list-style-position: inside;
+}
+.model-hub .mh-score,
+.model-hub .mh-probe {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.model-hub .mh-score > div,
+.model-hub .mh-probe {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px;
+  font-size: 13px;
+}
+.model-hub .mh-probe {
+  margin-top: 20px;
+  gap: 26px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+}
+.model-hub label select {
+  display: block;
+  width: 100%;
+  margin-top: 9px;
+}
+.model-hub .mh-trials {
+  display: flex;
+  gap: 4px;
+  margin: 18px 0 12px;
+}
+.model-hub .mh-trials span {
+  display: block;
+  height: 20px;
+  flex: 1;
+  border-radius: 2px;
+  background: var(--strong);
+}
+.model-hub .mh-trials .match {
+  background: var(--accent);
+}
+.model-hub .mh-trials .mismatch {
+  background: color-mix(in srgb, var(--red) 65%, var(--panel));
+}
+.model-hub [aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.model-hub ul {
+  padding: 0;
+  list-style: none;
+}
+.model-hub li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.model-hub small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.model-hub .box:first-child {
+  background: color-mix(in srgb, var(--accent) 4%, var(--panel));
+}
+@container (width < 620px) {
+  .model-hub .mh-score,
+  .model-hub .mh-probe {
+    grid-template-columns: 1fr;
+  }
+  .model-hub h2 {
+    font-size: 18px;
+  }
+}

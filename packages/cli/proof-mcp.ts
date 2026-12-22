@@ -2,7 +2,7 @@
 // No tools, URI templates, external content, file lookup by the client or network transport.
 import { once } from 'node:events'
 import { z } from 'zod'
-import { maxProofBytes, verifyProof, type Proof } from '../evidence/index.ts'
+import { maxProofBytes, verifyProof, agentSummary } from '../evidence/index.ts'
 import { boundedFile } from './index.ts'
 
 const version = '2025-11-25'
@@ -18,33 +18,6 @@ const init = z.object({
   capabilities: z.object({}),
   clientInfo: z.object({ name: z.string(), version: z.string() }),
 })
-
-function summary({ manifest: { run }, sha256 }: Proof) {
-  // Keep arbitrary capsule text (including scenario names, logs and proposed fixes)
-  // out of the language model. Even a correctly rehashed capsule may be malicious.
-  const { steps, profile, network, seed, accessibility } = run.scenario
-  return JSON.stringify({
-    sha256,
-    version: run.version,
-    engine: run.engine,
-    status: run.status,
-    durationMs: run.duration,
-    scenario: { steps, profile, network, seed, accessibility },
-    fixed: run.fixed,
-    findings: run.findings.map(({ severity, engine, event }) => ({ severity, engine, event })),
-    events: run.events.map(({ ms, kind, step, outcome, message }, event) => ({
-      event,
-      ms,
-      kind,
-      step,
-      outcome,
-      orderStatus:
-        kind === 'network' ? /^POST \/api\/orders → (201|422)$/.exec(message)?.[1] : undefined,
-    })),
-    sampleCount: run.samples.length,
-    failedSamples: run.samples.filter((s) => !s.ok).length,
-  })
-}
 
 function session(text: string) {
   let phase: 'new' | 'ack' | 'ready' = 'new'
@@ -76,7 +49,7 @@ function session(text: string) {
       return success({
         protocolVersion: version,
         capabilities: { resources: {} },
-        serverInfo: { name: 'ensay-proof', version: '0.1.0-alpha' },
+        serverInfo: { name: 'ensay-proof', version: '0.2.0-alpha.1' },
       })
     }
     if (phase !== 'ready') return failure(-32600, 'Initialize first')
@@ -106,7 +79,7 @@ async function main() {
   const file = process.argv[2]
   if (process.argv.length !== 3 || !file?.endsWith('.proof')) throw Error()
   const proof = verifyProof(await boundedFile(file, maxProofBytes))
-  const respond = session(summary(proof))
+  const respond = session(JSON.stringify(agentSummary(proof)))
   let pending: Buffer = Buffer.alloc(0)
   for await (const chunk of process.stdin) {
     let start = 0

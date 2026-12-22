@@ -1,24 +1,32 @@
 # Third-party software
 
-ENSAY’s original code is available under [Apache-2.0](LICENSE). Dependencies and fonts retain their own terms. This review covers a source release that installs separate packages with npm. For a built dashboard, include the [dashboard notices](docs/licenses/dashboard.txt) alongside the assets. Keep browser binaries, the Node.js installation and dependency caches out of source release archives.
+## Private desktop evaluation
+
+The optional Windows bundle includes the dependencies below. See [build inputs](desktop/build.py) for pinned hashes. The source ZIP excludes installed packages, models and runtime binaries. ENSAY remains Apache-2.0. Third-party components retain their own licenses.
+
+- [Node.js 24.22.3](https://nodejs.org/dist/v24.22.3/) from the npm node-win-x64 distribution, with MIT and bundled credits in licenses/node-license.txt. The bootstrap contains Go standard library code under the BSD license in licenses/go.txt.
+- [Chromium snapshot 1774582](https://storage.googleapis.com/chromium-browser-snapshots/Win_x64/1774582/chrome-win.zip), [source revision](https://chromium.googlesource.com/chromium/src/+/0d97740965a7afa727fc23f9a96e78823c18bd18). The build omits the standalone browser installer and interactive UI tests. See licenses/chromium-license.txt and the browser’s embedded chrome://credits. Before public distribution review its specific component, codec, notice and corresponding source obligations and update to a reviewed browser build.
+- [ONNX Runtime Web and Common 1.24.3](https://github.com/microsoft/onnxruntime/tree/v1.24.3) under MIT, with licenses/ort-license.txt and licenses/ort-notices.txt. Only the Node CPU entry points, WASM and module files required for inference are shipped from the web distribution.
+- [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), [Xenova ONNX conversion and vocabulary](https://huggingface.co/Xenova/all-MiniLM-L6-v2/tree/751bff37182d3f1213fa05d7196b954e230abad9), Apache-2.0. Upstream quantized weights and vocabulary are unmodified in weights/. Apache license text in app/LICENSE. The llama.cpp server and GGUF benchmark model are separate evaluation inputs and are excluded.
+- Dashboard fonts, scripts and icons retain the credits in app/docs/licenses/dashboard.txt. Playwright, React, Inter, axe-core and Zod notices remain in their package directories.
 
 ## Inventory and scope
 
-The [package inventory](docs/licenses/npm.md) lists every external npm distribution in [package-lock.json](package-lock.json), including platform-specific packages, with its exact version, declared SPDX identifier, direct or transitive relationship and registry URL. Checks on 2026-12-14 found 150 entries, with 17 direct dependencies and 133 transitive dependencies. Internal workspaces and their local links are excluded.
+The [package inventory](docs/licenses/npm.md) lists every external npm distribution in [package-lock.json](package-lock.json), including platform-specific packages, with its exact version, declared SPDX identifier, direct or transitive relationship and registry URL. The lock includes 166 external packages with 18 direct entries. Internal workspace links are excluded.
 
 | Declared SPDX identifier | Runtime | Development and type packages | Total |
 | --- | ---: | ---: | ---: |
-| MIT | 4 | 99 | 103 |
-| Apache-2.0 | 2 | 14 | 16 |
+| MIT | 9 | 97 | 106 |
+| Apache-2.0 | 4 | 14 | 18 |
 | MPL-2.0 | 1 | 12 | 13 |
-| ISC | 1 | 6 | 7 |
+| ISC | 2 | 6 | 8 |
 | BSD-2-Clause | 0 | 5 | 5 |
-| BSD-3-Clause | 0 | 2 | 2 |
+| BSD-3-Clause | 10 | 2 | 12 |
 | BlueOak-1.0.0 | 0 | 2 | 2 |
 | OFL-1.1 | 2 | 0 | 2 |
-| **Total** | **10** | **140** | **150** |
+| **Total** | **28** | **138** | **166** |
 
-All 150 entries have npm registry URLs and SHA-512 integrity fields. The version, name and license in 123 installed Linux x64 package manifests matched the lockfile. For the remaining 27 optional platform packages, the published npm registry metadata matched the pinned names, versions, licenses and integrity hashes. Those binaries were not installed or tested. The two `devOptional` entries are React type declarations and their CSS types. Root development dependencies include Vite, TypeScript, ESLint and Prettier.
+All 166 entries have npm registry URLs and SHA-512 integrity fields. The names, versions and declared licenses of 139 installed Linux package manifests matched the lock. 27 optional packages were absent on this OS.
 
 This counts declarations, including multiple versions of a package where present. A published npm archive can contain additional code and notices, as the Lucide, axe-core and Playwright examples below show. The inventory does not independently audit every embedded source or platform binary.
 
@@ -48,7 +56,7 @@ The Fontsource numbers are npm package versions. The original typefaces are [Int
 
 **Other development tools.** MIT, ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0 and BlueOak-1.0.0 permit use in this development pipeline. If distributing these packages, preserve applicable license and copyright notices, disclaimers, required NOTICE content and change notices. Observe endorsement and trademark restrictions.
 
-## Host runtime and browser downloads
+## Source installations on Linux
 
 [Node.js](https://nodejs.org/en/download) and its system dependencies are installed separately. [Playwright browser installation](https://playwright.dev/docs/browsers) selects binaries for the platform. Inspect the planned downloads without installing them.
 

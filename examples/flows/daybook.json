@@ -1,0 +1,63 @@
+{
+  "version": 2,
+  "name": "Edit a journal entry",
+  "profile": "Desktop",
+  "patience": 2000,
+  "seed": 42,
+  "accessibility": true,
+  "nodes": [
+    { "op": "visit", "id": "home", "path": "/" },
+    { "op": "choose", "id": "enter", "testId": "join", "alternative": "resume" },
+    { "op": "route", "id": "desk", "path": "/desk" },
+    {
+      "op": "response",
+      "id": "session",
+      "path": "/__ensay/session",
+      "method": "POST",
+      "status": 200,
+      "field": "signedIn"
+    },
+    { "op": "click", "id": "add", "testId": "create", "repeat": 1 },
+    {
+      "op": "response",
+      "id": "created",
+      "path": "/__ensay/notes",
+      "method": "POST",
+      "status": 201,
+      "field": "title"
+    },
+    {
+      "op": "response",
+      "id": "config",
+      "path": "/api/config",
+      "method": "GET",
+      "status": 200,
+      "field": "sync"
+    },
+    { "op": "contains", "id": "fresh", "testId": "note", "text": "Book a train" },
+    { "op": "click", "id": "rename", "testId": "edit", "repeat": 1 },
+    {
+      "op": "response",
+      "id": "updated",
+      "path": "/__ensay/notes",
+      "method": "PATCH",
+      "status": 200,
+      "field": "title"
+    },
+    { "op": "contains", "id": "changed", "testId": "note", "text": "Coffee" },
+    { "op": "click", "id": "delete", "testId": "remove", "repeat": 1 },
+    {
+      "op": "response",
+      "id": "deleted",
+      "path": "/__ensay/notes",
+      "method": "DELETE",
+      "status": 200,
+      "field": "deleted"
+    },
+    { "op": "missing", "id": "gone", "testId": "note" },
+    { "op": "visible", "id": "empty", "testId": "empty" }
+  ],
+  "persona": "Returning",
+  "network": "Online",
+  "actionBudget": 16
+}
