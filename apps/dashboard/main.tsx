@@ -179,14 +179,15 @@ function App() {
     void load()
     const source =
       location.hostname === 'ensay.invalid' ? undefined : new EventSource('/api/events')
-    let lastCheckpoint = 0
+    const checkpoints = new Map<string, number>()
     const message = (value: string) => {
       if (!/^run:[a-f0-9-]{36}$/.test(value)) return void load()
       const generation = seq.current
-      const step = ++lastCheckpoint
+      const step = (checkpoints.get(value) ?? 0) + 1
+      checkpoints.set(value, step)
       void api<Run>('runs/' + value.slice(4))
         .then((fresh) => {
-          if (generation !== seq.current || step !== lastCheckpoint) return
+          if (generation !== seq.current || step !== checkpoints.get(value)) return
           update(
             (prev) =>
               prev && {
@@ -308,12 +309,14 @@ function App() {
   const active = state.runs.find((r) => r.status === 'running')
   const latest = runs[0]
   const run = runs.find((r) => r.id === runId) ?? latest
+  const teamId = run?.environment?.team?.id
+  const teammates = teamId ? runs.filter((r) => r.environment?.team?.id === teamId) : []
   const findings = runs.flatMap((r) => r.findings.map((f) => ({ r, f })))
   async function patch(body: Partial<Project>) {
     await api('projects/' + project.id, 'PATCH', body)
     await load()
   }
-  function startLocal(flow: Flow, source?: Run) {
+  function startLocal(flow: Flow, source?: Run, team?: 'auto' | 'eco') {
     activate('local')
     void act(async () => {
       const result = await api<Run>('runs', 'POST', {
@@ -322,6 +325,7 @@ function App() {
         engine: 'local',
         flow,
         expectedTarget: project.target,
+        team,
         replay: source?.id,
       })
       await load()
@@ -604,6 +608,37 @@ function App() {
                 Stop
               </button>
             </div>
+          )}
+          {page === 'Time Machine' && teammates.length > 0 && (
+            <section className="box app-team" aria-label="App swarm">
+              <div className="row between wrap">
+                <h2 className="minor">App swarm</h2>
+                <span>
+                  {teammates.length} of 3 sessions retained · {run.environment!.team!.slots}{' '}
+                  simultaneous slots
+                </span>
+              </div>
+              <div className="crew">
+                {teammates.map((r) => (
+                  <button
+                    key={r.id}
+                    className="btn"
+                    aria-pressed={r.id === run.id}
+                    onClick={() => inspect(r)}
+                  >
+                    {r.scenario.profile}
+                    <small>
+                      {!r.events.length && r.status === 'running' ? 'Queued' : r.status} ·{' '}
+                      {r.events.filter((e) => e.kind === 'check').length} checks
+                    </small>
+                  </button>
+                ))}
+              </div>
+              <small>
+                Select a session for its evidence. Stop cancels the whole team. Re-run repeats only
+                the selected profile.
+              </small>
+            </section>
           )}
           {page !== 'Scenario Studio' && (
             <div className="pagehead">
@@ -896,7 +931,7 @@ function App() {
                 project={project}
                 onSave={(flow) => patch({ flow })}
                 connect={connect}
-                onRun={(flow) => startLocal(flow)}
+                onRun={(flow, team) => startLocal(flow, undefined, team)}
                 busy={busy || !!active}
               />
             ) : page === 'Scenario Studio' ? (

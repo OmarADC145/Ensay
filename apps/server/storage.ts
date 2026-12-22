@@ -170,9 +170,9 @@ export function openStore(dir: string) {
       saveRun,
       putShot,
       getShot,
-      insertRun(run: Run, retention: number) {
+      insertRun(run: Run | Run[], retention: number) {
         transaction(() => {
-          saveRun(run)
+          for (const record of Array.isArray(run) ? run.toReversed() : [run]) saveRun(record)
           prune(retention)
         })
         return listRuns()

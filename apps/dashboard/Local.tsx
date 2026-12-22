@@ -458,7 +458,7 @@ function download(flow: Flow) {
 type Props = {
   project: Project
   onSave: (flow: Flow) => Promise<void>
-  onRun: (flow: Flow) => void
+  onRun: (flow: Flow, team?: 'eco' | 'auto') => void
   connect: () => void
   busy: boolean
 }
@@ -472,6 +472,7 @@ export default function Local({ project, onSave, onRun, connect, busy }: Props) 
   const [waiting, lock] = useState(false)
   const [alert, report] = useState('')
   const [notice, say] = useState('')
+  const [schedule, team] = useState<'solo' | 'auto' | 'eco'>('solo')
   const [over, hover] = useState<number>()
   const file = useRef<HTMLInputElement>(null)
   const drag = useRef<number | null>(null)
@@ -614,16 +615,33 @@ export default function Local({ project, onSave, onRun, connect, busy }: Props) 
             <Save />
             Save
           </button>
+          <select
+            aria-label="Test audience"
+            disabled={busy || waiting}
+            value={schedule}
+            onChange={(e) => team(e.target.value as typeof schedule)}
+          >
+            <option value="solo">Selected profile</option>
+            <option value="auto">3 profiles · Auto</option>
+            <option value="eco">3 profiles · Low power</option>
+          </select>
           <button
             className="btn primary"
             disabled={!valid || waiting || busy}
-            onClick={() => valid && onRun(valid)}
+            onClick={() => valid && onRun(valid, schedule === 'solo' ? undefined : schedule)}
           >
             <Play />
-            Run scenario
+            {schedule === 'solo' ? 'Run scenario' : 'Run app swarm'}
           </button>
         </div>
       </div>
+      {schedule !== 'solo' && (
+        <p className="notice">
+          Repeat the same task on desktop, mobile and keyboard in isolated sessions.{' '}
+          {schedule === 'auto' ? 'Up to three at once.' : 'One at a time.'} All three share one
+          request budget. Only use a disposable build with synthetic data.
+        </p>
+      )}
       <div className="lc-connection box row wrap">
         <Link2 size={16} />
         <code>127.0.0.1:{target.port}</code>

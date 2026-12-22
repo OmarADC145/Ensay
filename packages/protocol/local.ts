@@ -132,6 +132,7 @@ export const environmentSchema = z.strictObject({
   node: z.string().max(30),
   runner: z.enum(['2.0', '2.1']),
   lowResource: z.boolean(),
+  team: z.strictObject({ id: z.uuid(), slots: z.int().min(1).max(3) }).optional(),
   commit: z
     .string()
     .regex(/^[0-9a-f]{40}$/)

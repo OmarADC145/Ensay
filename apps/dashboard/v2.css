@@ -426,3 +426,26 @@
     max-width: 26vw;
   }
 }
+
+.app-team {
+  padding: var(--pad);
+  margin-bottom: var(--gap);
+}
+.app-team .crew {
+  margin: 16px 0 10px;
+}
+.app-team .btn {
+  flex-wrap: wrap;
+  min-height: 50px;
+  height: auto;
+  padding: 9px;
+  justify-content: space-between;
+}
+.app-team .btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.app-team small,
+.app-team span {
+  color: var(--muted);
+}

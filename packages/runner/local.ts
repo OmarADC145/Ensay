@@ -169,7 +169,13 @@ async function perform(
   return { decision }
 }
 
-async function drive(ctx: EngineContext, browser: Browser, flow: Flow, signal: AbortSignal) {
+async function drive(
+  ctx: EngineContext,
+  browser: Browser,
+  flow: Flow,
+  signal: AbortSignal,
+  shared?: ReturnType<typeof transport>,
+) {
   const { run, emit, finding } = ctx
   const target = run.target!
   const mobile = flow.profile === 'Mobile'
@@ -187,9 +193,17 @@ async function drive(ctx: EngineContext, browser: Browser, flow: Flow, signal: A
     serviceWorkers: 'block',
     reducedMotion: 'reduce',
   })
+  const stopPage = () => {
+    void context.close().catch(() => {})
+  }
+  signal.addEventListener('abort', stopPage, { once: true })
+  if (signal.aborted) {
+    stopPage()
+    signal.throwIfAborted()
+  }
   const simulated = syntheticService()
   const observed = new Map<string, Observation>()
-  const relay = transport(target, signal, !!run.environment?.lowResource)
+  const relay = shared ?? transport(target, signal, !!run.environment?.lowResource)
   let node: string | undefined
   let blocked = false,
     finished = false
@@ -497,11 +511,50 @@ async function drive(ctx: EngineContext, browser: Browser, flow: Flow, signal: A
     return run.findings.length ? 'failed' : 'passed'
   } finally {
     finished = true
+    signal.removeEventListener('abort', stopPage)
     await context.close().catch(() => {})
   }
 }
 
-export const localJourney: Engine = async (ctx) => {
+function startBrowser() {
+  return chromium.launch({
+    executablePath: process.env.ENSAY_CHROMIUM,
+    chromiumSandbox: true,
+    timeout: 10000,
+    args: [
+      '--host-resolver-rules=MAP * ~NOTFOUND',
+      '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+      '--disable-quic',
+    ],
+    proxy: { server: 'http://127.0.0.1:1', bypass: '<-loopback>' },
+  })
+}
+
+// A single application team shares a Chromium process and one transport budget.
+// Each participant still needs a valid grant and gets a fresh context and service.
+export function applicationTeam(
+  target: NonNullable<EngineContext['run']['target']>,
+  signal: AbortSignal,
+  low: boolean,
+) {
+  let browser: Promise<Browser> | undefined
+  const shared = {
+    browser: () => (browser ??= startBrowser()),
+    relay: transport(target, signal, low),
+  }
+  const execute: Engine = (ctx) => visit(ctx, shared)
+  return {
+    execute,
+    async close() {
+      await browser?.then((b) => b.close()).catch(() => {})
+    },
+  }
+}
+export const localJourney: Engine = (ctx) => visit(ctx)
+async function visit(
+  ctx: EngineContext,
+  shared?: { browser: () => Promise<Browser>; relay: ReturnType<typeof transport> },
+): ReturnType<Engine> {
   const { target, flow } = ctx.run
   if (
     !ctx.authority ||
@@ -516,29 +569,19 @@ export const localJourney: Engine = async (ctx) => {
   const signal = AbortSignal.any([ctx.signal, stop.signal])
   let browser: Browser | undefined
   const shutdown = () => {
-    void browser?.close().catch(() => {})
+    if (!shared) void browser?.close().catch(() => {})
   }
   let reason = 'Ownership marker is missing or changed. Check the port and reconnect.'
   try {
     await checkOwner(target, ctx.authority, signal)
     reason = 'Could not start isolated Chromium. Verify browser installation and sandbox support.'
-    browser = await chromium.launch({
-      executablePath: process.env.ENSAY_CHROMIUM,
-      chromiumSandbox: true,
-      timeout: 10000,
-      args: [
-        '--host-resolver-rules=MAP * ~NOTFOUND',
-        '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
-        '--disable-quic',
-      ],
-      proxy: { server: 'http://127.0.0.1:1', bypass: '<-loopback>' },
-    })
+    browser = await (shared ? shared.browser() : startBrowser())
     ctx.run.browser = 'Chromium ' + browser.version()
     signal.addEventListener('abort', shutdown, { once: true })
     signal.throwIfAborted()
     reason =
       'Browser stopped before all checks completed. Review application scope and time budgets.'
-    return await drive(ctx, browser, flow, signal)
+    return await drive(ctx, browser, flow, signal, shared?.relay)
   } catch {
     if (ctx.signal.aborted) return 'cancelled'
     ctx.emit({ ms: 0, kind: 'system', outcome: 'error', message: reason })
@@ -546,6 +589,6 @@ export const localJourney: Engine = async (ctx) => {
   } finally {
     signal.removeEventListener('abort', shutdown)
     stop.abort()
-    await browser?.close().catch(() => {})
+    if (!shared) await browser?.close().catch(() => {})
   }
 }

@@ -1,3 +1,5 @@
+import { capacity } from '../../packages/runner/swarm.ts'
+import { applicationTeam } from '../../packages/runner/local.ts'
 import { securityScenario } from '../../packages/protocol/security.ts'
 import { randomUUID } from 'node:crypto'
 import { execute } from '../../packages/runner/index.ts'
@@ -13,8 +15,18 @@ import { RequestError } from './http.ts'
 
 type Store = ReturnType<typeof openStore>
 
-function createJob(run: Run, lab: string, store: Store, notify: (runId?: string) => void) {
+function createJob(
+  run: Run,
+  lab: string,
+  store: Store,
+  notify: (runId?: string) => void,
+  executor = execute,
+  parent?: AbortSignal,
+) {
   const controller = new AbortController()
+  const stop = () => controller.abort()
+  parent?.addEventListener('abort', stop, { once: true })
+  if (parent?.aborted) stop()
   let failure = ''
   function fail(reason: string) {
     if (controller.signal.aborted) return
@@ -46,47 +58,50 @@ function createJob(run: Run, lab: string, store: Store, notify: (runId?: string)
   async function work() {
     let status: Exclude<Run['status'], 'running'> = 'inconclusive'
     try {
-      status = await execute({
-        run,
-        lab,
-        authority: store.authority(run.projectId),
-        signal: controller.signal,
-        emit(event) {
-          if (run.events.length >= 510) return fail('Event budget exceeded.')
-          run.events.push({
-            ...event,
-            message: redact(event.message).slice(0, 4096),
-            ms: elapsed(),
+      status = controller.signal.aborted
+        ? 'cancelled'
+        : await executor({
+            run,
+            lab,
+            authority: store.authority(run.projectId),
+            signal: controller.signal,
+            emit(event) {
+              if (run.events.length >= 510) return fail('Event budget exceeded.')
+              run.events.push({
+                ...event,
+                message: redact(event.message).slice(0, 4096),
+                ms: elapsed(),
+              })
+              dirty = true
+            },
+            sample(sample) {
+              if (run.samples.length >= 2048) return fail('Sample budget exceeded.')
+              run.samples.push({ ...sample, ms: elapsed() })
+              dirty = true
+            },
+            finding(f) {
+              if (run.findings.length >= 256) return fail('Finding budget exceeded.')
+              if (!run.events[f.event]) return fail('Engine reported a finding without evidence.')
+              run.findings.push({
+                ...f,
+                title: redact(f.title),
+                detail: redact(f.detail),
+                advice: redact(f.advice),
+              })
+              dirty = true
+            },
+            saveShot(png) {
+              if (++images > 16 || png.length > 1024 * 1024) {
+                fail('Screenshot budget exceeded.')
+                throw new Error('Screenshot budget exceeded')
+              }
+              return store.putShot(run.id, png)
+            },
           })
-          dirty = true
-        },
-        sample(sample) {
-          if (run.samples.length >= 2048) return fail('Sample budget exceeded.')
-          run.samples.push({ ...sample, ms: elapsed() })
-          dirty = true
-        },
-        finding(f) {
-          if (run.findings.length >= 256) return fail('Finding budget exceeded.')
-          if (!run.events[f.event]) return fail('Engine reported a finding without evidence.')
-          run.findings.push({
-            ...f,
-            title: redact(f.title),
-            detail: redact(f.detail),
-            advice: redact(f.advice),
-          })
-          dirty = true
-        },
-        saveShot(png) {
-          if (++images > 16 || png.length > 1024 * 1024) {
-            fail('Screenshot budget exceeded.')
-            throw new Error('Screenshot budget exceeded')
-          }
-          return store.putShot(run.id, png)
-        },
-      })
     } catch {
       fail('Engine stopped unexpectedly. Check the local lab and browser installation.')
     } finally {
+      parent?.removeEventListener('abort', stop)
       clearInterval(checkpoint)
       clearTimeout(timeout)
     }
@@ -116,8 +131,42 @@ function createJob(run: Run, lab: string, store: Store, notify: (runId?: string)
   return { run, controller, finished: work() }
 }
 
+function createTeam(runs: Run[], lab: string, store: Store, notify: (id?: string) => void) {
+  const run = runs[0]
+  const slots = run.environment!.team!.slots
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 60000)
+  const group = applicationTeam(run.target!, controller.signal, run.environment!.lowResource)
+  const queue = [...runs]
+  async function worker() {
+    for (let item = queue.shift(); item; item = queue.shift()) {
+      item.started = Date.now()
+      item.events.push({
+        kind: 'system',
+        ms: 0,
+        outcome: 'info',
+        message:
+          'App swarm · ' +
+          item.scenario.profile +
+          ' · ' +
+          slots +
+          ' simultaneous slots · shared GET budget',
+      })
+      notify()
+      await createJob(item, lab, store, notify, group.execute, controller.signal).finished
+      notify()
+    }
+  }
+  const finished = Promise.all(Array.from({ length: slots }, worker)).finally(async () => {
+    clearTimeout(timeout)
+    controller.abort()
+    await group.close()
+  })
+  return { run, controller, finished }
+}
+
 export function scheduler(store: Store, labUrl: () => string, notify: (runId?: string) => void) {
-  let active: ReturnType<typeof createJob> | undefined
+  let active: ReturnType<typeof createJob> | ReturnType<typeof createTeam> | undefined
   let closed = false
   return {
     start(input: RunInput) {
@@ -164,11 +213,18 @@ export function scheduler(store: Store, labUrl: () => string, notify: (runId?: s
         )
       if (target?.scope === 'disposable' && !input.expectedTarget)
         throw new RequestError(409, 'Explicit disposable target selection required.')
+      if (input.team && (!flow || !target || source || !input.expectedTarget || engine !== 'local'))
+        throw new RequestError(
+          400,
+          'A team requires an explicitly selected connected app and a fresh scenario.',
+        )
+      const team = input.team ? { id: randomUUID(), slots: capacity(input.team) } : undefined
       const commit = process.env.ENSAY_COMMIT
       const run: Run = {
         ...(target ? { target, flow } : {}),
         environment: {
           runner: '2.1',
+          ...(team ? { team } : {}),
           platform: process.platform,
           arch: process.arch,
           node: process.version,
@@ -192,9 +248,33 @@ export function scheduler(store: Store, labUrl: () => string, notify: (runId?: s
         findings: [],
         samples: [],
       }
-      store.runs = store.insertRun(run, store.retention)
-      store.runs[0] = run
-      active = createJob(run, lab, store, notify)
+      if (team && flow) {
+        const profiles = ['Desktop', 'Mobile', 'Keyboard'] as const
+        const batch: Run[] = [
+          run,
+          ...profiles
+            .filter((p) => p !== flow.profile)
+            .map((profile) => {
+              const variant = { ...flow, profile }
+              return {
+                ...run,
+                id: randomUUID(),
+                flow: variant,
+                scenario: localScenario(variant),
+                findings: [],
+                events: [],
+                samples: [],
+              }
+            }),
+        ]
+        store.runs = store.insertRun(batch, store.retention)
+        store.runs.splice(0, batch.length, ...batch)
+        active = createTeam(batch, lab, store, notify)
+      } else {
+        store.runs = store.insertRun(run, store.retention)
+        store.runs[0] = run
+        active = createJob(run, lab, store, notify)
+      }
       void active.finished.then(() => {
         active = undefined
         notify()

@@ -27,6 +27,7 @@ export function compareConditions(a: Run, b: Run): string[] {
   for (const key of ['platform', 'arch', 'node', 'runner', 'lowResource', 'commit'] as const) {
     if (a.environment?.[key] !== b.environment?.[key]) mismatches.push(key)
   }
+  if (a.environment?.team?.slots !== b.environment?.team?.slots) mismatches.push('agent scheduling')
   if (a.engine === 'local' && b.engine === 'local') {
     if (!a.target || !b.target || a.target.port !== b.target.port) mismatches.push('local target')
     if (a.target?.screenshots !== b.target?.screenshots) mismatches.push('capture consent')

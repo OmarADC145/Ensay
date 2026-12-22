@@ -130,6 +130,7 @@ export const runInput = z.strictObject({
   flow: flowSchema.optional(),
   expectedTarget: targetSchema.optional(),
   replay: z.string().optional(),
+  team: z.enum(['auto', 'eco']).optional(),
 })
 export type RunInput = z.infer<typeof runInput>
 export interface EngineContext {
