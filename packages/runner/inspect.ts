@@ -1,6 +1,8 @@
+import { swarm } from './swarm.ts'
+import type { Pace, Swarm } from '../protocol/swarm.ts'
 import type { staticSite } from './archive.ts'
 import { createHmac, randomBytes } from 'node:crypto'
-import { chromium } from 'playwright'
+import { chromium, type Page } from 'playwright'
 import type { PageReport, WebsiteMode } from '../protocol/connect.ts'
 import { InspectionError, pageTransport, website } from './public-https.ts'
 
@@ -29,6 +31,8 @@ export async function inspectWebsite(
   signal: AbortSignal,
   stage?: (value: string) => void,
   archive?: ReturnType<typeof staticSite>,
+  pace: Pace = 'off',
+  team?: (value: Swarm) => void,
 ): Promise<PageReport> {
   if (archive && mode !== 'page') throw new InspectionError('Use Page review for a ZIP.')
   if (!archive) stage?.('Checking the address and reading the public response')
@@ -139,73 +143,7 @@ export async function inspectWebsite(
     await context.route('**/*', (route) => route.abort())
     await context.routeWebSocket('**/*', (socket) => socket.close())
     const page = await context.newPage()
-    // Only the trusted shell and axe execute. Never navigate the browser to the URL.
-    await page.setContent(
-      `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-src 'none'"><title></title><body></body>`,
-    )
-    const candidates = await page.evaluate((html) => {
-      const doc = new DOMParser().parseFromString(html, 'text/html')
-      const password = !!doc.querySelector(
-        'input[type="password" i],input[autocomplete~="current-password" i],form[action*="/password" i]',
-      )
-      const gated =
-        /^(?:access denied|forbidden|just a moment|attention required|verify (?:you are|you're) human|password protected|enter (?:store |your )?password|sign in to continue|iniciar sesión para continuar|acceso denegado|introduce la contraseña)\b/i
-      const gate = [doc.title, doc.querySelector('h1')?.textContent ?? ''].some((v) =>
-        gated.test(v.trim()),
-      )
-      const scripts = !!doc.querySelector(
-        'script:not([type]),script[type="module"],script[type*="javascript" i]',
-      )
-      const declared = doc.querySelectorAll('link[rel~="stylesheet" i][href]').length
-      const hasBase = !!doc.querySelector('base[href]')
-      const hrefs = (selector: string) =>
-        hasBase
-          ? []
-          : Array.from(doc.querySelectorAll(selector))
-              .slice(0, 100)
-              .map((el) => el.getAttribute('href') || '')
-              .filter((v) => v.length > 0 && v.length <= 200)
-      const links = hrefs('a[href]:not([download])')
-      const styles = hrefs('link[rel~="stylesheet"][href]')
-      const tags = doc.querySelectorAll('*')
-      if (tags.length > 12000) throw Error()
-      const lang = doc.documentElement.getAttribute('lang')
-      if (lang !== null) document.documentElement.setAttribute('lang', lang)
-      document.title = doc.title
-      // Remove executable, nested and navigable content before importing any nodes.
-      for (const el of doc.querySelectorAll(
-        'script,noscript,base,meta,link,template,iframe,frame,frameset,object,embed,svg,math,portal,audio,video,source',
-      ))
-        el.remove()
-      for (const el of doc.querySelectorAll('*')) {
-        for (const attr of [...el.attributes]) {
-          const n = attr.name.toLowerCase()
-          if (n === 'href' && el.localName === 'a') el.setAttribute('href', '#')
-          else if (
-            n.startsWith('on') ||
-            [
-              'src',
-              'srcset',
-              'srcdoc',
-              'action',
-              'formaction',
-              'ping',
-              'href',
-              'is',
-              'autofocus',
-              'background',
-              'poster',
-              'nonce',
-            ].includes(n)
-          )
-            el.removeAttribute(attr.name)
-        }
-      }
-      for (const style of doc.head.querySelectorAll('style'))
-        document.head.appendChild(document.importNode(style, true))
-      document.body.replaceWith(document.importNode(doc.body, true))
-      return { links, styles, password, gate, scripts, declared }
-    }, body)
+    const candidates = await mount(page, body)
     if (candidates.password || candidates.gate)
       throw new InspectionError(
         (archive ? 'ZIP · ' : 'HTTP 200 · ') +
@@ -216,6 +154,7 @@ export async function inspectWebsite(
     stage?.('Measuring the static page at two widths')
     let throttled = false
     report.styles = 0
+    const sheets: string[] = []
     const styles = [...new Set(candidates.styles)]
       .filter((path) => {
         try {
@@ -242,6 +181,7 @@ export async function inspectWebsite(
           style.textContent = text
           document.head.appendChild(style)
         }, css.body)
+        sheets.push(css.body)
         report.styles++
       }
     }
@@ -333,10 +273,93 @@ export async function inspectWebsite(
       }
     }
     signal.throwIfAborted()
+    if (pace !== 'off') {
+      stage?.('Running agents on offline copies')
+      report.swarm = await swarm(
+        context,
+        pace,
+        async (replica) => {
+          await mount(replica, body)
+          for (const css of sheets) await replica.addStyleTag({ content: css })
+        },
+        signal,
+        team,
+      )
+    }
     report.requests = transport.calls
     return report
   } finally {
     signal.removeEventListener('abort', stop)
     await browser.close()
   }
+}
+
+async function mount(page: Page, body: string) {
+  // Only the trusted shell and axe execute. Never navigate the browser to the URL.
+  await page.setContent(
+    `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-src 'none'"><title></title><body></body>`,
+  )
+  return page.evaluate((html) => {
+    const doc = new DOMParser().parseFromString(html, 'text/html')
+    const password = !!doc.querySelector(
+      'input[type="password" i],input[autocomplete~="current-password" i],form[action*="/password" i]',
+    )
+    const gated =
+      /^(?:access denied|forbidden|just a moment|attention required|verify (?:you are|you're) human|password protected|enter (?:store |your )?password|sign in to continue|iniciar sesión para continuar|acceso denegado|introduce la contraseña)\b/i
+    const gate = [doc.title, doc.querySelector('h1')?.textContent ?? ''].some((v) =>
+      gated.test(v.trim()),
+    )
+    const scripts = !!doc.querySelector(
+      'script:not([type]),script[type="module"],script[type*="javascript" i]',
+    )
+    const declared = doc.querySelectorAll('link[rel~="stylesheet" i][href]').length
+    const hasBase = !!doc.querySelector('base[href]')
+    const hrefs = (selector: string) =>
+      hasBase
+        ? []
+        : Array.from(doc.querySelectorAll(selector))
+            .slice(0, 100)
+            .map((el) => el.getAttribute('href') || '')
+            .filter((v) => v.length > 0 && v.length <= 200)
+    const links = hrefs('a[href]:not([download])')
+    const styles = hrefs('link[rel~="stylesheet"][href]')
+    const tags = doc.querySelectorAll('*')
+    if (tags.length > 12000) throw Error()
+    const lang = doc.documentElement.getAttribute('lang')
+    if (lang !== null) document.documentElement.setAttribute('lang', lang)
+    document.title = doc.title
+    // Remove executable, nested and navigable content before importing any nodes.
+    for (const el of doc.querySelectorAll(
+      'script,noscript,base,meta,link,template,iframe,frame,frameset,object,embed,svg,math,portal,audio,video,source',
+    ))
+      el.remove()
+    for (const el of doc.querySelectorAll('*')) {
+      for (const attr of [...el.attributes]) {
+        const n = attr.name.toLowerCase()
+        if (n === 'href' && el.localName === 'a') el.setAttribute('href', '#')
+        else if (
+          n.startsWith('on') ||
+          [
+            'src',
+            'srcset',
+            'srcdoc',
+            'action',
+            'formaction',
+            'ping',
+            'href',
+            'is',
+            'autofocus',
+            'background',
+            'poster',
+            'nonce',
+          ].includes(n)
+        )
+          el.removeAttribute(attr.name)
+      }
+    }
+    for (const style of doc.head.querySelectorAll('style'))
+      document.head.appendChild(document.importNode(style, true))
+    document.body.replaceWith(document.importNode(doc.body, true))
+    return { links, styles, password, gate, scripts, declared }
+  }, body)
 }

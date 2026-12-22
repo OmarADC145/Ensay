@@ -1,3 +1,4 @@
+import type { Swarm } from '../../packages/protocol/swarm.ts'
 import { staticSite, archiveLimit } from '../../packages/runner/archive.ts'
 import { randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -27,16 +28,19 @@ async function readZip(req: IncomingMessage, signal: AbortSignal) {
     signal.removeEventListener('abort', abort)
   }
 }
+const pace = z.enum(['auto', 'eco', 'off'])
 const inspect = z.strictObject({
   id: z.uuidv4(),
   url: z.string().trim().min(1).max(1024),
   mode: z.enum(['page', 'links', 'json']),
+  pace: pace.optional(),
 })
 const domain = z.strictObject({ url: z.string().trim().min(1).max(1024) })
 const stop = z.strictObject({ id: z.uuidv4() })
 export function createConnect(occupied: () => boolean) {
   let job: { id: string; controller: AbortController; finished: Promise<unknown> } | undefined
   let last: PageReport | undefined
+  let live: Swarm | undefined
   let progress = ''
   let started = 0
   let record: DomainRecord | undefined
@@ -58,7 +62,11 @@ export function createConnect(occupied: () => boolean) {
       if (path === '/api/connect/progress') {
         const { id } = await parse(req, stop)
         if (!job || job.id !== id) throw new RequestError(409, 'No matching inspection.')
-        return respond(res, { stage: progress, elapsedMs: Math.round(performance.now() - started) })
+        return respond(res, {
+          stage: progress,
+          swarm: live,
+          elapsedMs: Math.round(performance.now() - started),
+        })
       }
       if (path === '/api/connect/stop') {
         const { id } = await parse(req, stop)
@@ -76,6 +84,8 @@ export function createConnect(occupied: () => boolean) {
       if (!['inspect', 'archive', 'challenge', 'verify'].includes(kind))
         throw new RequestError(404, 'Unknown connection operation.')
       const archive = kind === 'archive'
+      const cadence = pace.safeParse(req.headers['x-ensay-pace'] ?? 'off')
+      if (!cadence.success) throw new RequestError(400, 'Unknown agent setting.')
       const idHeader = req.headers['x-inspection-id']
       if (archive && !z.uuidv4().safeParse(idHeader).success)
         throw new RequestError(400, 'Invalid inspection ID.')
@@ -126,14 +136,28 @@ export function createConnect(occupied: () => boolean) {
         )
           throw new RequestError(400, 'Request a fresh TXT record for this exact domain.')
         started = performance.now()
+        live = undefined
+        const reportTeam = (team: Swarm) => {
+          live = team
+        }
         progress = archive ? 'Validating the local ZIP' : 'Starting inspection'
         const stage = (value: string) => {
           progress = value
         }
         const finished = archive
-          ? readZip(req, signal).then((data) => inspectWebsite('', 'page', signal, stage, data))
+          ? readZip(req, signal).then((data) =>
+              inspectWebsite('', 'page', signal, stage, data, cadence.data, reportTeam),
+            )
           : details.kind === 'inspect'
-            ? inspectWebsite(details.url, details.mode, signal, stage)
+            ? inspectWebsite(
+                details.url,
+                details.mode,
+                signal,
+                stage,
+                undefined,
+                details.pace,
+                reportTeam,
+              )
             : verifyText(host, active!.value, signal)
         job = { id: details.kind === 'inspect' ? details.id : 'dns', controller, finished }
         const result = await finished

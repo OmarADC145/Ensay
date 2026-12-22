@@ -1,3 +1,4 @@
+import { describe, nextStep, profiles } from '../protocol/swarm.ts'
 import type { Run } from '../protocol/index.ts'
 import type { PageReport } from '../protocol/connect.ts'
 import { rules } from '../protocol/security.ts'
@@ -10,7 +11,7 @@ export const targetSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('page'),
     report: z.uuid(),
-    group: z.enum(['layout', 'issues', 'links']),
+    group: z.enum(['layout', 'issues', 'links', 'swarm']),
     index: z.int().min(0).max(99),
   }),
 ])
@@ -95,6 +96,24 @@ const topics = [
     'The disposable fixture may be missing a policy check.',
     'Compare this check with its healthy control, then run the corrected fixture.',
   ],
+  [
+    'tap',
+    'Small tap targets on mobile controls under 24 px',
+    'Closely spaced small controls may be harder to activate on a phone.',
+    nextStep.tap,
+  ],
+  [
+    'focus',
+    'Keyboard Tab stops outside the visible area',
+    'Focus may move to controls that a keyboard user cannot see.',
+    nextStep.focus,
+  ],
+  [
+    'clip',
+    'Text blocks clipped with larger text',
+    'A fixed height or width may hide enlarged text.',
+    nextStep.clip,
+  ],
 ] as const
 
 function axeFact(id: string, count?: number) {
@@ -121,6 +140,24 @@ export function observe(target: Target, runs: Run[], report?: PageReport): Obser
   if (target.kind === 'page') {
     if (!report || report.inspectionId !== target.report || report.limited || report.json) return
     const ref = target.group + '[' + target.index + ']'
+    if (target.group === 'swarm') {
+      const item = report.swarm?.agents.flatMap((a) =>
+        a.checks.map((check) => ({ agent: a.agent, check })),
+      )[target.index]
+      if (item && item.check.value > 0 && item.check.sample > 0) {
+        const { agent, check } = item
+        return {
+          topic: check.test,
+          fact:
+            (check.test === 'tap'
+              ? 'Small mobile tap targets · '
+              : check.test === 'focus'
+                ? 'Keyboard · '
+                : '') + describe(check),
+          ref: ref + ' · ' + profiles[agent].name,
+        }
+      }
+    }
     if (target.group === 'issues') {
       const row = report.issues?.[target.index]
       const known = row?.nodes && axeFact(row.id, row.nodes)

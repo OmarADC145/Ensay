@@ -1,9 +1,11 @@
+import type { Swarm } from './swarm.ts'
 export type WebsiteMode = 'page' | 'links' | 'json'
-export type InspectionProgress = { stage: string; elapsedMs: number }
+export type InspectionProgress = { stage: string; elapsedMs: number; swarm?: Swarm }
 export type ViewportObservation = { width: number; contentWidth: number; overflow: number }
 export type PageReport = {
   version: 1
   inspectionId?: string
+  swarm?: Swarm
   source?: 'archive'
   mode: WebsiteMode
   domain: string
